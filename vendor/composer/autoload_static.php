@@ -568,6 +568,7 @@ class ComposerStaticInitf16a31178a3c24abaea8512db1000295
         'App\\Models\\University' => __DIR__ . '/../..' . '/app/Models/University.php',
         'App\\Models\\User' => __DIR__ . '/../..' . '/app/Models/User.php',
         'App\\Notifications\\UniLifeNotification' => __DIR__ . '/../..' . '/app/Notifications/UniLifeNotification.php',
+        'App\\Notifications\\VerifyAppEmail' => __DIR__ . '/../..' . '/app/Notifications/VerifyAppEmail.php',
         'App\\Providers\\AppServiceProvider' => __DIR__ . '/../..' . '/app/Providers/AppServiceProvider.php',
         'App\\View\\Components\\AppLayout' => __DIR__ . '/../..' . '/app/View/Components/AppLayout.php',
         'App\\View\\Components\\GuestLayout' => __DIR__ . '/../..' . '/app/View/Components/GuestLayout.php',

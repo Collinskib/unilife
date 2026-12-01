@@ -51,6 +51,7 @@ return array(
     'App\\Models\\University' => $baseDir . '/app/Models/University.php',
     'App\\Models\\User' => $baseDir . '/app/Models/User.php',
     'App\\Notifications\\UniLifeNotification' => $baseDir . '/app/Notifications/UniLifeNotification.php',
+    'App\\Notifications\\VerifyAppEmail' => $baseDir . '/app/Notifications/VerifyAppEmail.php',
     'App\\Providers\\AppServiceProvider' => $baseDir . '/app/Providers/AppServiceProvider.php',
     'App\\View\\Components\\AppLayout' => $baseDir . '/app/View/Components/AppLayout.php',
     'App\\View\\Components\\GuestLayout' => $baseDir . '/app/View/Components/GuestLayout.php',
