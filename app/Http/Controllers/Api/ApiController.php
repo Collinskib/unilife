@@ -1,0 +1,481 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Conversation;
+use App\Models\County;
+use App\Models\Event;
+use App\Models\Listing;
+use App\Models\StudyGroup;
+use App\Models\StudyQuestion;
+use App\Models\University;
+use App\Models\User;
+use App\Notifications\UniLifeNotification;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
+
+class ApiController extends Controller
+{
+    // ---------- auth ----------
+
+    public function register(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:120',
+            'email' => 'required|email|max:190|unique:users,email',
+            'password' => ['required', 'confirmed', Password::min(8)],
+            'university_id' => 'nullable|exists:universities,id',
+            'campus_id' => 'nullable|exists:campuses,id',
+            'county_id' => 'nullable|exists:counties,id',
+            'course' => 'nullable|string|max:120',
+            'year_of_study' => 'nullable|integer|min:1|max:7',
+        ]);
+        $data['password'] = Hash::make($data['password']);
+        $data['username'] = $this->uniqueUsername($data['email'], $data['name']);
+        $user = User::create($data);
+        return response()->json(['token' => $user->createToken('app')->plainTextToken, 'user' => $this->userJson($user)], 201);
+    }
+
+    public function login(Request $request)
+    {
+        $request->validate(['email' => 'required|email', 'password' => 'required']);
+        $user = User::where('email', Str::lower($request->email))->first();
+        if (! $user || ! Hash::check($request->password, $user->password)) {
+            throw ValidationException::withMessages(['email' => ['Wrong email or password.']]);
+        }
+        return response()->json(['token' => $user->createToken('app')->plainTextToken, 'user' => $this->userJson($user)]);
+    }
+
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()?->delete();
+        return response()->json(['ok' => true]);
+    }
+
+    public function me(Request $request)
+    {
+        return response()->json($this->userJson($request->user()));
+    }
+
+    public function updateMe(Request $request)
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'name' => 'sometimes|string|max:120',
+            'username' => 'sometimes|nullable|string|max:40|unique:users,username,' . $user->id,
+            'phone' => 'nullable|string|max:30',
+            'university_id' => 'nullable|exists:universities,id',
+            'campus_id' => 'nullable|exists:campuses,id',
+            'county_id' => 'nullable|exists:counties,id',
+            'course' => 'nullable|string|max:120',
+            'year_of_study' => 'nullable|integer|min:1|max:7',
+            'gender' => 'nullable|string|max:20',
+            'bio' => 'nullable|string|max:1000',
+            'fun_fact' => 'nullable|string|max:200',
+            'interests' => 'nullable|string|max:300',
+            'profile_visibility' => 'nullable|in:public,students,private',
+        ]);
+        $user->update($data);
+        return response()->json($this->userJson($user));
+    }
+
+    // ---------- meta ----------
+
+    public function meta()
+    {
+        return response()->json([
+            'universities' => University::with('campuses:id,university_id,name')->orderBy('name')->get(['id', 'name', 'short_name']),
+            'counties' => County::orderBy('name')->get(['id', 'name']),
+            'categories' => Event::CATEGORIES ?? [],
+            'listing_categories' => Listing::CATEGORIES ?? [],
+        ]);
+    }
+
+    // ---------- events ----------
+
+    public function events(Request $request)
+    {
+        $user = $request->user();
+        $query = Event::with(['organizer', 'university'])->withCount('attendees')
+            ->where('status', 'active')->where('starts_at', '>=', now()->subDay());
+        if ($request->query('scope', 'campus') === 'campus' && $user->university_id) {
+            $query->where(fn ($q) => $q->where('university_id', $user->university_id)->orWhere('eligibility', 'all'));
+        }
+        if ($c = $request->query('category')) { $query->where('category', $c); }
+        if ($s = $request->query('q')) { $query->where(fn ($q) => $q->where('title', 'like', "%{$s}%")->orWhere('venue', 'like', "%{$s}%")); }
+
+        return response()->json($query->orderBy('starts_at')->limit(30)->get()
+            ->map(fn ($e) => $this->eventJson($e, $user)));
+    }
+
+    public function eventShow(Request $request, Event $event)
+    {
+        return response()->json($this->eventJson($event->load(['organizer', 'university', 'campus'])->loadCount('attendees'), $request->user(), true));
+    }
+
+    // toggle a going/interested row, mirroring the web RSVP semantics
+    public function rsvp(Request $request, Event $event)
+    {
+        $request->validate(['type' => 'required|in:going,interested']);
+        $user = $request->user();
+        $type = $request->input('type');
+
+        $exists = DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id, 'type' => $type])->exists();
+        if ($exists) {
+            DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id, 'type' => $type])->delete();
+        } else {
+            abort_if($type === 'going' && $event->isFull(), 422, 'This event is full.');
+            DB::table('event_user')->updateOrInsert(
+                ['event_id' => $event->id, 'user_id' => $user->id, 'type' => $type],
+                ['created_at' => now(), 'updated_at' => now()]
+            );
+            if ($type === 'going' && $event->user_id !== $user->id) {
+                $event->organizer->notify(new UniLifeNotification(
+                    'New RSVP', "{$user->name} is going to {$event->title}.",
+                    route('events.attendees', $event), 'users'
+                ));
+            }
+        }
+        return response()->json(['status' => $event->fresh()->userStatus($user), 'attendees' => $event->attendees()->count()]);
+    }
+
+    public function saveEvent(Request $request, Event $event)
+    {
+        $user = $request->user();
+        $exists = DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'saved'])->exists();
+        $exists
+            ? DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'saved'])->delete()
+            : DB::table('event_user')->insert(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'saved', 'created_at' => now(), 'updated_at' => now()]);
+        return response()->json(['status' => $event->fresh()->userStatus($user), 'saved' => ! $exists]);
+    }
+
+    // ---------- people ----------
+
+    public function people(Request $request)
+    {
+        $user = $request->user();
+        $blockedIds = DB::table('blocks')->where('blocker_id', $user->id)->pluck('blocked_id')
+            ->merge(DB::table('blocks')->where('blocked_id', $user->id)->pluck('blocker_id'));
+
+        $query = User::with(['university', 'county'])->withCount('followers')
+            ->where('users.id', '!=', $user->id)->whereNotIn('users.id', $blockedIds)
+            ->where('profile_visibility', '!=', 'private');
+        if ($request->query('scope', 'campus') === 'campus' && $user->university_id) { $query->where('university_id', $user->university_id); }
+        if ($s = $request->query('q')) { $query->where(fn ($q) => $q->where('name', 'like', "%{$s}%")->orWhere('username', 'like', "%{$s}%")); }
+        if ($u = $request->query('university_id')) { $query->where('university_id', $u); }
+        if ($c = $request->query('course')) { $query->where('course', 'like', "%{$c}%"); }
+        if ($y = $request->query('year')) { $query->where('year_of_study', $y); }
+
+        $followingIds = $user->following()->pluck('followed_id')->flip();
+        return response()->json($query->orderByDesc('is_verified')->orderBy('name')->limit(30)->get()
+            ->map(fn ($p) => $this->personJson($p) + ['following' => isset($followingIds[$p->id])]));
+    }
+
+    public function personShow(Request $request, User $user)
+    {
+        $me = $request->user();
+        $user->load(['university', 'campus', 'county'])->loadCount(['followers', 'following']);
+        return response()->json($this->personJson($user) + [
+            'following' => $me->isFollowing($user),
+            'is_me' => $me->id === $user->id,
+            'mutual' => $me->following()->whereIn('followed_id', $user->followers()->pluck('users.id'))->count(),
+            'events' => $user->events()->where('status', 'active')->where('starts_at', '>=', now())->orderBy('starts_at')->limit(6)->get()->map(fn ($e) => $this->eventJson($e, $me)),
+            'listings' => $user->listings()->where('status', 'active')->latest()->limit(6)->get()->map(fn ($l) => $this->listingJson($l)),
+        ]);
+    }
+
+    public function follow(Request $request, User $user)
+    {
+        $me = $request->user();
+        abort_if($user->id === $me->id, 422);
+        $following = ! $me->isFollowing($user);
+        if ($following) {
+            $me->following()->attach($user->id);
+            $user->notify(new UniLifeNotification('New follower', "{$me->name} started following you.", route('people.show', $user->username ?: $user->id), 'users'));
+        } else {
+            $me->following()->detach($user->id);
+        }
+        return response()->json(['following' => $following]);
+    }
+
+    // ---------- marketplace ----------
+
+    public function listings(Request $request)
+    {
+        $user = $request->user();
+        $query = Listing::with(['seller', 'university'])->where('status', 'active');
+        if ($request->query('scope', 'campus') === 'campus' && $user->university_id) { $query->where('university_id', $user->university_id); }
+        if ($s = $request->query('q')) { $query->where(fn ($q) => $q->where('title', 'like', "%{$s}%")->orWhere('description', 'like', "%{$s}%")); }
+        if ($c = $request->query('category')) { $query->where('category', $c); }
+        if ($m = $request->query('max_price')) { $query->where('price', '<=', $m); }
+
+        $savedIds = $user->savedListings()->pluck('listings.id')->flip();
+        return response()->json($query->latest()->limit(30)->get()
+            ->map(fn ($l) => $this->listingJson($l) + ['saved' => isset($savedIds[$l->id])]));
+    }
+
+    public function listingShow(Request $request, Listing $listing)
+    {
+        $user = $request->user();
+        return response()->json($this->listingJson($listing->load(['seller', 'university'])) + [
+            'saved' => $user->savedListings()->where('listings.id', $listing->id)->exists(),
+            'is_mine' => $listing->seller_id === $user->id,
+        ]);
+    }
+
+    public function saveListing(Request $request, Listing $listing)
+    {
+        $user = $request->user();
+        $exists = $user->savedListings()->where('listings.id', $listing->id)->exists();
+        $exists ? $user->savedListings()->detach($listing->id) : $user->savedListings()->attach($listing->id);
+        return response()->json(['saved' => ! $exists]);
+    }
+
+    // ---------- chats ----------
+
+    public function conversations(Request $request)
+    {
+        $user = $request->user();
+        $convs = $user->conversations()->with(['participants', 'latestMessage.sender'])->get()
+            ->map(function ($c) use ($user) {
+                $other = $c->is_group ? null : $c->otherParticipant($user);
+                return [
+                    'id' => $c->id,
+                    'other' => $other ? $this->personJson($other) : null,
+                    'last_message' => $c->latestMessage ? [
+                        'body' => $c->latestMessage->body ?: '📎 attachment',
+                        'sender_id' => $c->latestMessage->sender_id,
+                        'sender_name' => $c->latestMessage->sender?->name,
+                        'time' => $c->latestMessage->created_at?->diffForHumans(short: true),
+                    ] : null,
+                    'unread' => $c->unreadCountFor($user),
+                    'muted' => $c->mutedFor($user),
+                ];
+            })->sortByDesc(fn ($c) => $c['last_message'] ? $c['id'] : 0)->values();
+
+        $going = DB::table('event_user')->where('user_id', $user->id)->where('type', 'going')->pluck('event_id');
+        $groups = Event::query()
+            ->where(fn ($q) => $q->where('user_id', $user->id)->orWhereIn('id', $going))
+            ->where('status', 'active')->where('starts_at', '>', now()->subDays(7))
+            ->get()
+            ->map(function ($e) use ($user) {
+                $last = $e->chatMessages()->latest('id')->first();
+                $state = DB::table('event_chat_state')->where('event_id', $e->id)->where('user_id', $user->id)->first();
+                return [
+                    'id' => $e->id,
+                    'name' => $e->title,
+                    'is_host' => $e->user_id === $user->id,
+                    'starts_at' => $e->starts_at?->format('j M'),
+                    'last_message' => $last ? ($last->body ?: '📎 attachment') : null,
+                    'unread' => $e->chatMessages()->where('id', '>', $state?->last_read_id ?? 0)->count(),
+                    'muted' => (bool) ($state?->muted),
+                ];
+            })->values();
+
+        return response()->json(['conversations' => $convs, 'groups' => $groups]);
+    }
+
+    // start/open a DM with a user — returns the conversation id
+    public function dmTo(Request $request, User $user)
+    {
+        $me = $request->user();
+        abort_if($user->id === $me->id, 422);
+        abort_if($me->hasBlocked($user) || $user->hasBlocked($me), 403);
+        $conversation = Conversation::where('is_group', false)
+            ->whereHas('participants', fn ($q) => $q->where('users.id', $me->id))
+            ->whereHas('participants', fn ($q) => $q->where('users.id', $user->id))
+            ->first();
+        if (! $conversation) {
+            $conversation = Conversation::create(['is_group' => false, 'created_by' => $me->id]);
+            $conversation->participants()->attach([$me->id, $user->id]);
+        }
+        return response()->json(['id' => $conversation->id, 'other' => $this->personJson($user)]);
+    }
+
+    // ---------- study ----------
+
+    public function study(Request $request)
+    {
+        $user = $request->user();
+        $groupsQuery = StudyGroup::with(['university', 'creator'])->withCount('members')->where('is_public', true);
+        if ($request->query('scope', 'campus') === 'campus' && $user->university_id) { $groupsQuery->where('university_id', $user->university_id); }
+        if ($s = $request->query('q')) { $groupsQuery->where(fn ($q) => $q->where('name', 'like', "%{$s}%")->orWhere('description', 'like', "%{$s}%")); }
+        if ($c = $request->query('course')) { $groupsQuery->where('course', 'like', "%{$c}%"); }
+
+        $myGroupIds = $user->studyGroups()->pluck('study_groups.id')->flip();
+        $questions = StudyQuestion::with('author.university')->withCount('answers')->latest()->limit(20)->get();
+        $partners = User::with('university')->where('id', '!=', $user->id)
+            ->when($user->university_id, fn ($q) => $q->where('university_id', $user->university_id))
+            ->when($user->course, fn ($q) => $q->where('course', $user->course))
+            ->limit(8)->get();
+
+        return response()->json([
+            'groups' => $groupsQuery->orderByDesc('members_count')->limit(20)->get()->map(fn ($g) => [
+                'id' => $g->id, 'name' => $g->name, 'description' => $g->description,
+                'course' => $g->course, 'subject' => $g->subject,
+                'university' => $g->university?->short_name ?? $g->university?->name,
+                'members_count' => $g->members_count, 'creator' => $g->creator?->name,
+                'joined' => isset($myGroupIds[$g->id]),
+            ]),
+            'questions' => $questions->map(fn ($q) => [
+                'id' => $q->id, 'title' => $q->title, 'body' => Str::limit($q->body, 140),
+                'course' => $q->course, 'answers_count' => $q->answers_count,
+                'author' => $q->author?->name, 'time' => $q->created_at?->diffForHumans(short: true),
+            ]),
+            'partners' => $partners->map(fn ($p) => $this->personJson($p)),
+        ]);
+    }
+
+    public function joinGroup(Request $request, StudyGroup $group)
+    {
+        $user = $request->user();
+        abort_unless($group->is_public || $group->members()->where('users.id', $user->id)->exists(), 403);
+        $isMember = $group->members()->where('users.id', $user->id)->exists();
+        $isMember ? $group->members()->detach($user->id)
+                  : $group->members()->attach($user->id, ['role' => 'member']);
+        return response()->json(['joined' => ! $isMember]);
+    }
+
+    // ---------- plans / notifications ----------
+
+    public function plans(Request $request)
+    {
+        $user = $request->user();
+        return response()->json([
+            'going' => $user->goingEvents()->with('university')->where('starts_at', '>=', now()->subDay())->orderBy('starts_at')->get()->map(fn ($e) => $this->eventJson($e, $user)),
+            'saved_events' => $user->savedEvents()->with('university')->where('starts_at', '>=', now()->subDay())->orderBy('starts_at')->get()->map(fn ($e) => $this->eventJson($e, $user)),
+            'my_events' => $user->events()->with('university')->orderByDesc('starts_at')->limit(10)->get()->map(fn ($e) => $this->eventJson($e, $user)),
+            'study_groups' => $user->studyGroups()->withCount('members')->get()->map(fn ($g) => ['id' => $g->id, 'name' => $g->name, 'members_count' => $g->members_count]),
+            'saved_listings' => $user->savedListings()->with('seller')->where('status', 'active')->get()->map(fn ($l) => $this->listingJson($l)),
+        ]);
+    }
+
+    public function notifications(Request $request)
+    {
+        $user = $request->user();
+        return response()->json([
+            'unread' => $user->unreadNotifications()->count(),
+            'items' => $user->notifications()->latest()->limit(40)->get()->map(fn ($n) => [
+                'id' => $n->id,
+                'title' => $n->data['title'] ?? 'Notification',
+                'body' => $n->data['body'] ?? '',
+                'url' => $n->data['url'] ?? null,
+                'type' => $n->data['type'] ?? 'general',
+                'read' => (bool) $n->read_at,
+                'time' => $n->created_at?->diffForHumans(short: true),
+            ]),
+        ]);
+    }
+
+    public function markNotificationsRead(Request $request)
+    {
+        $request->user()->unreadNotifications->markAsRead();
+        return response()->json(['ok' => true]);
+    }
+
+    // ---------- json shapers ----------
+
+    private function userJson(User $u): array
+    {
+        return [
+            'id' => $u->id,
+            'name' => $u->name,
+            'username' => $u->username,
+            'email' => $u->email,
+            'avatar' => $this->mediaUrl($u->avatar),
+            'cover_photo' => $this->mediaUrl($u->cover_photo),
+            'bio' => $u->bio,
+            'fun_fact' => $u->fun_fact,
+            'interests' => $u->interests,
+            'course' => $u->course,
+            'year_of_study' => $u->year_of_study,
+            'gender' => $u->gender,
+            'profile_visibility' => $u->profile_visibility,
+            'university' => $u->university ? ['id' => $u->university->id, 'name' => $u->university->name, 'short_name' => $u->university->short_name] : null,
+            'campus' => $u->campus ? ['id' => $u->campus->id, 'name' => $u->campus->name] : null,
+            'county' => $u->county ? ['id' => $u->county->id, 'name' => $u->county->name] : null,
+            'is_verified' => (bool) $u->is_verified,
+            'role' => $u->role,
+        ];
+    }
+
+    private function personJson(User $p): array
+    {
+        return [
+            'id' => $p->id,
+            'name' => $p->name,
+            'username' => $p->username,
+            'avatar' => $this->mediaUrl($p->avatar),
+            'course' => $p->course,
+            'year_of_study' => $p->year_of_study,
+            'bio' => $p->bio,
+            'university' => $p->university?->short_name ?? $p->university?->name,
+            'county' => $p->county?->name,
+            'is_verified' => (bool) $p->is_verified,
+            'followers_count' => $p->followers_count ?? null,
+            'following_count' => $p->following_count ?? null,
+        ];
+    }
+
+    private function eventJson(Event $e, ?User $user = null, bool $full = false): array
+    {
+        $cover = $e->cover_image;
+        $out = [
+            'id' => $e->id,
+            'title' => $e->title,
+            'category' => $e->category,
+            'venue' => $e->venue,
+            'starts_at' => $e->starts_at?->toIso8601String(),
+            'starts_label' => $e->starts_at?->format('D, j M · g:i A'),
+            'university' => $e->university?->short_name ?? $e->university?->name,
+            'organizer' => $e->organizer?->name,
+            'attendees_count' => $e->attendees_count ?? $e->attendees()->count(),
+            'cover' => $this->mediaUrl($cover),
+            'is_free' => (bool) ($e->is_free ?? true),
+            'price' => $e->price,
+        ];
+        if ($user) { $out['status'] = $e->userStatus($user); }
+        if ($full) { $out['description'] = $e->description; $out['is_mine'] = $user ? $e->user_id === $user->id : false; }
+        return $out;
+    }
+
+    private function listingJson(Listing $l): array
+    {
+        $photo = $l->firstImage();
+        return [
+            'id' => $l->id,
+            'title' => $l->title,
+            'description' => $l->description,
+            'price' => $l->price,
+            'category' => $l->category,
+            'condition' => $l->condition,
+            'negotiable' => (bool) $l->negotiable,
+            'photo' => $this->mediaUrl($photo),
+            'seller' => $l->seller ? ['id' => $l->seller->id, 'name' => $l->seller->name, 'username' => $l->seller->username] : null,
+            'university' => $l->university?->short_name ?? $l->university?->name,
+            'time' => $l->created_at?->diffForHumans(short: true),
+        ];
+    }
+
+    private function mediaUrl(?string $path): ?string
+    {
+        return $path ? url(Storage::url($path)) : null;
+    }
+
+    private function uniqueUsername(string $email, ?string $name): string
+    {
+        $base = Str::slug(Str::before($email, '@')) ?: (Str::slug((string) $name) ?: 'student');
+        $base = Str::limit($base, 20, '');
+        $candidate = $base;
+        while (User::where('username', $candidate)->exists()) {
+            $candidate = $base . Str::lower(Str::random(4));
+        }
+        return $candidate;
+    }
+}

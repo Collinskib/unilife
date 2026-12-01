@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\University;
+use App\Models\User;
+use App\Notifications\UniLifeNotification;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class PeopleController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $search = $request->query('q');
+        $universityId = $request->query('university_id');
+        $countyId = $request->query('county_id');
+        $course = $request->query('course');
+        $year = $request->query('year');
+        $scope = $request->query('scope', 'campus');
+
+        $blockedIds = DB::table('blocks')
+            ->where('blocker_id', $user->id)->pluck('blocked_id')
+            ->merge(DB::table('blocks')->where('blocked_id', $user->id)->pluck('blocker_id'));
+
+        $query = User::with(['university', 'county'])
+            ->where('users.id', '!=', $user->id)
+            ->whereNotIn('users.id', $blockedIds)
+            ->where('profile_visibility', '!=', 'private');
+
+        if ($scope === 'campus' && $user->university_id) {
+            $query->where('university_id', $user->university_id);
+        }
+        if ($search) {
+            $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('username', 'like', "%{$search}%"));
+        }
+        if ($universityId) { $query->where('university_id', $universityId); }
+        if ($countyId) { $query->where('county_id', $countyId); }
+        if ($course) { $query->where('course', 'like', "%{$course}%"); }
+        if ($year) { $query->where('year_of_study', $year); }
+
+        $people = $query->withCount('followers')->orderByDesc('is_verified')->orderBy('name')->paginate(12)->withQueryString();
+
+        $followingIds = $user->following()->pluck('followed_id')->flip();
+
+        // People You May Know: same course or university, most-followed first
+        $suggestions = User::with('university')
+            ->where('users.id', '!=', $user->id)
+            ->whereNotIn('users.id', $blockedIds)
+            ->whereNotIn('users.id', $user->following()->pluck('followed_id'))
+            ->where('profile_visibility', '!=', 'private')
+            ->when($user->university_id, fn ($q) => $q->where('university_id', $user->university_id))
+            ->withCount('followers')
+            ->orderByDesc('followers_count')
+            ->limit(6)
+            ->get();
+
+        return view('people.index', [
+            'people' => $people,
+            'followingIds' => $followingIds,
+            'suggestions' => $suggestions,
+            'universities' => University::orderBy('name')->get(),
+            'counties' => \App\Models\County::orderBy('name')->get(),
+            'filters' => compact('search', 'universityId', 'countyId', 'course', 'year', 'scope'),
+        ]);
+    }
+
+    public function show(User $user)
+    {
+        $me = auth()->user();
+        $user->load(['university', 'campus', 'county'])->loadCount(['followers', 'following']);
+        $events = $user->events()->where('status', 'active')->where('starts_at', '>=', now())->orderBy('starts_at')->limit(6)->get();
+        $listings = $user->listings()->where('status', 'active')->latest()->limit(6)->get();
+
+        return view('people.show', [
+            'person' => $user,
+            'events' => $events,
+            'listings' => $listings,
+            'isFollowing' => $me->isFollowing($user),
+            'hasBlocked' => $me->hasBlocked($user),
+            'mutual' => $me->following()->whereIn('followed_id', $user->followers()->pluck('users.id'))->count(),
+        ]);
+    }
+
+    public function follow(User $user)
+    {
+        $me = auth()->user();
+        abort_if($user->id === $me->id, 422);
+
+        if ($me->isFollowing($user)) {
+            $me->following()->detach($user->id);
+        } else {
+            $me->following()->attach($user->id);
+            $user->notify(new UniLifeNotification(
+                'New follower', "{$me->name} started following you.",
+                route('people.show', $user->username ?: $user->id), 'users'
+            ));
+        }
+        return back();
+    }
+
+    public function block(User $user)
+    {
+        $me = auth()->user();
+        if ($me->hasBlocked($user)) {
+            $me->blockedUsers()->detach($user->id);
+        } else {
+            $me->blockedUsers()->attach($user->id);
+            $me->following()->detach($user->id);
+            $user->following()->detach($me->id);
+        }
+        return back();
+    }
+}

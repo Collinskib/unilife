@@ -1,0 +1,44 @@
+<?php
+
+use App\Http\Controllers\Api\ApiController;
+use App\Http\Controllers\ChatApiController;
+use App\Http\Controllers\EventChatController;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/register', [ApiController::class, 'register']);
+Route::post('/login', [ApiController::class, 'login']);
+Route::get('/meta', [ApiController::class, 'meta']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/me', [ApiController::class, 'me']);
+    Route::patch('/me', [ApiController::class, 'updateMe']);
+    Route::post('/logout', [ApiController::class, 'logout']);
+
+    Route::get('/events', [ApiController::class, 'events']);
+    Route::get('/events/{event}', [ApiController::class, 'eventShow']);
+    Route::post('/events/{event}/rsvp', [ApiController::class, 'rsvp']);
+    Route::post('/events/{event}/save', [ApiController::class, 'saveEvent']);
+    // event group chat — same controllers as the web endpoints
+    Route::get('/events/{event}/chat', [EventChatController::class, 'poll']);
+    Route::post('/events/{event}/chat', [EventChatController::class, 'post']);
+
+    Route::get('/people', [ApiController::class, 'people']);
+    Route::get('/people/{user}', [ApiController::class, 'personShow']);
+    Route::post('/people/{user}/follow', [ApiController::class, 'follow']);
+    Route::post('/people/{user}/dm', [ApiController::class, 'dmTo']);
+
+    Route::get('/listings', [ApiController::class, 'listings']);
+    Route::get('/listings/{listing}', [ApiController::class, 'listingShow']);
+    Route::post('/listings/{listing}/save', [ApiController::class, 'saveListing']);
+
+    Route::get('/conversations', [ApiController::class, 'conversations']);
+    Route::get('/chat/{conversation}', [ChatApiController::class, 'poll']);
+    Route::post('/chat/{conversation}', [ChatApiController::class, 'post']);
+
+    Route::get('/study', [ApiController::class, 'study']);
+    Route::post('/study-groups/{group}/join', [ApiController::class, 'joinGroup']);
+
+    Route::get('/plans', [ApiController::class, 'plans']);
+    Route::get('/notifications', [ApiController::class, 'notifications']);
+    Route::post('/notifications/read', [ApiController::class, 'markNotificationsRead']);
+});

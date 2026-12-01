@@ -1,0 +1,108 @@
+<?php
+
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\ChatApiController;
+use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\EventChatController;
+use App\Http\Controllers\EventController;
+use App\Http\Controllers\ListingController;
+use App\Http\Controllers\MessageController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PeopleController;
+use App\Http\Controllers\PlanController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\StudyController;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Auth\GoogleAuthController;
+
+Route::get('/', fn () => auth()->check() ? redirect()->route('events.index') : view('welcome'));
+
+Route::get('/dashboard', fn () => redirect()->route('events.index'))
+    ->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::view('/privacy', 'privacy')->name('privacy');
+Route::view('/terms', 'terms')->name('terms');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::patch('/profile/photo', [ProfileController::class, 'updatePhoto'])->name('profile.photo');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Events
+    Route::get('/events', [EventController::class, 'index'])->name('events.index');
+    Route::get('/events/create', [EventController::class, 'create'])->name('events.create');
+    Route::post('/events', [EventController::class, 'store'])->name('events.store');
+    Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
+    Route::get('/events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
+    Route::put('/events/{event}', [EventController::class, 'update'])->name('events.update');
+    Route::post('/events/{event}/cancel', [EventController::class, 'cancel'])->name('events.cancel');
+    Route::get('/events/{event}/attendees', [EventController::class, 'attendees'])->name('events.attendees');
+    Route::post('/events/{event}/rsvp', [EventController::class, 'rsvp'])->name('events.rsvp');
+    Route::post('/events/{event}/save', [EventController::class, 'save'])->name('events.save');
+
+    // People
+    Route::get('/people', [PeopleController::class, 'index'])->name('people.index');
+    Route::get('/people/{user:username}', [PeopleController::class, 'show'])->name('people.show');
+    Route::post('/people/{user}/follow', [PeopleController::class, 'follow'])->name('people.follow');
+    Route::post('/people/{user}/block', [PeopleController::class, 'block'])->name('people.block');
+
+    // Marketplace
+    Route::get('/sell', [ListingController::class, 'index'])->name('listings.index');
+    Route::get('/sell/create', [ListingController::class, 'create'])->name('listings.create');
+    Route::post('/sell', [ListingController::class, 'store'])->name('listings.store');
+    Route::get('/sell/{listing}', [ListingController::class, 'show'])->name('listings.show');
+    Route::get('/sell/{listing}/edit', [ListingController::class, 'edit'])->name('listings.edit');
+    Route::put('/sell/{listing}', [ListingController::class, 'update'])->name('listings.update');
+    Route::delete('/sell/{listing}', [ListingController::class, 'destroy'])->name('listings.destroy');
+    Route::post('/sell/{listing}/save', [ListingController::class, 'save'])->name('listings.save');
+    Route::post('/sell/{listing}/sold', [ListingController::class, 'sold'])->name('listings.sold');
+
+    // Messages
+    Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::get('/messages/to/{user:username}', [MessageController::class, 'to'])->name('messages.to');
+    Route::get('/messages/{conversation}', [MessageController::class, 'show'])->name('messages.show');
+    Route::post('/messages/{conversation}/mute', [MessageController::class, 'mute'])->name('messages.mute');
+
+    // Chat API (polling + send/edit/delete, ported from nipange)
+    Route::get('/chat/{conversation}', [ChatApiController::class, 'poll'])->name('chat.poll');
+    Route::post('/chat/{conversation}', [ChatApiController::class, 'post'])->name('chat.post');
+    Route::get('/chat/media/{message}', [ChatApiController::class, 'media'])->name('chat.media');
+
+    // Event group chat
+    Route::get('/events/{event}/chat', [EventChatController::class, 'poll'])->name('events.chat.poll');
+    Route::post('/events/{event}/chat', [EventChatController::class, 'post'])->name('events.chat.post');
+
+    // Study
+    Route::get('/study', [StudyController::class, 'index'])->name('study.index');
+    Route::post('/study/groups', [StudyController::class, 'storeGroup'])->name('study.groups.store');
+    Route::post('/study/groups/{group}/join', [StudyController::class, 'join'])->name('study.groups.join');
+    Route::post('/study/groups/{group}/leave', [StudyController::class, 'leave'])->name('study.groups.leave');
+    Route::post('/study/questions', [StudyController::class, 'storeQuestion'])->name('study.questions.store');
+    Route::get('/study/questions/{question}', [StudyController::class, 'showQuestion'])->name('study.questions.show');
+    Route::post('/study/questions/{question}/answers', [StudyController::class, 'storeAnswer'])->name('study.answers.store');
+
+    // My Plans, notifications, communities, reports
+    Route::get('/plans', PlanController::class)->name('plans.index');
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::get('/communities/{university}', CommunityController::class)->name('communities.show');
+    Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
+
+    // Admin
+    Route::middleware('can:admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/', [AdminController::class, 'index'])->name('index');
+        Route::post('/users/{user}/suspend', [AdminController::class, 'suspend'])->name('users.suspend');
+        Route::post('/reports/{report}/resolve', [AdminController::class, 'resolve'])->name('reports.resolve');
+        Route::post('/universities', [AdminController::class, 'storeUniversity'])->name('universities.store');
+        Route::post('/announce', [AdminController::class, 'announce'])->name('announce');
+    });
+});
+
+require __DIR__.'/auth.php';

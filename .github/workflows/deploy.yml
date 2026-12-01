@@ -1,0 +1,78 @@
+name: Build deploy branch
+
+# Pushes to master build the production artifact (composer --no-dev + vite
+# build) and force-push it to the `deploy` branch. The server deploys from
+# that branch via deploy-hook.php -> deploy.sh.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-branch
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, bcmath, pdo_mysql, curl, zip, gd, intl
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install PHP dependencies
+        run: composer install --no-dev --optimize-autoloader --prefer-dist
+
+      - name: Build frontend assets
+        run: npm ci && npm run build
+
+      - name: Publish deploy branch
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git worktree add /tmp/deploy --detach
+          cd /tmp/deploy
+          git checkout -B deploy origin/deploy 2>/dev/null || git checkout --orphan deploy
+          git rm -r --cached . 2>/dev/null || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+
+          cd "$GITHUB_WORKSPACE"
+          tar cf - \
+            --exclude='./.git' \
+            --exclude='./node_modules' \
+            --exclude='./.env' \
+            --exclude='./.env.backup' \
+            --exclude='./.env.production' \
+            --exclude='./database/*.sqlite*' \
+            --exclude='./storage/logs/*.log' \
+            . | tar xf - -C /tmp/deploy
+
+          cd /tmp/deploy
+          cat > .gitignore <<'EOF'
+          /node_modules
+          .env
+          .env.*
+          *.log
+          .phpunit.result.cache
+          /storage/*.key
+          /storage/pail
+          /public/hot
+          EOF
+          git add -A
+          git commit -m "deploy: build ${GITHUB_SHA:0:7}" || exit 0
+          git push -f origin HEAD:deploy

@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Conversation;
+use App\Models\Message;
+use App\Notifications\UniLifeNotification;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+class ChatApiController extends Controller
+{
+    // GET /chat/{conversation}?after=N — poll new messages, edits, deletes, ticks, typing, presence
+    public function poll(Request $request, Conversation $conversation): JsonResponse
+    {
+        $me = $request->user();
+        abort_unless($conversation->hasParticipant($me), 403);
+
+        $conversation->markDeliveredFor($me);
+        $after = (int) $request->query('after', 0);
+
+        $rows = $conversation->messages()->with(['sender', 'replyTo.sender'])
+            ->where('id', '>', $after)->latest('id')->limit(50)->get()->sortBy('id')->values();
+        $rows = $rows->reject(fn ($m) => $m->hiddenFor($me->id))->values();
+
+        // fetching = read
+        $conversation->markReadFor($me);
+
+        $other = $conversation->is_group ? null : $conversation->otherParticipant($me);
+        $presence = ['online' => false, 'lastSeen' => null];
+        if ($other) {
+            $seen = $other->last_seen_at;
+            $presence = ['online' => $seen && $seen->gt(now()->subSeconds(90)), 'lastSeen' => $seen?->toDateTimeString()];
+        }
+
+        return response()->json([
+            'typing' => $conversation->peerTyping($me),
+            'presence' => $presence,
+            'updates' => $conversation->updatesMap(),
+            'messages' => $rows->map(fn ($m) => $m->toChatArray($me))->all(),
+        ]);
+    }
+
+    // POST /chat/{conversation} — send | do=typing | do=edit | do=delete
+    public function post(Request $request, Conversation $conversation): JsonResponse
+    {
+        $me = $request->user();
+        abort_unless($conversation->hasParticipant($me), 403);
+        $other = $conversation->is_group ? null : $conversation->otherParticipant($me);
+        if ($other && ($me->hasBlocked($other) || $other->hasBlocked($me))) {
+            abort(403, 'blocked');
+        }
+
+        switch ($request->input('do')) {
+            case 'typing':
+                $conversation->setTypingFor($me, true);
+                return response()->json(['ok' => true]);
+
+            case 'edit':
+                $body = trim((string) $request->input('body'));
+                if ($body === '') return response()->json(['error' => 'Say something.'], 422);
+                $msg = Message::where('id', $request->input('id'))
+                    ->where('user_id', $me->id)->whereNull('deleted_at')->first();
+                if (! $msg) return response()->json(['error' => 'Cannot edit that message.'], 403);
+                $msg->update(['body' => Str::limit($body, 1000, ''), 'edited_at' => now()]);
+                return response()->json(['ok' => true]);
+
+            case 'delete':
+                $ids = collect(explode(',', (string) ($request->input('ids') ?: $request->input('id'))))
+                    ->map(fn ($i) => (int) trim($i))->filter()->unique()->values();
+                if ($ids->isEmpty()) return response()->json(['error' => 'Nothing selected.'], 422);
+
+                if ($request->input('for') === 'everyone') {
+                    $done = $conversation->messages()
+                        ->whereIn('id', $ids)->where('user_id', $me->id)->whereNull('deleted_at')
+                        ->update(['deleted_at' => now(), 'body' => '', 'attachment' => null,
+                            'attachment_name' => null, 'attachment_kind' => null, 'view_once' => false]);
+                    $deleted = $conversation->messages()->whereIn('id', $ids)
+                        ->where('user_id', $me->id)->whereNotNull('deleted_at')->pluck('id');
+                    if ($deleted->isEmpty()) return response()->json(['error' => 'Cannot delete those messages.'], 403);
+                    return response()->json(['ok' => true, 'deleted' => $deleted]);
+                }
+
+                // delete for me — append me to hidden_for
+                $hidden = [];
+                foreach ($conversation->messages()->whereIn('id', $ids)->get() as $m) {
+                    if (! $m->hiddenFor($me->id)) {
+                        $m->hidden_for = trim(($m->hidden_for ? $m->hidden_for.',' : '').$me->id, ',');
+                        $m->save();
+                    }
+                    $hidden[] = $m->id;
+                }
+                return response()->json(['ok' => true, 'hidden' => $hidden]);
+        }
+
+        // ---- send ----
+        $body = trim((string) $request->input('body', ''));
+        $viewOnce = (bool) $request->input('view_once');
+
+        [$att, $err] = $this->storeAttachment($request, $viewOnce);
+        if ($err) return response()->json(['error' => $err], 422);
+        if ($body === '' && ! $att) return response()->json(['error' => 'empty'], 422);
+        if (! $att) $viewOnce = false;
+
+        $replyTo = (int) $request->input('reply_to');
+        if ($replyTo && ! $conversation->messages()->where('id', $replyTo)->exists()) $replyTo = null;
+
+        $message = $conversation->messages()->create([
+            'user_id' => $me->id,
+            'body' => Str::limit($body, 1000, ''),
+            'attachment' => $att[0] ?? null,
+            'attachment_name' => $att[1] ?? null,
+            'attachment_kind' => $att[2] ?? null,
+            'view_once' => $viewOnce,
+            'reply_to' => $replyTo ?: null,
+        ]);
+        $conversation->setTypingFor($me, false);
+        $conversation->touch();
+
+        // notify the other party once per unread burst, unless muted
+        if ($other) {
+            $pending = $conversation->messages()->where('user_id', $me->id)->whereNull('read_at')->count();
+            if ($pending === 1 && ! $conversation->mutedFor($other)) {
+                $preview = $body !== '' ? Str::limit($body, 80) : match ($att[2] ?? '') {
+                    'image' => 'sent you a photo', 'audio' => 'sent you a voice note',
+                    'video' => 'sent you a video', 'file' => 'sent you a file',
+                    default => 'sent you a message',
+                };
+                $other->notify(new UniLifeNotification(
+                    'New message', "{$me->name}: {$preview}",
+                    route('messages.show', $conversation), 'message'));
+            }
+        }
+
+        $message->load(['sender', 'replyTo.sender']);
+        return response()->json(['ok' => true, 'message' => $message->toChatArray($me)]);
+    }
+
+    // GET /chat/media/{message} — stream a view-once attachment exactly once, recipient only
+    public function media(Request $request, Message $message)
+    {
+        $me = $request->user();
+        $conv = $message->conversation;
+        abort_unless($conv && $conv->hasParticipant($me), 403);
+        abort_unless($message->attachment && $message->view_once, 404);
+        abort_if($message->user_id === $me->id || $message->consumed_at, 410);
+        abort_unless(Storage::disk('local')->exists($message->attachment), 410);
+
+        $message->update(['consumed_at' => now()]);
+        return Storage::disk('local')->response($message->attachment, $message->attachment_name ?? 'media', [
+            'Cache-Control' => 'no-store',
+            'Content-Disposition' => 'inline; filename="'.basename($message->attachment).'"',
+        ]);
+    }
+
+    // Ported from nipange's upload_attachment(): kind sniffing, size caps, ext allowlist
+    private function storeAttachment(Request $request, bool $private): array
+    {
+        if (! $request->hasFile('attach')) return [null, null];
+        $f = $request->file('attach');
+        if (! $f->isValid()) return [null, 'Upload failed — try a smaller file.'];
+
+        $mime = $f->getMimeType() ?: 'application/octet-stream';
+        $kind = str_starts_with($mime, 'image/') ? 'image'
+            : (str_starts_with($mime, 'audio/') || $mime === 'application/ogg' ? 'audio'
+            : (str_starts_with($mime, 'video/') ? 'video' : 'file'));
+        $cap = ['image' => 10, 'audio' => 15, 'video' => 60, 'file' => 10][$kind] * 1024 * 1024;
+        if ($f->getSize() > $cap) return [null, 'File must be under '.intdiv($cap, 1048576).' MB.'];
+
+        if ($kind === 'file') {
+            $allowed = ['pdf', 'txt', 'csv', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip'];
+            $ext = strtolower($f->getClientOriginalExtension());
+            if (! in_array($ext, $allowed, true)) {
+                return [null, 'Only images, PDFs, Office documents, audio and video.'];
+            }
+        }
+
+        $dir = $private ? 'chat-private' : 'chat';
+        $disk = $private ? 'local' : 'public';
+        $path = $f->store($dir, $disk);
+        if (! $path) return [null, 'Could not store the file.'];
+        return [[$path, Str::limit(basename($f->getClientOriginalName()), 180, ''), $kind], null];
+    }
+}

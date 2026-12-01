@@ -1,0 +1,97 @@
+<x-app-layout>
+    <x-slot:title>Study</x-slot:title>
+    <h1 class="text-2xl font-extrabold mb-4">Study <span class="block w-10 h-1 bg-uni-gold rounded-full mt-1"></span></h1>
+
+    <div class="flex gap-2 mb-5 overflow-x-auto">
+        @foreach(['groups' => 'Study Groups', 'questions' => 'Q&A', 'partners' => 'Study Partners'] as $k => $label)
+            <a href="{{ route('study.index', ['tab' => $k]) }}" class="px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap {{ $tab === $k ? 'bg-uni-gold text-uni-tealdeep' : 'bg-white/5 text-white/80 border border-white/10' }}">{{ $label }}</a>
+        @endforeach
+    </div>
+
+    @if($tab === 'groups')
+        <div class="grid md:grid-cols-3 gap-4">
+            <div class="md:col-span-2 space-y-3">
+                <form method="GET" class="flex gap-2"><input type="hidden" name="tab" value="groups"><input name="q" value="{{ $filters['search'] }}" placeholder="Search groups…" class="flex-1 bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0"><input name="course" value="{{ $filters['course'] }}" placeholder="Course" class="w-36 bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0"><button class="bg-uni-gold text-uni-tealdeep font-bold px-4 rounded-full text-sm">Go</button></form>
+                @forelse($groups as $g)
+                    <div class="bg-uni-cream text-uni-ink rounded-2xl p-4 flex items-start gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-uni-teal text-uni-gold flex items-center justify-center font-bold shrink-0">{{ mb_substr($g->name, 0, 1) }}</div>
+                        <div class="flex-1 min-w-0">
+                            <div class="font-extrabold">{{ $g->name }}</div>
+                            <div class="text-xs text-uni-ink/60">{{ $g->course }} · {{ $g->university?->displayName() }} · {{ $g->members_count }} members</div>
+                            @if($g->description)<p class="text-sm text-uni-ink/75 mt-1">{{ Str::limit($g->description, 120) }}</p>@endif
+                        </div>
+                        @if($myGroupIds->has($g->id))
+                            <form method="POST" action="{{ route('study.groups.leave', $g) }}">@csrf<button class="px-4 py-1.5 rounded-full text-sm font-semibold border border-uni-ink/20 text-uni-ink/60">Leave</button></form>
+                        @else
+                            <form method="POST" action="{{ route('study.groups.join', $g) }}">@csrf<button class="px-4 py-1.5 rounded-full text-sm font-bold bg-uni-gold text-uni-tealdeep">Join</button></form>
+                        @endif
+                    </div>
+                @empty
+                    <div class="bg-uni-cream text-uni-ink rounded-2xl p-8 text-center text-uni-ink/50">No public study groups yet — create one!</div>
+                @endforelse
+                {{ $groups->links() }}
+            </div>
+            <div class="space-y-3">
+                <div class="bg-uni-cream text-uni-ink rounded-2xl p-4">
+                    <h2 class="font-extrabold mb-3">Create a group</h2>
+                    <form method="POST" action="{{ route('study.groups.store') }}" class="space-y-2">
+                        @csrf
+                        <input name="name" required placeholder="Group name" class="w-full rounded-xl border-uni-ink/15 text-sm">
+                        <input name="course" placeholder="Course (e.g. BSc CS)" class="w-full rounded-xl border-uni-ink/15 text-sm">
+                        <input name="subject" placeholder="Subject" class="w-full rounded-xl border-uni-ink/15 text-sm">
+                        <textarea name="description" rows="2" placeholder="What do you study together?" class="w-full rounded-xl border-uni-ink/15 text-sm"></textarea>
+                        <select name="university_id" class="w-full rounded-xl border-uni-ink/15 text-sm">@foreach($universities as $u)<option value="{{ $u->id }}" @selected(auth()->user()->university_id===$u->id)>{{ $u->short_name ?: $u->name }}</option>@endforeach</select>
+                        <label class="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="is_public" value="1" checked class="rounded text-uni-teal"> Public (anyone can join)</label>
+                        <button class="w-full bg-uni-gold text-uni-tealdeep font-bold py-2 rounded-full text-sm">Create group</button>
+                    </form>
+                </div>
+                @if($myGroups->count())
+                    <div class="bg-uni-cream text-uni-ink rounded-2xl p-4">
+                        <h2 class="font-extrabold mb-2">My groups</h2>
+                        @foreach($myGroups as $mg)<div class="text-sm py-1.5 border-b border-uni-ink/10 last:border-0"><span class="font-semibold">{{ $mg->name }}</span> <span class="text-xs text-uni-ink/50">· {{ $mg->members_count }} members</span></div>@endforeach
+                    </div>
+                @endif
+            </div>
+        </div>
+    @elseif($tab === 'questions')
+        <div class="grid md:grid-cols-3 gap-4">
+            <div class="md:col-span-2 space-y-3">
+                @forelse($questions as $q)
+                    <a href="{{ route('study.questions.show', $q) }}" class="block bg-uni-cream text-uni-ink rounded-2xl p-4 hover:shadow-lg transition">
+                        <div class="font-extrabold">{{ $q->title }}</div>
+                        <div class="text-xs text-uni-ink/60 mt-1">{{ $q->author->name }} · {{ $q->course ?: 'General' }} · {{ $q->created_at->diffForHumans() }}</div>
+                        <div class="text-sm text-uni-ink/75 mt-1">{{ Str::limit($q->body, 140) }}</div>
+                        <div class="text-xs font-bold text-uni-teal mt-2">💬 {{ $q->answers_count }} answers</div>
+                    </a>
+                @empty
+                    <div class="bg-uni-cream text-uni-ink rounded-2xl p-8 text-center text-uni-ink/50">No questions yet — ask the first one!</div>
+                @endforelse
+                {{ $questions->links() }}
+            </div>
+            <div class="bg-uni-cream text-uni-ink rounded-2xl p-4 h-fit">
+                <h2 class="font-extrabold mb-3">Ask a question</h2>
+                <form method="POST" action="{{ route('study.questions.store') }}" class="space-y-2">
+                    @csrf
+                    <input name="title" required placeholder="Question title" class="w-full rounded-xl border-uni-ink/15 text-sm">
+                    <textarea name="body" rows="3" required placeholder="Details…" class="w-full rounded-xl border-uni-ink/15 text-sm"></textarea>
+                    <input name="course" placeholder="Course" class="w-full rounded-xl border-uni-ink/15 text-sm">
+                    <input name="subject" placeholder="Subject" class="w-full rounded-xl border-uni-ink/15 text-sm">
+                    <button class="w-full bg-uni-gold text-uni-tealdeep font-bold py-2 rounded-full text-sm">Post question</button>
+                </form>
+            </div>
+        </div>
+    @else
+        <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-3">
+            @forelse($partners as $p)
+                <div class="bg-uni-cream text-uni-ink rounded-2xl p-4 text-center">
+                    <a href="{{ route('people.show', $p->username ?: $p->id) }}" class="w-16 h-16 mx-auto rounded-full bg-uni-teal text-uni-gold flex items-center justify-center font-bold text-lg overflow-hidden">@if($p->avatar)<img src="{{ Storage::url($p->avatar) }}" class="w-full h-full object-cover">@else{{ $p->initials() }}@endif</a>
+                    <a href="{{ route('people.show', $p->username ?: $p->id) }}" class="font-bold mt-2 block">{{ $p->name }}</a>
+                    <div class="text-xs text-uni-ink/60">{{ $p->course }} · Year {{ $p->year_of_study }}</div>
+                    <a href="{{ route('messages.to', $p->username ?: $p->id) }}" class="mt-3 inline-block px-4 py-1.5 rounded-full text-sm font-bold bg-uni-gold text-uni-tealdeep">Message</a>
+                </div>
+            @empty
+                <div class="col-span-3 bg-uni-cream text-uni-ink rounded-2xl p-8 text-center text-uni-ink/50">No study partners found in your course yet.</div>
+            @endforelse
+        </div>
+    @endif
+</x-app-layout>

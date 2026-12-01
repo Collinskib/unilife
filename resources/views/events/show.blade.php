@@ -1,0 +1,88 @@
+<x-app-layout>
+    <x-slot:title>{{ $event->title }}</x-slot:title>
+    <div class="max-w-3xl">
+        <div class="bg-uni-cream text-uni-ink rounded-2xl overflow-hidden shadow-lg">
+            <div class="h-56 md:h-72 bg-uni-teallight relative">
+                @if($event->cover_image)
+                    <img src="{{ Storage::url($event->cover_image) }}" class="w-full h-full object-cover">
+                @else
+                    <div class="w-full h-full flex items-center justify-center text-uni-gold/60">
+                        <svg class="w-20 h-20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>
+                    </div>
+                @endif
+                @if($event->status === 'cancelled')
+                    <span class="absolute inset-0 bg-black/60 flex items-center justify-center text-red-300 font-extrabold text-2xl">CANCELLED</span>
+                @endif
+            </div>
+            <div class="p-5 md:p-7">
+                <div class="flex flex-wrap items-center gap-2 mb-3">
+                    <span class="bg-uni-teal text-uni-gold text-xs font-bold px-3 py-1 rounded-full">{{ $event->category }}</span>
+                    @if($event->is_paid)<span class="bg-uni-gold text-uni-tealdeep text-xs font-bold px-3 py-1 rounded-full">KSh {{ number_format($event->price) }}</span>@else<span class="bg-green-600/15 text-green-800 text-xs font-bold px-3 py-1 rounded-full">Free</span>@endif
+                    <span class="text-xs text-uni-ink/50">{{ $event->eligibility === 'all' ? 'Open to all universities' : ($event->university?->name.' only') }}</span>
+                </div>
+                <h1 class="text-2xl md:text-3xl font-extrabold">{{ $event->title }}</h1>
+                <div class="mt-3 grid sm:grid-cols-2 gap-2 text-sm text-uni-ink/75">
+                    <div>📅 {{ $event->starts_at->format('l, j F Y · g:i A') }}</div>
+                    <div>📍 {{ $event->venue }}{{ $event->location ? ' · '.$event->location : '' }}</div>
+                    <div>🏛️ {{ $event->university?->name }}</div>
+                    <div>👥 {{ $event->attendees_count }} going{{ $event->max_participants ? ' / '.$event->max_participants.' max' : '' }}</div>
+                    <div class="sm:col-span-2">Organized by <a class="font-semibold text-uni-teal hover:underline" href="{{ route('people.show', $event->organizer->username ?: $event->organizer->id) }}">{{ $event->organizer->name }}</a></div>
+                </div>
+                @if($event->description)
+                    <p class="mt-4 text-uni-ink/80 whitespace-pre-line leading-relaxed">{{ $event->description }}</p>
+                @endif
+
+                @if($event->status === 'active')
+                    <div class="mt-6 flex flex-wrap items-center gap-2">
+                        <form method="POST" action="{{ route('events.rsvp', $event) }}">@csrf<input type="hidden" name="type" value="going">
+                            <button class="px-6 py-2 rounded-full font-bold text-sm {{ $status==='going' ? 'bg-uni-teal text-uni-gold border border-uni-gold/40' : 'bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark' }}" {{ $event->isFull() && $status!=='going' ? 'disabled title=Event is full' : '' }}>
+                                {{ $status==='going' ? '✓ Going' : ($event->isFull() ? 'Event full' : 'RSVP — I\'m going') }}
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('events.rsvp', $event) }}">@csrf<input type="hidden" name="type" value="interested">
+                            <button class="px-5 py-2 rounded-full font-semibold text-sm border {{ $status==='interested' ? 'bg-uni-teal text-uni-gold border-uni-gold/40' : 'border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold' }}">{{ $status==='interested' ? '✓ Interested' : 'Interested' }}</button>
+                        </form>
+                        <form method="POST" action="{{ route('events.save', $event) }}">@csrf
+                            <button class="px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">{{ $saved ? '★ Saved' : '☆ Save for later' }}</button>
+                        </form>
+                        <a href="{{ route('messages.to', $event->organizer->username ?: $event->organizer->id) }}" class="px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">Message organizer</a>
+                    </div>
+                @endif
+
+                @if($isOrganizer)
+                    <div class="mt-6 pt-5 border-t border-uni-ink/10 flex flex-wrap gap-2">
+                        <a href="{{ route('events.attendees', $event) }}" class="px-4 py-2 rounded-full text-sm font-semibold bg-uni-teal text-white">Manage attendees ({{ $event->attendees_count }})</a>
+                        <a href="{{ route('events.edit', $event) }}" class="px-4 py-2 rounded-full text-sm font-semibold border border-uni-ink/20">Edit event</a>
+                        <form method="POST" action="{{ route('events.cancel', $event) }}" onsubmit="return confirm('Cancel this event? Attendees will be notified.')">@csrf
+                            <button class="px-4 py-2 rounded-full text-sm font-semibold text-red-600 border border-red-200 hover:bg-red-50">Cancel event</button>
+                        </form>
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('reports.store') }}" class="mt-4">
+                    @csrf
+                    <input type="hidden" name="reportable_type" value="event">
+                    <input type="hidden" name="reportable_id" value="{{ $event->id }}">
+                    <input type="hidden" name="reason" value="Inappropriate content">
+                    <button class="text-xs text-uni-ink/40 hover:text-red-500 underline">Report this event</button>
+                </form>
+            </div>
+        </div>
+
+        @include('events.chat')
+
+        @if($going->count())
+            <div class="mt-6 bg-uni-cream text-uni-ink rounded-2xl p-5">
+                <h2 class="font-extrabold mb-3">Who's going</h2>
+                <div class="flex flex-wrap gap-3">
+                    @foreach($going as $g)
+                        <a href="{{ route('people.show', $g->username ?: $g->id) }}" class="flex items-center gap-2 bg-white rounded-full pr-3 pl-1 py-1 text-sm hover:shadow">
+                            <span class="w-7 h-7 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-[10px] font-bold overflow-hidden">@if($g->avatar)<img src="{{ Storage::url($g->avatar) }}" class="w-full h-full object-cover">@else{{ $g->initials() }}@endif</span>
+                            {{ $g->name }}
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+    </div>
+</x-app-layout>

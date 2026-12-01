@@ -1,0 +1,97 @@
+<x-app-layout>
+    <x-slot:title>Events</x-slot:title>
+
+    <div class="flex items-center justify-between mb-4">
+        <h1 class="text-2xl font-extrabold">
+            {{ $scope === 'campus' ? 'Campus Events' : 'All Events' }}
+            <span class="block w-10 h-1 bg-uni-gold rounded-full mt-1"></span>
+        </h1>
+        <a href="{{ route('events.create') }}" class="bg-uni-gold text-uni-tealdeep font-bold text-sm px-4 py-2 rounded-full hover:bg-uni-golddark transition shrink-0">+ Create Event</a>
+    </div>
+
+    <form method="GET" class="flex flex-wrap gap-2 mb-5">
+        <input type="text" name="q" value="{{ $search }}" placeholder="Search events…"
+               class="flex-1 min-w-[180px] bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm placeholder-uni-ink/50 border-0 focus:ring-2 focus:ring-uni-gold">
+        <select name="category" class="bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0">
+            <option value="">All categories</option>
+            @foreach($categories as $cat)
+                <option value="{{ $cat }}" @selected($category === $cat)>{{ $cat }}</option>
+            @endforeach
+        </select>
+        <select name="scope" class="bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0">
+            <option value="campus" @selected($scope === 'campus')>My campus</option>
+            <option value="all" @selected($scope === 'all')>All universities</option>
+        </select>
+        <button class="bg-uni-gold text-uni-tealdeep font-bold px-5 py-2 rounded-full text-sm">Go</button>
+    </form>
+
+    @if($category)
+        <div class="mb-4 text-sm text-white/70">
+            Category: <span class="text-uni-gold font-semibold">{{ $category }}</span>
+            <a href="{{ route('events.index') }}" class="ml-2 underline">clear</a>
+        </div>
+    @endif
+
+    <div class="grid gap-4 md:grid-cols-2">
+        @forelse($events as $event)
+            @php $st = $statuses[$event->id] ?? null; @endphp
+            <div class="bg-uni-cream text-uni-ink rounded-2xl overflow-hidden shadow-lg">
+                <a href="{{ route('events.show', $event) }}" class="block h-40 bg-uni-teallight relative overflow-hidden">
+                    @if($event->cover_image)
+                        <img src="{{ Storage::url($event->cover_image) }}" class="w-full h-full object-cover">
+                    @else
+                        <div class="w-full h-full flex items-center justify-center text-uni-gold/60">
+                            <svg class="w-14 h-14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>
+                        </div>
+                    @endif
+                    <span class="absolute top-2 left-2 bg-uni-tealdeep/85 text-uni-gold text-[11px] font-bold px-2.5 py-1 rounded-full">{{ $event->category }}</span>
+                    @if($event->is_paid)
+                        <span class="absolute top-2 right-2 bg-uni-gold text-uni-tealdeep text-[11px] font-bold px-2.5 py-1 rounded-full">KSh {{ number_format($event->price) }}</span>
+                    @endif
+                </a>
+                <div class="p-4">
+                    <a href="{{ route('events.show', $event) }}" class="font-extrabold text-lg leading-tight hover:text-uni-teal">{{ $event->title }}</a>
+                    <div class="mt-1.5 space-y-1 text-sm text-uni-ink/70">
+                        <div class="flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>
+                            {{ $event->starts_at->format('D, j M · g:i A') }} · {{ $event->venue }}
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/></svg>
+                            {{ $event->attendees_count }} going · {{ $event->university?->displayName() }}
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-center gap-2">
+                        <form method="POST" action="{{ route('events.rsvp', $event) }}">
+                            @csrf
+                            <input type="hidden" name="type" value="going">
+                            <button class="px-5 py-1.5 rounded-full text-sm font-bold transition {{ $st === 'going' ? 'bg-uni-teal text-uni-gold border border-uni-gold/40' : 'bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark' }}">
+                                {{ $st === 'going' ? '✓ Going' : 'RSVP →' }}
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('events.rsvp', $event) }}">
+                            @csrf
+                            <input type="hidden" name="type" value="interested">
+                            <button class="px-4 py-1.5 rounded-full text-sm font-semibold border transition {{ $st === 'interested' ? 'bg-uni-teal text-uni-gold border-uni-gold/40' : 'border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold' }}">
+                                Interested
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('events.save', $event) }}" class="ml-auto">
+                            @csrf
+                            <button class="p-1.5 text-uni-ink/50 hover:text-uni-golddark transition" title="Save for later">
+                                <svg class="w-5 h-5" fill="{{ $st === 'saved' ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        @empty
+            <div class="col-span-2 text-center py-16 text-white/60">
+                <p class="text-lg font-semibold">No events yet</p>
+                <p class="text-sm mt-1">Be the first to create one on your campus.</p>
+            </div>
+        @endforelse
+    </div>
+
+    <div class="mt-6">{{ $events->links() }}</div>
+</x-app-layout>
