@@ -25,6 +25,7 @@ class DemoSeeder extends Seeder
             'name' => 'UniLife Admin', 'username' => 'admin',
             'password' => Hash::make('Admin@UniLife2026'), 'role' => 'admin',
             'university_id' => $uon->id, 'is_verified' => true,
+            'email_verified_at' => now(),
         ]);
 
         $students = [
@@ -49,6 +50,7 @@ class DemoSeeder extends Seeder
                 'course' => $course, 'year_of_study' => $yr,
                 'gender' => 'prefer not to say', 'fun_fact' => $fun,
                 'is_verified' => true,
+                'email_verified_at' => now(),
             ]);
         }
 

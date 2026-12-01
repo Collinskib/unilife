@@ -8,11 +8,16 @@ use Illuminate\Support\Facades\Route;
 Route::post('/register', [ApiController::class, 'register']);
 Route::post('/login', [ApiController::class, 'login']);
 Route::get('/meta', [ApiController::class, 'meta']);
+// public signed link from the verification email (works without login)
+Route::get('/email/verify/{user}/{hash}', [ApiController::class, 'verifyEmail'])
+    ->middleware('signed')->name('api.email.verify');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [ApiController::class, 'me']);
     Route::patch('/me', [ApiController::class, 'updateMe']);
     Route::post('/logout', [ApiController::class, 'logout']);
+    Route::post('/email/verification-notification', [ApiController::class, 'resendVerification'])
+        ->middleware('throttle:6,1');
 
     Route::get('/events', [ApiController::class, 'events']);
     Route::get('/events/{event}', [ApiController::class, 'eventShow']);

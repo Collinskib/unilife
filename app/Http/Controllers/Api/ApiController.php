@@ -12,6 +12,7 @@ use App\Models\StudyQuestion;
 use App\Models\University;
 use App\Models\User;
 use App\Notifications\UniLifeNotification;
+use App\Notifications\VerifyAppEmail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -39,6 +40,7 @@ class ApiController extends Controller
         $data['password'] = Hash::make($data['password']);
         $data['username'] = $this->uniqueUsername($data['email'], $data['name']);
         $user = User::create($data);
+        $user->notify(new VerifyAppEmail());
         return response()->json(['token' => $user->createToken('app')->plainTextToken, 'user' => $this->userJson($user)], 201);
     }
 
@@ -83,6 +85,47 @@ class ApiController extends Controller
         ]);
         $user->update($data);
         return response()->json($this->userJson($user));
+    }
+
+    // ---------- email verification (mobile) ----------
+
+    public function resendVerification(Request $request)
+    {
+        $user = $request->user();
+        if ($user->hasVerifiedEmail()) {
+            return response()->json(['ok' => true, 'already' => true]);
+        }
+        $user->notify(new VerifyAppEmail());
+        return response()->json(['ok' => true]);
+    }
+
+    // public signed link from the verification email — no login needed.
+    // Verifies the user then shows a page that deep-links back into the app.
+    public function verifyEmail(Request $request, User $user, string $hash)
+    {
+        abort_unless(hash_equals($hash, sha1($user->getEmailForVerification())), 403);
+
+        if (! $user->hasVerifiedEmail()) {
+            $user->markEmailAsVerified();
+            event(new \Illuminate\Auth\Events\Verified($user));
+        }
+
+        return response()->make(<<<'HTML'
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email verified — UniLife</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B3D3A;font-family:system-ui,sans-serif}
+  .card{background:#F7F4E8;border-radius:20px;padding:36px 28px;text-align:center;max-width:340px;margin:20px}
+  h1{color:#1A2E2C;font-size:22px;margin:12px 0 6px} p{color:rgba(26,46,44,.65);font-size:14px;line-height:1.5;margin:0 0 20px}
+  a{display:inline-block;background:#F5B800;color:#08302E;text-decoration:none;font-weight:800;font-size:15px;padding:13px 28px;border-radius:999px}
+  .big{font-size:44px;margin:0}
+</style></head><body>
+<div class="card"><div class="big">🎓✅</div><h1>Email verified!</h1>
+<p>Your UniLife account is confirmed. You can go back to the app now.</p>
+<a id="open" href="unilife://verified">Open UniLife</a></div>
+<script>setTimeout(function(){location='unilife://verified'},400);</script>
+</body></html>
+HTML);
     }
 
     // ---------- meta ----------
@@ -250,7 +293,7 @@ class ApiController extends Controller
                     'other' => $other ? $this->personJson($other) : null,
                     'last_message' => $c->latestMessage ? [
                         'body' => $c->latestMessage->body ?: '📎 attachment',
-                        'sender_id' => $c->latestMessage->sender_id,
+                        'sender_id' => $c->latestMessage->user_id,
                         'sender_name' => $c->latestMessage->sender?->name,
                         'time' => $c->latestMessage->created_at?->diffForHumans(short: true),
                     ] : null,
@@ -388,6 +431,7 @@ class ApiController extends Controller
             'name' => $u->name,
             'username' => $u->username,
             'email' => $u->email,
+            'email_verified' => $u->hasVerifiedEmail(),
             'avatar' => $this->mediaUrl($u->avatar),
             'cover_photo' => $this->mediaUrl($u->cover_photo),
             'bio' => $u->bio,
@@ -456,8 +500,13 @@ class ApiController extends Controller
             'category' => $l->category,
             'condition' => $l->condition,
             'negotiable' => (bool) $l->negotiable,
+            'is_sold' => $l->status === 'sold',
             'photo' => $this->mediaUrl($photo),
-            'seller' => $l->seller ? ['id' => $l->seller->id, 'name' => $l->seller->name, 'username' => $l->seller->username] : null,
+            'seller' => $l->seller ? [
+                'id' => $l->seller->id, 'name' => $l->seller->name, 'username' => $l->seller->username,
+                'avatar' => $this->mediaUrl($l->seller->avatar),
+                'university' => $l->seller->university?->short_name ?? $l->seller->university?->name,
+            ] : null,
             'university' => $l->university?->short_name ?? $l->university?->name,
             'time' => $l->created_at?->diffForHumans(short: true),
         ];
