@@ -15,6 +15,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StudyController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Auth\OnboardingController;
 
 Route::get('/', fn () => auth()->check() ? redirect()->route('events.index') : view('welcome'));
 
@@ -27,6 +28,13 @@ Route::view('/terms', 'terms')->name('terms');
 Route::middleware('guest')->group(function () {
     Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
     Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+});
+
+// Finish-your-profile wizard for OAuth sign-ups — needs auth but not a
+// complete profile or verified email.
+Route::middleware('auth')->group(function () {
+    Route::get('/welcome', [OnboardingController::class, 'create'])->name('onboarding');
+    Route::post('/welcome', [OnboardingController::class, 'store'])->name('onboarding.store');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

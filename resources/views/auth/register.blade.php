@@ -13,7 +13,7 @@
         }
     @endphp
 
-    <div x-data="regWizard({{ $initStep }})">
+    <div x-data="formWizard({{ $initStep }}, 5, ['About you', 'How we reach you', 'Your studies', 'Where you\u2019re from', 'Lock it in'])">
         <h1 class="text-xl font-extrabold text-center">Join UniLife</h1>
         <p class="text-sm text-uni-ink/60 text-center mb-4">Connect with students across Kenya 🇰🇪</p>
 
@@ -150,25 +150,6 @@
     <x-google-button />
 
     <script>
-        function regWizard(initStep) {
-            return {
-                step: initStep || 1,
-                total: 5,
-                titles: ['About you', 'How we reach you', 'Your studies', 'Where you\u2019re from', 'Lock it in'],
-                currentStepEl() { return this.$root.querySelectorAll('form > div[x-show]')[this.step - 1]; },
-                next() {
-                    const el = this.currentStepEl();
-                    const bad = el ? [...el.querySelectorAll('input, select')].find(c => !c.checkValidity()) : null;
-                    if (bad) { bad.reportValidity(); return; }
-                    if (this.step < this.total) { this.step++; this.focusFirst(); }
-                },
-                prev() { if (this.step > 1) { this.step--; this.focusFirst(); } },
-                focusFirst() {
-                    this.$nextTick(() => this.currentStepEl()?.querySelector('input, select')?.focus());
-                },
-            };
-        }
-
         const campuses = @json($universities->mapWithKeys(fn($u) => [$u->id => $u->campuses->map(fn($c) => ['id' => $c->id, 'name' => $c->name])]));
         const uniSel = document.getElementById('university_id');
         const campSel = document.getElementById('campus_id');

@@ -63,20 +63,33 @@ class GoogleAuthController extends Controller
             return redirect()->route('login')->with('status', 'Google did not share an email address.');
         }
 
-        $user = User::where('email', $email)->first();
+        $user = User::where('google_id', $g->getId())->first()
+            ?? User::where('email', $email)->first();
         $newUser = false;
         if (! $user) {
             $user = User::create([
                 'name' => Str::limit(trim((string) $g->getName()) ?: Str::before($email, '@'), 60, ''),
                 'username' => $this->uniqueUsername($email, $g->getName()),
                 'email' => $email,
-                'password' => bcrypt(Str::random(32)),
+                'google_id' => $g->getId(),
+                'password' => null,
                 'email_verified_at' => now(),
                 'avatar' => $this->fetchAvatar($g->getAvatar()),
             ]);
             $newUser = true;
-        } elseif (! $user->email_verified_at) {
-            $user->forceFill(['email_verified_at' => now()])->save();
+        } else {
+            // Link the Google account if we matched on email, and treat Google
+            // sign-in as email verification.
+            $dirty = [];
+            if (! $user->google_id) {
+                $dirty['google_id'] = $g->getId();
+            }
+            if (! $user->email_verified_at) {
+                $dirty['email_verified_at'] = now();
+            }
+            if ($dirty) {
+                $user->forceFill($dirty)->save();
+            }
         }
 
         // mobile flow: hand the app a Sanctum token via the unilife:// deep link
@@ -89,9 +102,15 @@ class GoogleAuthController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 
-        // Google sign-ups skip registration, so they land on profile edit to
-        // pick their university/course — like nipange's complete-profile bounce.
-        return redirect($newUser ? route('profile.edit', ['welcome' => 1]) : $next)
+        // Google sign-ups skip registration — send them through the same
+        // details wizard (onboarding) before landing. Keep the originally
+        // requested page in the session so onboarding can honour it.
+        $needsOnboarding = $newUser || ! $user->university_id || ! $user->county_id || ! $user->course;
+        if ($needsOnboarding) {
+            $request->session()->put('oauth_next', $next);
+        }
+
+        return redirect($needsOnboarding ? route('onboarding') : $next)
             ->with('status', $newUser ? 'Karibu! Finish setting up your profile.' : "Karibu back, {$user->name}!");
     }
 
