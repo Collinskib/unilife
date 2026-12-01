@@ -60,10 +60,10 @@ Hosted on the same cPanel account as nipange.co.ke (`/home/nipangec`, host
   server — `git reset --hard` never touches them.
 - **Domain/PHP**: `unilife.co.ke` vhost runs `alt-php84` (set in cPanel > MultiPHP —
   `ea-php` selections fail on this host; use `alt-php`). PHP >= 8.3 required.
-  WARNING: a vhost config rebuild (e.g. when DNS delegation flipped / AutoSSL
-  reissued) reset the live config to the default `ea-php82` once — symptom is
-  `Composer detected issues ... PHP version ">= 8.3.0"` (500). Fix: re-apply
-  `alt-php84` to `unilife.co.ke` in cPanel > MultiPHP Manager.
+  The cPanel handler block is committed in `public/.htaccess` so deploys can't
+  wipe it — do NOT remove it. If the site ever 500s with `Composer detected
+  issues ... PHP version ">= 8.3.0"`, re-apply `alt-php84` in MultiPHP Manager
+  and verify the block is still in `.htaccess`.
 - **MySQL**: `nipangec_unilife` DB + user (created via cPanel MySQL Wizard — uapi is
   unavailable in the jailed shell). `DB_HOST=127.0.0.1` (TCP; the `localhost`
   socket fails under CLI PHP on this host).
