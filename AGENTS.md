@@ -45,3 +45,32 @@ php artisan boost:install
 
 Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
 </laravel-boost-guidelines>
+
+## Deployment (production: unilife.co.ke)
+
+Hosted on the same cPanel account as nipange.co.ke (`/home/nipangec`, host
+64.204.254.4, HostPinnacle LiteSpeed/CloudLinux).
+
+- **Pipeline**: push to `master` → GitHub Actions (`.github/workflows/deploy.yml`)
+  runs `composer install --no-dev` + `npm run build`, then force-pushes the built
+  tree (incl. `vendor/`, `public/build/`) to the `deploy` branch → GitHub webhook →
+  `public/deploy-hook.php` → `deploy.sh` on the server.
+- **Server layout**: repo clone at `~/unilife` IS the app; the addon domain's
+  docroot points at `~/unilife/public`. `.env` and `storage/` live only on the
+  server — `git reset --hard` never touches them.
+- **Domain/PHP**: `unilife.co.ke` vhost runs `alt-php84` (set in cPanel > MultiPHP —
+  `ea-php` selections fail on this host; use `alt-php`). PHP >= 8.3 required.
+- **MySQL**: `nipangec_unilife` DB + user (created via cPanel MySQL Wizard — uapi is
+  unavailable in the jailed shell). `DB_HOST=127.0.0.1` (TCP; the `localhost`
+  socket fails under CLI PHP on this host).
+- **Git auth**: outbound port 22 is blocked — `~/.ssh/config` on the server routes
+  github.com via `ssh.github.com:443` with a read-only deploy key on the repo.
+- **Cron** (installed by deploy.sh): `artisan schedule:run` + `queue:work
+  --stop-when-empty` every minute (no daemons on shared hosting).
+- **Webhook**: fires on `refs/heads/deploy` pushes; HMAC secret in
+  `~/.deploy-hook-unilife-secret`. Hook URL is currently
+  `https://unilife.co.ke.nipange.co.ke/deploy-hook.php` (auto-created subdomain
+  alias — same docroot); switch to `https://unilife.co.ke/...` once the domain's
+  DNS points to the server.
+- `~/unilife-cpanel-bak` holds cPanel's original per-domain defaults
+  (`.htaccess`, `php.ini`, `.user.ini`) — safe to delete once the site is verified.
