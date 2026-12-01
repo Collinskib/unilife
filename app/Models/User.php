@@ -13,7 +13,7 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasFactory, HasApiTokens, Notifiable;
 
     protected $fillable = [
-        'name', 'username', 'email', 'phone', 'password', 'email_verified_at',
+        'name', 'username', 'email', 'phone', 'password', 'google_id', 'email_verified_at',
         'university_id', 'campus_id', 'county_id', 'course', 'year_of_study',
         'gender', 'bio', 'fun_fact', 'interests', 'avatar', 'cover_photo',
         'role', 'is_verified', 'profile_visibility',

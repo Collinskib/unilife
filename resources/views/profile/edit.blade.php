@@ -63,14 +63,15 @@
         </div>
 
         <div class="bg-uni-cream text-uni-ink rounded-2xl p-5">
-            <h2 class="font-extrabold mb-3">Change password</h2>
+            <h2 class="font-extrabold mb-3">{{ $user->password ? 'Change password' : 'Set a password' }}</h2>
+            @unless($user->password)<p class="text-xs text-uni-ink/60 mb-3">You signed up with Google — set a password if you also want to log in with email.</p>@endunless
             <form method="POST" action="{{ route('password.update') }}" class="space-y-3">
                 @csrf @method('PUT')
-                <input type="password" name="current_password" placeholder="Current password" class="w-full rounded-xl border-uni-ink/15 text-sm">
+                @if($user->password)<input type="password" name="current_password" placeholder="Current password" class="w-full rounded-xl border-uni-ink/15 text-sm">@endif
                 <input type="password" name="password" placeholder="New password" class="w-full rounded-xl border-uni-ink/15 text-sm">
                 <input type="password" name="password_confirmation" placeholder="Confirm new password" class="w-full rounded-xl border-uni-ink/15 text-sm">
                 <x-input-error :messages="$errors->updatePassword->all()" class="mt-1" />
-                <button class="bg-uni-teal text-white font-bold px-5 py-2 rounded-full text-sm">Update password</button>
+                <button class="bg-uni-teal text-white font-bold px-5 py-2 rounded-full text-sm">{{ $user->password ? 'Update password' : 'Set password' }}</button>
             </form>
         </div>
 
@@ -79,7 +80,12 @@
             <p class="text-xs text-uni-ink/60 mb-3">This permanently removes your account and data, per the Kenya Data Protection Act.</p>
             <form method="POST" action="{{ route('profile.destroy') }}" onsubmit="return confirm('Delete your account permanently?')">
                 @csrf @method('DELETE')
-                <input type="password" name="password" placeholder="Confirm with your password" class="w-full rounded-xl border-uni-ink/15 text-sm mb-2">
+                @if($user->password)
+                    <input type="password" name="password" placeholder="Confirm with your password" class="w-full rounded-xl border-uni-ink/15 text-sm mb-2">
+                @else
+                    <input type="email" name="confirm_email" placeholder="Type {{ $user->email }} to confirm" class="w-full rounded-xl border-uni-ink/15 text-sm mb-2">
+                @endif
+                <x-input-error :messages="$errors->userDeletion->all()" class="mb-2" />
                 <button class="bg-red-600 text-white font-bold px-5 py-2 rounded-full text-sm">Delete my account</button>
             </form>
         </div>

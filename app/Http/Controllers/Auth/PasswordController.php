@@ -15,8 +15,12 @@ class PasswordController extends Controller
      */
     public function update(Request $request): RedirectResponse
     {
+        // OAuth users have no password yet — nothing to confirm against.
         $validated = $request->validateWithBag('updatePassword', [
-            'current_password' => ['required', 'current_password'],
+            'current_password' => [
+                $request->user()->password ? 'required' : 'nullable',
+                'current_password',
+            ],
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 
