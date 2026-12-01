@@ -110,4 +110,4 @@
   .chat-layout.open .composer{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 }
 @media(max-width:540px){.bubble{max-width:84%}}
-.chat-layout [hidden],.echat [hidden],[hidden]{display:none!important}
+.chat-layout [hidden],.echat [hidden],[hidden],[x-cloak]{display:none!important}
