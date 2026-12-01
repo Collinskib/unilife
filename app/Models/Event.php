@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Event extends Model
+{
+    public const CATEGORIES = [
+        'Sports & Games', 'Parties & Entertainment', 'Academic Events',
+        'Career & Networking', 'Religious Activities', 'Clubs & Societies',
+        'Trips & Adventures', 'Business & Innovation', 'Volunteer Activities',
+        'Cultural Festivals',
+    ];
+
+    protected $fillable = [
+        'user_id', 'university_id', 'title', 'description', 'category',
+        'cover_image', 'starts_at', 'ends_at', 'venue', 'location',
+        'max_participants', 'is_paid', 'price', 'eligibility', 'status',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'starts_at' => 'datetime',
+            'ends_at' => 'datetime',
+            'is_paid' => 'boolean',
+            'price' => 'decimal:2',
+        ];
+    }
+
+    public function organizer() { return $this->belongsTo(User::class, 'user_id'); }
+    public function university() { return $this->belongsTo(University::class); }
+
+    public function attendees()
+    {
+        return $this->belongsToMany(User::class, 'event_user')->wherePivot('type', 'going')->withTimestamps();
+    }
+
+    public function interested()
+    {
+        return $this->belongsToMany(User::class, 'event_user')->wherePivot('type', 'interested')->withTimestamps();
+    }
+
+    public function savers()
+    {
+        return $this->belongsToMany(User::class, 'event_user')->wherePivot('type', 'saved')->withTimestamps();
+    }
+
+    public function chatMessages()
+    {
+        return $this->hasMany(EventMessage::class)->orderBy('id');
+    }
+
+    // Chat is open to the organizer and anyone marked "going"
+    public function canChat(User $user): bool
+    {
+        if ($this->user_id === $user->id) return true;
+        return $this->attendees()->where('users.id', $user->id)->exists();
+    }
+
+    public function goingCount(): int
+    {
+        return $this->attendees()->count();
+    }
+
+    public function isFull(): bool
+    {
+        return $this->max_participants && $this->goingCount() >= $this->max_participants;
+    }
+
+    public function userStatus(User $user): ?string
+    {
+        $row = \DB::table('event_user')->where('event_id', $this->id)->where('user_id', $user->id)->pluck('type');
+        return $row->contains('going') ? 'going' : ($row->contains('saved') ? 'saved' : ($row->contains('interested') ? 'interested' : null));
+    }
+}
