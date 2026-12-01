@@ -1,0 +1,9 @@
+# cPanel Git deployment — runs on each "Pull or Deploy" in
+# cPanel > Files > Git Version Control.
+#
+# Unlike nipange, the docroot is NOT a copy target: the addon domain's
+# docroot points directly at <repo>/public, and deploy.sh does the real work
+# (fetch deploy branch, artisan migrate/cache, cron). Keep them in sync.
+deployment:
+  tasks:
+    - /bin/sh deploy.sh
