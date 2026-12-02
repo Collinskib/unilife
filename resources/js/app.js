@@ -19,6 +19,22 @@ Alpine.data('formWizard', (initStep, total, titles) => ({
         if (this.step < this.total) { this.step++; this.focusFirst(); }
     },
     prev() { if (this.step > 1) { this.step--; this.focusFirst(); } },
+    // Chromium (at least on Linux/X11) opens the native <select> popup on
+    // mousedown and dismisses it on mouseup, so an ordinary click flashes the
+    // list shut. Suppress the press-to-open and reopen on click via
+    // showPicker() instead; browsers without showPicker keep native behavior.
+    guardSelectPress(e) {
+        const el = e.target;
+        if (el instanceof HTMLSelectElement && typeof el.showPicker === 'function') {
+            e.preventDefault();
+        }
+    },
+    openSelect(e) {
+        const el = e.target;
+        if (!(el instanceof HTMLSelectElement) || typeof el.showPicker !== 'function') { return; }
+        el.focus({ preventScroll: true });
+        try { el.showPicker(); } catch { /* already open or transient activation missing */ }
+    },
     focusFirst() {
         this.$nextTick(() => {
             const step = this.currentStepEl();
