@@ -32,7 +32,7 @@
             @csrf
 
             {{-- Step 1: About you --}}
-            <div x-show="step === 1" x-transition.opacity.duration.200ms class="space-y-4">
+            <div x-show="step === 1" tabindex="-1" x-transition.opacity.duration.200ms class="space-y-4">
                 <div>
                     <x-input-label for="name" value="Full name *" />
                     <x-text-input id="name" class="block mt-1 w-full rounded-xl" type="text" name="name" :value="old('name', $user->name)" required autofocus placeholder="Jane Wanjiru" />
@@ -47,7 +47,7 @@
             </div>
 
             {{-- Step 2: Contact --}}
-            <div x-show="step === 2" x-transition.opacity.duration.200ms class="space-y-4">
+            <div x-show="step === 2" tabindex="-1" x-transition.opacity.duration.200ms class="space-y-4">
                 <div>
                     <x-input-label for="email" value="Email" />
                     <x-text-input id="email" class="block mt-1 w-full rounded-xl opacity-70" type="email" :value="$user->email" disabled />
@@ -61,7 +61,7 @@
             </div>
 
             {{-- Step 3: Studies --}}
-            <div x-show="step === 3" x-transition.opacity.duration.200ms class="space-y-4">
+            <div x-show="step === 3" tabindex="-1" x-transition.opacity.duration.200ms class="space-y-4">
                 <div>
                     <x-input-label for="university_id" value="University *" />
                     <select id="university_id" name="university_id" required class="block mt-1 w-full rounded-xl border-gray-300 text-sm">
@@ -93,7 +93,7 @@
             </div>
 
             {{-- Step 4: Where you're from --}}
-            <div x-show="step === 4" x-transition.opacity.duration.200ms class="space-y-4">
+            <div x-show="step === 4" tabindex="-1" x-transition.opacity.duration.200ms class="space-y-4">
                 <div>
                     <x-input-label for="county_id" value="Home county *" />
                     <select id="county_id" name="county_id" required class="block mt-1 w-full rounded-xl border-gray-300 text-sm">
