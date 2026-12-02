@@ -23,7 +23,7 @@ class VerifyAppEmail extends VerifyEmail
 
         return (new PlainTextMail(
             'Verify your UniLife email',
-            "Karibu {$notifiable->name}!\n\nTap to verify your UniLife email address:\n\n{$url}\n\nIf you didn't create an account, ignore this email."
+            "Karibu {$notifiable->name}!\n\nTap to verify your UniLife email address:\n\n{$url}\n\nCan't find this email? Check your spam or junk folder.\n\nIf you didn't create an account, ignore this email."
         ))->to($notifiable->getEmailForVerification());
     }
 
