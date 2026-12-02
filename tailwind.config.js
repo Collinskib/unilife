@@ -21,14 +21,6 @@ export default {
                     cream: '#F7F4E8',
                     ink: '#1A2E2C',
                 },
-                brand: {
-                    DEFAULT: '#6755E8',
-                    dark: '#4C3BC4',
-                    deep: '#17152B',
-                    soft: '#F5F3FF',
-                    accent: '#FFB84D',
-                    accentdark: '#E89B1F',
-                },
             },
             fontFamily: {
                 sans: ['Figtree', ...defaultTheme.fontFamily.sans],
