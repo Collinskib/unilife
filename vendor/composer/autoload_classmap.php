@@ -36,6 +36,7 @@ return array(
     'App\\Http\\Middleware\\UpdateLastSeen' => $baseDir . '/app/Http/Middleware/UpdateLastSeen.php',
     'App\\Http\\Requests\\Auth\\LoginRequest' => $baseDir . '/app/Http/Requests/Auth/LoginRequest.php',
     'App\\Http\\Requests\\ProfileUpdateRequest' => $baseDir . '/app/Http/Requests/ProfileUpdateRequest.php',
+    'App\\Mail\\PlainTextMail' => $baseDir . '/app/Mail/PlainTextMail.php',
     'App\\Models\\Campus' => $baseDir . '/app/Models/Campus.php',
     'App\\Models\\Conversation' => $baseDir . '/app/Models/Conversation.php',
     'App\\Models\\County' => $baseDir . '/app/Models/County.php',

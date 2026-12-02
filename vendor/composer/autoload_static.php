@@ -553,6 +553,7 @@ class ComposerStaticInitf16a31178a3c24abaea8512db1000295
         'App\\Http\\Middleware\\UpdateLastSeen' => __DIR__ . '/../..' . '/app/Http/Middleware/UpdateLastSeen.php',
         'App\\Http\\Requests\\Auth\\LoginRequest' => __DIR__ . '/../..' . '/app/Http/Requests/Auth/LoginRequest.php',
         'App\\Http\\Requests\\ProfileUpdateRequest' => __DIR__ . '/../..' . '/app/Http/Requests/ProfileUpdateRequest.php',
+        'App\\Mail\\PlainTextMail' => __DIR__ . '/../..' . '/app/Mail/PlainTextMail.php',
         'App\\Models\\Campus' => __DIR__ . '/../..' . '/app/Models/Campus.php',
         'App\\Models\\Conversation' => __DIR__ . '/../..' . '/app/Models/Conversation.php',
         'App\\Models\\County' => __DIR__ . '/../..' . '/app/Models/County.php',
