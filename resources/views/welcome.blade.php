@@ -32,7 +32,7 @@
 <header class="lp-nav" x-data="{ m: false }">
     <div class="lp-container lp-nav-inner">
         <a class="lp-logo" href="{{ url('/') }}" aria-label="UniLife home">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 1.5 8.25 12 13.5l8.25-4.125v5.25H22.5V8.25L12 3zM5 13.5V18c0 1.66 3.13 3 7 3s7-1.34 7-3v-4.5l-7 3.5-7-3.5z"/></svg>
+            <span class="lp-logo-chip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/></svg></span>
             <b>Uni<span>Life</span></b>
         </a>
         <nav class="lp-links" aria-label="Primary">
@@ -123,7 +123,7 @@
 </section>
 
 {{-- ================= FEATURES ================= --}}
-<section class="lp-section" id="features" style="background:#FAF7EC">
+<section class="lp-section" id="features" style="background:rgba(255,255,255,.03)">
     <div class="lp-container lp-center">
         <p class="lp-kicker">What you can do</p>
         <h2 class="lp-h2">Everything happening on campus, in one place.</h2>
@@ -218,7 +218,7 @@
 </section>
 
 {{-- ================= HOW IT WORKS ================= --}}
-<section class="lp-section" id="how" style="background:#FAF7EC">
+<section class="lp-section" id="how" style="background:rgba(255,255,255,.03)">
     <div class="lp-container lp-center">
         <p class="lp-kicker">Getting started</p>
         <h2 class="lp-h2">Getting started is easy.</h2>
@@ -276,7 +276,7 @@
                 <span class="ic">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 </span>
-                <div><b>Clear community guidelines</b><p>UniLife has rules for respectful behaviour. Read our <a href="{{ route('terms') }}" style="color:#0B3D3A;font-weight:600">Terms</a> and <a href="{{ route('privacy') }}" style="color:#0B3D3A;font-weight:600">Privacy Policy</a> any time.</p></div>
+                <div><b>Clear community guidelines</b><p>UniLife has rules for respectful behaviour. Read our <a href="{{ route('terms') }}" style="color:#F5B800;font-weight:600">Terms</a> and <a href="{{ route('privacy') }}" style="color:#F5B800;font-weight:600">Privacy Policy</a> any time.</p></div>
             </div>
         </div>
     </div>
@@ -319,11 +319,11 @@
 <section class="lp-section lp-final" id="join" style="padding-top:0">
     <div class="lp-container">
         <div class="panel">
-            <p class="lp-kicker" style="color:#F5B800">Ready when you are</p>
+            <p class="lp-kicker" style="color:#08302E">Ready when you are</p>
             <h2>Your Campus Experience Starts Here.</h2>
             <p>Don't just attend university. Be part of everything happening around you.</p>
             <div class="lp-ctas">
-                <a href="{{ route('register') }}" class="lp-btn lp-btn-light lp-btn-lg">Join UniLife — It's Free</a>
+                <a href="{{ route('register') }}" class="lp-btn lp-btn-ink lp-btn-lg">Join UniLife — It's Free</a>
             </div>
         </div>
     </div>

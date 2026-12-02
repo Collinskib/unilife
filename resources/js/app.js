@@ -20,7 +20,15 @@ Alpine.data('formWizard', (initStep, total, titles) => ({
     },
     prev() { if (this.step > 1) { this.step--; this.focusFirst(); } },
     focusFirst() {
-        this.$nextTick(() => this.currentStepEl()?.querySelector('input, select')?.focus());
+        this.$nextTick(() => {
+            const step = this.currentStepEl();
+            if (!step) { return; }
+            // Skip <select>: Firefox opens its dropdown on programmatic focus,
+            // which then dismisses instantly and makes the field unusable.
+            const target = step.querySelector('input:not([type="hidden"]):not([disabled]), textarea:not([disabled])')
+                || (step.hasAttribute('tabindex') ? step : null);
+            target?.focus();
+        });
     },
 }));
 
