@@ -1,11 +1,20 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-XvcPn7yW.css",
+    "file": "assets/app-CG9xk3Sr.css",
     "name": "app",
     "names": [
       "app.css"
     ],
     "src": "resources/css/app.css",
+    "isEntry": true
+  },
+  "resources/css/landing.css": {
+    "file": "assets/landing-3i6li1Nx.css",
+    "name": "landing",
+    "names": [
+      "landing.css"
+    ],
+    "src": "resources/css/landing.css",
     "isEntry": true
   },
   "resources/js/app.js": {
