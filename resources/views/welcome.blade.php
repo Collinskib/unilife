@@ -6,7 +6,7 @@
     <title>UniLife Kenya – Connect, Discover and Enjoy Campus Life</title>
     <meta name="description" content="Discover campus events, connect with university students, buy and sell student essentials, and find study communities with UniLife Kenya.">
     <link rel="canonical" href="{{ url('/') }}">
-    <meta name="theme-color" content="#6755E8">
+    <meta name="theme-color" content="#0B3D3A">
 
     {{-- Open Graph / Twitter --}}
     <meta property="og:type" content="website">
@@ -22,7 +22,7 @@
 
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet">
+    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet">
     <link rel="preload" as="image" href="{{ asset('images/landing/hero.jpg') }}">
     @vite(['resources/css/landing.css', 'resources/js/app.js'])
 </head>
@@ -95,7 +95,7 @@
             {{-- Floating feature previews --}}
             <div class="lp-float lp-float-1">
                 <div class="lp-fcard">
-                    <span class="ic" style="background:#6755E8">
+                    <span class="ic" style="background:#0B3D3A">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                     </span>
                     <span><b>Campus concert</b><small>Fri · Main grounds · Free</small></span>
@@ -104,14 +104,14 @@
             </div>
             <div class="lp-float lp-float-2">
                 <div class="lp-fcard">
-                    <span class="lp-avatar" style="background:#0f9d76">AO</span>
+                    <span class="lp-avatar" style="background:#11504C">AO</span>
                     <span><b>Achieng O.</b><small>Computer Science · Year 3</small></span>
                     <span class="tag">Follow</span>
                 </div>
             </div>
             <div class="lp-float lp-float-3">
                 <div class="lp-fcard">
-                    <span class="ic" style="background:#FFB84D;color:#17152B">
+                    <span class="ic" style="background:#F5B800;color:#1A2E2C">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
                     </span>
                     <span><b>TI-84 Plus calculator</b><small>Engineering block · KES 3,500</small></span>
@@ -123,18 +123,18 @@
 </section>
 
 {{-- ================= FEATURES ================= --}}
-<section class="lp-section" id="features" style="background:#FBFAFF">
+<section class="lp-section" id="features" style="background:#FAF7EC">
     <div class="lp-container lp-center">
         <p class="lp-kicker">What you can do</p>
         <h2 class="lp-h2">Everything happening on campus, in one place.</h2>
-        <p class="lp-sub">UniLife isn't another app to scroll — it's where your university actually lives online.</p>
+        <p class="lp-sub">Everything about student life on your campus, in one app.</p>
     </div>
     <div class="lp-container">
         <div class="lp-features">
             <article class="lp-card" id="events">
                 <div class="ph"><img src="{{ asset('images/landing/class.jpg') }}" alt="Students gathered on campus" width="1600" height="1082" loading="lazy"></div>
                 <div class="body">
-                    <span class="num" style="background:#6755E8">
+                    <span class="num" style="background:#0B3D3A">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                     </span>
                     <h3>Campus Events</h3>
@@ -144,7 +144,7 @@
             <article class="lp-card" id="people">
                 <div class="ph"><img src="{{ asset('images/landing/friends.jpg') }}" alt="Students laughing together outdoors" width="1600" height="1067" loading="lazy"></div>
                 <div class="body">
-                    <span class="num" style="background:#0f9d76">
+                    <span class="num" style="background:#11504C">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                     </span>
                     <h3>Find Your People</h3>
@@ -154,7 +154,7 @@
             <article class="lp-card" id="market">
                 <div class="ph"><img src="{{ asset('images/landing/books.jpg') }}" alt="Textbooks and study materials" width="1200" height="1800" loading="lazy"></div>
                 <div class="body">
-                    <span class="num" style="background:#FFB84D;color:#17152B">
+                    <span class="num" style="background:#F5B800;color:#1A2E2C">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
                     </span>
                     <h3>Student Marketplace</h3>
@@ -164,7 +164,7 @@
             <article class="lp-card" id="study">
                 <div class="ph"><img src="{{ asset('images/landing/study.jpg') }}" alt="Students studying together outdoors" width="1600" height="1067" loading="lazy"></div>
                 <div class="body">
-                    <span class="num" style="background:#17152B">
+                    <span class="num" style="background:#1A2E2C">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
                     </span>
                     <h3>Study Together</h3>
@@ -180,7 +180,7 @@
     <div class="lp-container lp-center">
         <p class="lp-kicker">Inside UniLife</p>
         <h2 class="lp-h2">Your university. Your community. Your UniLife.</h2>
-        <p class="lp-sub">One app for everything campus — here's what it actually looks like.</p>
+        <p class="lp-sub">Here's what it looks like inside the app.</p>
     </div>
     <div class="lp-container">
         <div class="lp-phones">
@@ -218,28 +218,28 @@
 </section>
 
 {{-- ================= HOW IT WORKS ================= --}}
-<section class="lp-section" id="how" style="background:#FBFAFF">
+<section class="lp-section" id="how" style="background:#FAF7EC">
     <div class="lp-container lp-center">
         <p class="lp-kicker">Getting started</p>
         <h2 class="lp-h2">Getting started is easy.</h2>
-        <p class="lp-sub">Three steps between you and your campus community.</p>
+        <p class="lp-sub">Three steps and you're in.</p>
     </div>
     <div class="lp-container">
         <div class="lp-steps">
             <div class="lp-step">
                 <div class="n">01</div>
                 <h3>Create your account</h3>
-                <p>Sign up with your email or Google in under a minute, then tell us your university so we can connect you to your campus.</p>
+                <p>Sign up with your email or Google, tell us your university, and you're in.</p>
             </div>
             <div class="lp-step">
                 <div class="n">02</div>
                 <h3>Discover your campus</h3>
-                <p>Browse events, students, listings and study groups happening around your university — all in one feed.</p>
+                <p>Events, classmates, listings and study groups for your campus, all in one feed.</p>
             </div>
             <div class="lp-step">
                 <div class="n">03</div>
                 <h3>Get involved</h3>
-                <p>RSVP to events, follow classmates, join study groups, chat and buy or sell what you need. Your campus experience starts here.</p>
+                <p>RSVP to things, follow people, join a study group, sell your old textbooks. That's the idea.</p>
             </div>
         </div>
     </div>
@@ -251,7 +251,7 @@
         <div class="lp-center">
             <p class="lp-kicker">Trust &amp; safety</p>
             <h2 class="lp-h2">A community built around campus life.</h2>
-            <p class="lp-sub">UniLife is designed for students, by students — with the tools to keep campus interactions safe and respectful.</p>
+            <p class="lp-sub">A few things that keep campus interactions safe and respectful.</p>
         </div>
         <div class="lp-points">
             <div class="lp-point">
@@ -264,7 +264,7 @@
                 <span class="ic">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 </span>
-                <div><b>You control your profile</b><p>Choose what you share — your profile, photo and details are yours, and you can update or remove them anytime.</p></div>
+                <div><b>You control your profile</b><p>Choose what you share. Your profile, photo and details are yours, and you can change or remove them anytime.</p></div>
             </div>
             <div class="lp-point">
                 <span class="ic">
@@ -276,7 +276,7 @@
                 <span class="ic">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 </span>
-                <div><b>Clear community guidelines</b><p>UniLife has rules for respectful behaviour — read our <a href="{{ route('terms') }}" style="color:#6755E8;font-weight:600">Terms</a> and <a href="{{ route('privacy') }}" style="color:#6755E8;font-weight:600">Privacy Policy</a> any time.</p></div>
+                <div><b>Clear community guidelines</b><p>UniLife has rules for respectful behaviour. Read our <a href="{{ route('terms') }}" style="color:#0B3D3A;font-weight:600">Terms</a> and <a href="{{ route('privacy') }}" style="color:#0B3D3A;font-weight:600">Privacy Policy</a> any time.</p></div>
             </div>
         </div>
     </div>
@@ -292,11 +292,11 @@
         <div class="lp-faq" x-data="{ open: 0 }">
             @php
             $faqs = [
-                ['What is UniLife?', 'UniLife is a community app for Kenyan university students. It brings campus events, student discovery, a marketplace and study groups into one place — so you can find your people and make the most of university life.'],
+                ['What is UniLife?', 'UniLife is a community app for Kenyan university students. It puts campus events, other students, a marketplace and study groups in one place, so you can find your people and make the most of university.'],
                 ['Who can join?', 'UniLife is built for university students in Kenya. Create a free account with your email or Google, add your university and course, and you\'re part of your campus community.'],
-                ['Is UniLife free?', 'Yes — joining and using UniLife is completely free.'],
-                ['Can I connect with students from other universities?', 'UniLife is organised around your university community, so you mostly discover students from your own campus. Some events are open to students from all universities, and you can always browse beyond your campus when you want to.'],
-                ['How do I discover campus events?', 'The Events feed shows what\'s happening around your university — with search, filters and scopes for your campus or everywhere. You can RSVP, save events and join the event chat.'],
+                ['Is UniLife free?', 'Yes. Joining and using UniLife is free.'],
+                ['Can I connect with students from other universities?', 'UniLife is organised around your university, so you mostly see students from your own campus. Some events are open to everyone, and you can always look beyond your campus.'],
+                ['How do I discover campus events?', 'The Events feed shows what\'s happening around your university, with search and filters for your campus or everywhere. You can RSVP, save events and join the event chat.'],
                 ['Can I buy and sell items?', 'Yes. The Marketplace lets students list textbooks, electronics and other essentials, chat with buyers and sellers, and mark items as sold.'],
                 ['How do I join study groups?', 'The Study section has study groups you can join and leave, plus a Q&amp;A area where students ask and answer each other\'s questions.'],
                 ['How is my information protected?', 'Your profile is only as public as you make it, you can block or report anyone who makes you uncomfortable, and our team reviews reports. Read our <a href="'.route('privacy').'">Privacy Policy</a> for the full details.'],
@@ -319,7 +319,7 @@
 <section class="lp-section lp-final" id="join" style="padding-top:0">
     <div class="lp-container">
         <div class="panel">
-            <p class="lp-kicker" style="color:#FFB84D">Ready when you are</p>
+            <p class="lp-kicker" style="color:#F5B800">Ready when you are</p>
             <h2>Your Campus Experience Starts Here.</h2>
             <p>Don't just attend university. Be part of everything happening around you.</p>
             <div class="lp-ctas">
