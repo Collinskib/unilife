@@ -24,9 +24,15 @@ class GoogleAuthController extends Controller
             return redirect($next);
         }
         $request->session()->put('oauth_next', $next);
-        // mobile=1 → after sign-in, deep-link back into the app with a token
+        // mobile=1 → after sign-in, deep-link back into the app with a token.
+        // The app sends its own return URL: exp://… inside Expo Go (which can't
+        // own the unilife:// scheme) and unilife:// in a real build.
         if ($request->boolean('mobile')) {
             $request->session()->put('oauth_mobile', true);
+            $return = (string) $request->query('return', '');
+            if (in_array(Str::before($return, ':'), ['unilife', 'exp', 'exps'], true)) {
+                $request->session()->put('oauth_return', $return);
+            }
         }
 
         return Socialite::driver('google')
@@ -39,6 +45,7 @@ class GoogleAuthController extends Controller
     {
         $next = $request->session()->pull('oauth_next', '/events');
         $mobile = $request->session()->pull('oauth_mobile', false);
+        $return = $request->session()->pull('oauth_return', 'unilife://auth');
 
         // Mobile browsers replay the callback URL after a successful sign-in
         // (tab restore, back button, retry) — state is already consumed but the
@@ -92,11 +99,12 @@ class GoogleAuthController extends Controller
             }
         }
 
-        // mobile flow: hand the app a Sanctum token via the unilife:// deep link
+        // mobile flow: hand the app a Sanctum token via its deep link
         if ($mobile) {
             $token = $user->createToken('app')->plainTextToken;
             $needsProfile = $newUser || ! $user->university_id;
-            return redirect('unilife://auth?token=' . urlencode($token) . ($needsProfile ? '&new=1' : ''));
+            $sep = str_contains($return, '?') ? '&' : '?';
+            return redirect($return . $sep . 'token=' . urlencode($token) . ($needsProfile ? '&new=1' : ''));
         }
 
         Auth::login($user, remember: true);
