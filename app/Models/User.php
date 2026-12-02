@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Mail\PlainTextMail;
+use App\Notifications\VerifyAppEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements MustVerifyEmail
@@ -100,6 +103,33 @@ class User extends Authenticatable implements MustVerifyEmail
     public function initials(): string
     {
         return collect(explode(' ', $this->name))->map(fn ($p) => mb_substr($p, 0, 1))->take(2)->implode('');
+    }
+
+    /**
+     * Auth mails must never break registration/reset — a mail transport or
+     * rendering failure is reported, not thrown into the user flow.
+     */
+    public function sendEmailVerificationNotification()
+    {
+        try {
+            $this->notify(new VerifyAppEmail('verification.verify'));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    public function sendPasswordResetNotification($token)
+    {
+        try {
+            Mail::to($this->email)->send(new PlainTextMail(
+                'Reset your UniLife password',
+                "Someone requested a password reset for your UniLife account.\n\nReset it here (link expires in 60 minutes):\n\n"
+                . route('password.reset', ['token' => $token, 'email' => $this->email])
+                . "\n\nIf it wasn't you, ignore this email."
+            ));
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     public function resolveRouteBinding($value, $field = null)

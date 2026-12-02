@@ -40,7 +40,7 @@ class ApiController extends Controller
         $data['password'] = Hash::make($data['password']);
         $data['username'] = $this->uniqueUsername($data['email'], $data['name']);
         $user = User::create($data);
-        $user->notify(new VerifyAppEmail());
+        try { $user->notify(new VerifyAppEmail()); } catch (\Throwable $e) { report($e); }
         return response()->json(['token' => $user->createToken('app')->plainTextToken, 'user' => $this->userJson($user)], 201);
     }
 
@@ -95,7 +95,7 @@ class ApiController extends Controller
         if ($user->hasVerifiedEmail()) {
             return response()->json(['ok' => true, 'already' => true]);
         }
-        $user->notify(new VerifyAppEmail());
+        try { $user->notify(new VerifyAppEmail()); } catch (\Throwable $e) { report($e); }
         return response()->json(['ok' => true]);
     }
 

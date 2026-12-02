@@ -2,23 +2,41 @@
 
 namespace App\Notifications;
 
+use App\Mail\PlainTextMail;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\URL;
 
-// Same as Laravel's VerifyEmail but the link points at the public API verify
-// route (no session required), which lands on a "verified" page that
-// deep-links back into the mobile app.
 class VerifyAppEmail extends VerifyEmail
 {
+    /**
+     * Route used to build the signed link: api.email.verify for the mobile
+     * app, verification.verify for the web flow.
+     */
+    public function __construct(protected string $route = 'api.email.verify')
+    {
+    }
+
+    public function toMail($notifiable): Mailable
+    {
+        $url = $this->verificationUrl($notifiable);
+
+        return (new PlainTextMail(
+            'Verify your UniLife email',
+            "Karibu {$notifiable->name}!\n\nTap to verify your UniLife email address:\n\n{$url}\n\nIf you didn't create an account, ignore this email."
+        ))->to($notifiable->getEmailForVerification());
+    }
+
     protected function verificationUrl($notifiable)
     {
+        $params = $this->route === 'verification.verify'
+            ? ['id' => $notifiable->getKey(), 'hash' => sha1($notifiable->getEmailForVerification())]
+            : ['user' => $notifiable->getKey(), 'hash' => sha1($notifiable->getEmailForVerification())];
+
         return URL::temporarySignedRoute(
-            'api.email.verify',
+            $this->route,
             now()->addMinutes(config('auth.verification.expire', 60)),
-            [
-                'user' => $notifiable->getKey(),
-                'hash' => sha1($notifiable->getEmailForVerification()),
-            ]
+            $params
         );
     }
 }
