@@ -29,7 +29,9 @@
         </p>
 
         <form method="POST" action="{{ route('register') }}" class="space-y-4"
-              x-on:keydown.enter="if (step < total) { $event.preventDefault(); next(); }">
+              x-on:keydown.enter="if (step < total) { $event.preventDefault(); next(); }"
+              x-on:mousedown="guardSelectPress($event)"
+              x-on:click="openSelect($event)">
             @csrf
 
             {{-- Step 1: About you --}}
