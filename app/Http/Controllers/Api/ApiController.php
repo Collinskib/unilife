@@ -60,6 +60,28 @@ class ApiController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    // Expo push token registration — the app posts its device token after
+    // login so UniLifeNotification can reach it via the push channel.
+    public function registerDevice(Request $request)
+    {
+        $data = $request->validate([
+            'token' => ['required', 'string', 'max:255', 'regex:/^(ExponentPushToken|ExpoPushToken)\[.+\]$/'],
+            'platform' => ['nullable', 'string', 'max:20'],
+        ]);
+        $request->user()->pushTokens()->updateOrCreate(
+            ['token' => $data['token']],
+            ['platform' => $data['platform'] ?? null]
+        );
+        return response()->json(['ok' => true]);
+    }
+
+    public function removeDevice(Request $request)
+    {
+        $data = $request->validate(['token' => ['required', 'string', 'max:255']]);
+        $request->user()->pushTokens()->where('token', $data['token'])->delete();
+        return response()->json(['ok' => true]);
+    }
+
     public function me(Request $request)
     {
         return response()->json($this->userJson($request->user()));

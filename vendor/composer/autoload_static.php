@@ -524,6 +524,7 @@ class ComposerStaticInitf16a31178a3c24abaea8512db1000295
 
     public static $classMap = array (
         'AllowDynamicProperties' => __DIR__ . '/..' . '/symfony/polyfill-php82/Resources/stubs/AllowDynamicProperties.php',
+        'App\\Channels\\ExpoPushChannel' => __DIR__ . '/../..' . '/app/Channels/ExpoPushChannel.php',
         'App\\Http\\Controllers\\AdminController' => __DIR__ . '/../..' . '/app/Http/Controllers/AdminController.php',
         'App\\Http\\Controllers\\Api\\ApiController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/ApiController.php',
         'App\\Http\\Controllers\\Auth\\AuthenticatedSessionController' => __DIR__ . '/../..' . '/app/Http/Controllers/Auth/AuthenticatedSessionController.php',
@@ -563,6 +564,7 @@ class ComposerStaticInitf16a31178a3c24abaea8512db1000295
         'App\\Models\\Follow' => __DIR__ . '/../..' . '/app/Models/Follow.php',
         'App\\Models\\Listing' => __DIR__ . '/../..' . '/app/Models/Listing.php',
         'App\\Models\\Message' => __DIR__ . '/../..' . '/app/Models/Message.php',
+        'App\\Models\\PushToken' => __DIR__ . '/../..' . '/app/Models/PushToken.php',
         'App\\Models\\Report' => __DIR__ . '/../..' . '/app/Models/Report.php',
         'App\\Models\\StudyAnswer' => __DIR__ . '/../..' . '/app/Models/StudyAnswer.php',
         'App\\Models\\StudyGroup' => __DIR__ . '/../..' . '/app/Models/StudyGroup.php',

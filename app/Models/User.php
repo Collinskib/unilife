@@ -94,6 +94,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function messages() { return $this->hasMany(Message::class); }
 
+    public function pushTokens() { return $this->hasMany(PushToken::class); }
+
     public function studyGroups()
     {
         return $this->belongsToMany(StudyGroup::class, 'study_group_user')
