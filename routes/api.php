@@ -16,6 +16,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [ApiController::class, 'me']);
     Route::patch('/me', [ApiController::class, 'updateMe']);
     Route::post('/logout', [ApiController::class, 'logout']);
+    Route::post('/devices', [ApiController::class, 'registerDevice']);
+    Route::delete('/devices', [ApiController::class, 'removeDevice']);
     Route::post('/email/verification-notification', [ApiController::class, 'resendVerification'])
         ->middleware('throttle:6,1');
 
