@@ -43,6 +43,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/chat/{conversation}', [ChatApiController::class, 'poll']);
     Route::post('/chat/{conversation}', [ChatApiController::class, 'post']);
     Route::get('/chat/media/{message}', [ChatApiController::class, 'media']);
+    Route::post('/forwards', [ApiController::class, 'forward']);
 
     Route::post('/people/{user}/block', [ApiController::class, 'blockUser']);
     Route::post('/reports', [ApiController::class, 'storeReport']);
