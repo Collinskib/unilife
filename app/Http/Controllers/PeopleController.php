@@ -40,9 +40,16 @@ class PeopleController extends Controller
         if ($course) { $query->where('course', 'like', "%{$course}%"); }
         if ($year) { $query->where('year_of_study', $year); }
 
-        $people = $query->withCount('followers')->orderByDesc('is_verified')->orderBy('name')->paginate(12)->withQueryString();
-
         $followingIds = $user->following()->pluck('followed_id')->flip();
+
+        $people = $query->whereNotIn('users.id', $followingIds->keys())
+            ->withCount('followers')->orderByDesc('is_verified')->orderBy('name')->paginate(12)->withQueryString();
+
+        $friends = $user->following()
+            ->with(['university', 'county'])
+            ->orderBy('name')
+            ->get()
+            ->reject(fn ($f) => $f->profile_visibility === 'private' || $blockedIds->contains($f->id));
 
         // People You May Know: same course or university, most-followed first
         $suggestions = User::with('university')
@@ -58,6 +65,7 @@ class PeopleController extends Controller
 
         return view('people.index', [
             'people' => $people,
+            'friends' => $friends,
             'followingIds' => $followingIds,
             'suggestions' => $suggestions,
             'universities' => University::orderBy('name')->get(),
