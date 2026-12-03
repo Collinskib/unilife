@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\Api\ApiController;
 use App\Http\Controllers\ChatApiController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\EventChatController;
@@ -78,6 +79,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/messages/to/{user:username}', [MessageController::class, 'to'])->name('messages.to');
     Route::get('/messages/{conversation}', [MessageController::class, 'show'])->name('messages.show');
     Route::post('/messages/{conversation}/mute', [MessageController::class, 'mute'])->name('messages.mute');
+    Route::get('/messages/forward-targets', [MessageController::class, 'forwardTargets'])->name('messages.forward-targets');
+    Route::post('/messages/forward', [ApiController::class, 'forward'])->name('messages.forward');
 
     // Chat API (polling + send/edit/delete, ported from nipange)
     Route::get('/chat/{conversation}', [ChatApiController::class, 'poll'])->name('chat.poll');

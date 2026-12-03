@@ -13,6 +13,7 @@
         <button type="button" class="icon-btn" id="eselpin" hidden title="Pin">📌</button>
         <button type="button" class="icon-btn" id="eseledit" hidden title="Edit">✏️</button>
         <button type="button" class="icon-btn" id="eselrep" hidden title="Report">⚑</button>
+        <button type="button" class="icon-btn" id="eselfwd" title="Forward">➦</button>
         <button type="button" class="icon-btn" id="eseldel" title="Delete">🗑</button>
     </div>
     <div class="px-4 py-2 text-sm text-uni-ink/80 bg-uni-gold/15 border-b border-uni-gold/30" id="pinbar" hidden></div>
@@ -58,6 +59,13 @@
         <button type="button" class="btn-mini" id="edelforme">Delete for me</button>
         <button type="button" class="bg-red-600 text-white font-bold px-4 py-1.5 rounded-full text-sm" id="edelall">Delete for everyone</button>
         <button type="button" class="btn-mini" onclick="this.closest('dialog').close()">Cancel</button>
+    </div>
+</dialog>
+<dialog id="efwddlg" class="rounded-2xl p-0 max-w-sm w-full">
+    <div class="p-5">
+        <h3 class="font-extrabold text-lg text-uni-ink">Forward <span id="efwdcount"></span> to</h3>
+        <div id="efwdlist" class="mt-3 max-h-80 overflow-y-auto -mx-1 px-1"></div>
+        <div class="flex justify-end mt-4"><button type="button" class="btn-mini" onclick="this.closest('dialog').close()">Cancel</button></div>
     </div>
 </dialog>
 <script>
@@ -205,6 +213,51 @@
     }
     document.getElementById('edelforme').addEventListener('click',function(){doDel('me');});
     document.getElementById('edelall').addEventListener('click',function(){doDel('everyone');});
+
+    // ➦ forward selected messages to another chat
+    var efwdDlg=document.getElementById('efwddlg'),efwdList=document.getElementById('efwdlist'),
+        efwdCount=document.getElementById('efwdcount'),CUR_EVENT={{ $event->id }},
+        efwdTargetsUrl='{{ route('messages.forward-targets') }}',
+        efwdPostUrl='{{ route('messages.forward') }}';
+    function efwdIds(){return selIds().filter(function(mid){
+        var b=box.querySelector('.bubble[data-mid="'+mid+'"]');
+        return b&&!b.classList.contains('deleted');
+    });}
+    document.getElementById('eselfwd').addEventListener('click',function(){
+        var ids=efwdIds();if(!ids.length){exitSel();return;}
+        efwdCount.textContent=ids.length+' message'+(ids.length===1?'':'s');
+        efwdList.innerHTML='<p class="text-sm text-uni-ink/60 text-center py-4">Loading chats…</p>';
+        efwdDlg.showModal();
+        fetch(efwdTargetsUrl,{headers:{'X-Requested-With':'fetch'}})
+            .then(function(r){return r.json()})
+            .then(function(j){
+                var ts=(j.targets||[]).filter(function(t){return !(t.type==='event'&&+t.id===CUR_EVENT);});
+                if(!ts.length){efwdList.innerHTML='<p class="text-sm text-uni-ink/60 text-center py-4">No other chats yet.</p>';return;}
+                efwdList.innerHTML=ts.map(function(t){
+                    return '<button type="button" class="pickitem fwdt" data-type="'+t.type+'" data-id="'+t.id+'">'
+                        +(t.type==='event'?'🎉':'💬')+'<span><b>'+esc(t.title)+'</b>'
+                        +(t.sub?'<small>'+esc(t.sub)+'</small>':'')+'</span></button>';
+                }).join('');
+            })
+            .catch(function(){efwdList.innerHTML='<p class="text-sm text-uni-ink/60 text-center py-4">Couldn\'t load chats — close and try again.</p>';});
+    });
+    efwdList.addEventListener('click',function(ev){
+        var b=ev.target.closest('.fwdt');if(!b||b.disabled)return;
+        var ids=efwdIds();if(!ids.length){efwdDlg.close();exitSel();return;}
+        b.disabled=true;
+        Promise.all(ids.map(function(mid){
+            var fd=new FormData();
+            fd.append('_token',csrf);fd.append('source_type','event_message');fd.append('source_id',mid);
+            fd.append('target_type',b.dataset.type);fd.append('target_id',b.dataset.id);
+            return fetch(efwdPostUrl,{method:'POST',body:fd,headers:{'X-Requested-With':'fetch','Accept':'application/json'}})
+                .then(function(r){return r.json()}).then(function(j){return !!j.ok;}).catch(function(){return false;});
+        })).then(function(rs){
+            var ok=rs.filter(Boolean).length;
+            efwdList.innerHTML='<p class="text-sm text-center py-4 font-semibold '+(ok?'text-uni-teal':'text-red-600')+'">'
+                +(ok?'✓ Forwarded to '+esc(b.textContent.trim())+(ok<ids.length?' ('+ok+'/'+ids.length+')':''):'Forward failed — try again.')+'</p>';
+            setTimeout(function(){efwdDlg.close();exitSel();},900);
+        });
+    });
     function poll(){
         if(document.hidden)return;
         fetch(apiUrl+'?after='+last,{headers:{'X-Requested-With':'fetch'}})

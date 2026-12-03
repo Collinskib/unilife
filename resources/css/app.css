@@ -93,6 +93,11 @@
 .pickpop .pickitem{display:flex;gap:10px;align-items:center;padding:10px 14px;border:0;background:none;border-radius:10px;font-size:14.5px;text-align:left;cursor:pointer;color:var(--chat-ink);font-weight:500}
 .pickitem:active{background:rgba(11,61,58,.07)}
 @media(hover:hover){.pickitem:hover{background:rgba(11,61,58,.07)}}
+.delchat{border:0;background:none;cursor:pointer;font-size:13px;opacity:.4;padding:5px 7px;border-radius:99px;flex-shrink:0;line-height:1}
+.delchat:hover{opacity:1;background:rgba(11,61,58,.08)}
+.fwdt{width:100%}
+.fwdt b{display:block;font-weight:700}
+.fwdt small{display:block;color:var(--chat-ink-soft);font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .emojipop{width:min(308px,calc(100vw - 20px));padding:8px}
 .emojipop .emojigrid{display:grid;grid-template-columns:repeat(8,1fr)}
 .emojipop .emojigrid button{border:0;background:none;font-size:21px;padding:5px 0;border-radius:8px;line-height:1.25;cursor:pointer;color:var(--chat-ink)}
