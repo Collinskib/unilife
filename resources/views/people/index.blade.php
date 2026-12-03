@@ -29,6 +29,22 @@
         </div>
     </form>
 
+    @if($friends->isNotEmpty() && ! $filters['search'])
+        <h2 class="text-sm font-bold text-uni-gold uppercase tracking-wide mb-2">Friends</h2>
+        <div class="flex gap-3 overflow-x-auto pb-3 mb-6 -mx-1 px-1 snap-x">
+            @foreach($friends as $f)
+                <div class="snap-start shrink-0 w-36 bg-uni-cream text-uni-ink rounded-2xl p-3 text-center">
+                    <a href="{{ route('people.show', $f->username ?: $f->id) }}" class="block w-14 h-14 mx-auto rounded-full bg-uni-teal text-uni-gold flex items-center justify-center font-bold overflow-hidden">
+                        @if($f->avatar)<img src="{{ Storage::url($f->avatar) }}" class="w-full h-full object-cover">@else{{ $f->initials() }}@endif
+                    </a>
+                    <a href="{{ route('people.show', $f->username ?: $f->id) }}" class="block font-bold text-sm mt-2 truncate">{{ $f->name }}</a>
+                    <div class="text-[11px] text-uni-ink/60 truncate">{{ $f->university?->short_name ?: $f->university?->name }}</div>
+                    <a href="{{ route('messages.to', $f->username ?: $f->id) }}" class="mt-2 inline-block bg-uni-teal text-uni-gold text-xs font-bold px-4 py-1.5 rounded-full hover:bg-uni-teallight transition">Message</a>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
     @if($suggestions->count() && ! $filters['search'])
         <h2 class="text-sm font-bold text-uni-gold uppercase tracking-wide mb-2">People you may know</h2>
         <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
