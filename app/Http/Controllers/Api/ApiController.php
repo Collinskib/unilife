@@ -238,8 +238,29 @@ HTML);
         if ($y = $request->query('year')) { $query->where('year_of_study', $y); }
 
         $followingIds = $user->following()->pluck('followed_id')->flip();
+        // Discovery hides people you already follow (they live under /me/following);
+        // pass include_followed=1 for pickers that must reach everyone (e.g. new chat).
+        if (! $request->boolean('include_followed')) {
+            $query->whereNotIn('users.id', $followingIds->keys());
+        }
         return response()->json($query->orderByDesc('is_verified')->orderBy('name')->limit(30)->get()
             ->map(fn ($p) => $this->personJson($p) + ['following' => isset($followingIds[$p->id])]));
+    }
+
+    // People I follow — the app's "friends" section (mirrors PeopleController::index).
+    public function following(Request $request)
+    {
+        $user = $request->user();
+        $blockedIds = DB::table('blocks')->where('blocker_id', $user->id)->pluck('blocked_id')
+            ->merge(DB::table('blocks')->where('blocked_id', $user->id)->pluck('blocker_id'));
+
+        return response()->json(
+            $user->following()->with(['university', 'county'])->withCount('followers')
+                ->orderBy('name')->get()
+                ->reject(fn ($f) => $f->profile_visibility === 'private' || $blockedIds->contains($f->id))
+                ->map(fn ($p) => $this->personJson($p) + ['following' => true])
+                ->values()
+        );
     }
 
     public function personShow(Request $request, User $user)
@@ -361,6 +382,49 @@ HTML);
             $conversation->participants()->attach([$me->id, $user->id]);
         }
         return response()->json(['id' => $conversation->id, 'other' => $this->personJson($user)]);
+    }
+
+    // toggle block — mirrors PeopleController::block for the app
+    public function blockUser(Request $request, User $user)
+    {
+        $me = $request->user();
+        abort_if($user->id === $me->id, 422);
+        if (! $me->hasBlocked($user)) {
+            $me->blockedUsers()->attach($user->id);
+            $me->following()->detach($user->id);
+            $user->following()->detach($me->id);
+        }
+        return response()->json(['blocked' => true]);
+    }
+
+    // JSON twin of ReportController::store for the app
+    public function storeReport(Request $request)
+    {
+        $data = $request->validate([
+            'reportable_type' => 'required|in:user,event,listing,study_question,message,event_message',
+            'reportable_id' => 'required|integer',
+            'reason' => 'required|string|max:120',
+            'details' => 'nullable|string|max:2000',
+        ]);
+
+        $map = [
+            'user' => User::class,
+            'event' => Event::class,
+            'listing' => Listing::class,
+            'study_question' => StudyQuestion::class,
+            'message' => \App\Models\Message::class,
+            'event_message' => \App\Models\EventMessage::class,
+        ];
+
+        \App\Models\Report::create([
+            'reporter_id' => $request->user()->id,
+            'reportable_type' => $map[$data['reportable_type']],
+            'reportable_id' => $data['reportable_id'],
+            'reason' => $data['reason'],
+            'details' => $data['details'] ?? null,
+        ]);
+
+        return response()->json(['ok' => true]);
     }
 
     // ---------- study ----------

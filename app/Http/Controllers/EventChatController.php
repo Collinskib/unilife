@@ -121,12 +121,20 @@ class EventChatController extends Controller
         $replyTo = (int) $request->input('reply_to');
         if ($replyTo && ! $event->chatMessages()->where('id', $replyTo)->exists()) $replyTo = null;
 
+        // video trim range (seconds) — only meaningful for video attachments
+        $isVideo = ($att[2] ?? null) === 'video';
+        $trimStart = $isVideo && $request->filled('trim_start') ? (float) $request->input('trim_start') : null;
+        $trimEnd = $isVideo && $request->filled('trim_end') ? (float) $request->input('trim_end') : null;
+        if ($trimStart !== null && $trimEnd !== null && $trimEnd <= $trimStart) { $trimStart = $trimEnd = null; }
+
         $message = $event->chatMessages()->create([
             'user_id' => $me->id,
             'body' => Str::limit($body, 1000, ''),
             'attachment' => $att[0] ?? null,
             'attachment_name' => $att[1] ?? null,
             'attachment_kind' => $att[2] ?? null,
+            'trim_start' => $trimStart,
+            'trim_end' => $trimEnd,
             'reply_to' => $replyTo ?: null,
         ]);
 

@@ -14,6 +14,7 @@ Route::get('/email/verify/{user}/{hash}', [ApiController::class, 'verifyEmail'])
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [ApiController::class, 'me']);
+    Route::get('/me/following', [ApiController::class, 'following']);
     Route::patch('/me', [ApiController::class, 'updateMe']);
     Route::post('/logout', [ApiController::class, 'logout']);
     Route::post('/devices', [ApiController::class, 'registerDevice']);
@@ -41,6 +42,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/conversations', [ApiController::class, 'conversations']);
     Route::get('/chat/{conversation}', [ChatApiController::class, 'poll']);
     Route::post('/chat/{conversation}', [ChatApiController::class, 'post']);
+    Route::get('/chat/media/{message}', [ChatApiController::class, 'media']);
+
+    Route::post('/people/{user}/block', [ApiController::class, 'blockUser']);
+    Route::post('/reports', [ApiController::class, 'storeReport']);
 
     Route::get('/study', [ApiController::class, 'study']);
     Route::post('/study-groups/{group}/join', [ApiController::class, 'joinGroup']);

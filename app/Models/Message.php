@@ -9,7 +9,7 @@ class Message extends Model
 {
     protected $fillable = [
         'conversation_id', 'user_id', 'body', 'attachment', 'attachment_name',
-        'attachment_kind', 'view_once', 'consumed_at', 'delivered_at', 'read_at',
+        'attachment_kind', 'view_once', 'trim_start', 'trim_end', 'consumed_at', 'delivered_at', 'read_at',
         'edited_at', 'deleted_at', 'hidden_for', 'reply_to',
     ];
 
@@ -56,10 +56,13 @@ class Message extends Model
             'sender_photo' => $this->sender?->avatar ? Storage::url($this->sender->avatar) : null,
             'body' => $this->body,
             'time' => $this->created_at->format('g:i A'),
+            'at' => $this->created_at?->toIso8601String(),
             'attachment' => $this->attachmentUrl(),
             'attachment_name' => $this->attachment_name,
             'attachment_kind' => $this->attachment_kind,
             'view_once' => (bool) $this->view_once,
+            'trim_start' => $this->trim_start !== null ? (float) $this->trim_start : null,
+            'trim_end' => $this->trim_end !== null ? (float) $this->trim_end : null,
             'consumed_at' => $this->consumed_at?->toDateTimeString(),
             'status' => $this->status(),
             'edited' => (bool) $this->edited_at,

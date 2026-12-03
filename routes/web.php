@@ -57,6 +57,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // People
     Route::get('/people', [PeopleController::class, 'index'])->name('people.index');
+    Route::get('/friends', [PeopleController::class, 'friends'])->name('friends.index');
     Route::get('/people/{user:username}', [PeopleController::class, 'show'])->name('people.show');
     Route::post('/people/{user}/follow', [PeopleController::class, 'follow'])->name('people.follow');
     Route::post('/people/{user}/block', [PeopleController::class, 'block'])->name('people.block');
