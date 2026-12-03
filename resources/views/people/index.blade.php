@@ -65,7 +65,13 @@
                 </form>
             </div>
         @empty
-            <div class="col-span-2 text-center py-16 text-white/60"><p class="text-lg font-semibold">No students found</p><p class="text-sm mt-1">Try widening your filters.</p></div>
+            <div class="col-span-2 text-center py-16 text-white/60">
+                <p class="text-lg font-semibold">No students found</p>
+                <p class="text-sm mt-1 mb-4">{{ $filters['scope'] === 'campus' ? 'Nobody else at your campus matches yet.' : 'Try widening your filters.' }}</p>
+                @if($filters['scope'] === 'campus')
+                    <a href="{{ request()->fullUrlWithQuery(['scope' => 'all']) }}" class="inline-block bg-uni-gold text-uni-tealdeep font-bold px-5 py-2 rounded-full text-sm hover:bg-uni-golddark transition">See all universities</a>
+                @endif
+            </div>
         @endforelse
     </div>
     <div class="mt-6">{{ $people->links() }}</div>
