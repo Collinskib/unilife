@@ -26,6 +26,7 @@ Route::get('/dashboard', fn () => redirect()->route('events.index'))
 
 Route::view('/privacy', 'privacy')->name('privacy');
 Route::view('/terms', 'terms')->name('terms');
+Route::view('/child-safety', 'child-safety')->name('child-safety');
 
 // Public account-deletion flow (Google Play data-deletion requirement)
 Route::get('/delete-account', [DeleteAccountController::class, 'create'])->name('account.delete');
