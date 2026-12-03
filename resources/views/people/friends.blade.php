@@ -18,6 +18,7 @@
                     @if($f->is_verified)<span class="text-uni-golddark" title="Verified student">✓</span>@endif
                     <div class="text-xs text-uni-ink/60 mt-0.5">🎓 {{ $f->course }}{{ $f->year_of_study ? ' · Year '.$f->year_of_study : '' }}</div>
                     @if($f->university)<div class="text-xs text-uni-ink/60">🏛️ {{ $f->university->displayName() }}</div>@endif
+                    @if($f->fun_fact)<div class="text-xs text-uni-ink/70 mt-1 italic">"{{ Str::limit($f->fun_fact, 60) }}"</div>@endif
                 </div>
                 <div class="flex flex-col gap-2 shrink-0">
                     <a href="{{ route('messages.to', $f->username ?: $f->id) }}" class="px-4 py-1.5 rounded-full text-sm font-bold text-center bg-uni-teal text-uni-gold hover:bg-uni-teallight transition">Message</a>

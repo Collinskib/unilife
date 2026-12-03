@@ -18,7 +18,7 @@ class PeopleController extends Controller
         $countyId = $request->query('county_id');
         $course = $request->query('course');
         $year = $request->query('year');
-        $scope = $request->query('scope', 'campus');
+        $scope = $request->query('scope', 'all');
 
         $blockedIds = DB::table('blocks')
             ->where('blocker_id', $user->id)->pluck('blocked_id')
@@ -43,7 +43,9 @@ class PeopleController extends Controller
         $followingIds = $user->following()->pluck('followed_id')->flip();
 
         $people = $query->whereNotIn('users.id', $followingIds->keys())
-            ->withCount('followers')->orderByDesc('is_verified')->orderBy('name')->paginate(12)->withQueryString();
+            ->withCount('followers')
+            ->orderByRaw('CASE WHEN university_id = ? THEN 0 ELSE 1 END', [$user->university_id ?? 0])
+            ->orderByDesc('is_verified')->orderBy('name')->paginate(12)->withQueryString();
 
         // People You May Know: same course or university, most-followed first
         $suggestions = User::with('university')
