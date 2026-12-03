@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Storage;
 class EventMessage extends Model
 {
     protected $fillable = ['event_id', 'user_id', 'body', 'attachment', 'attachment_name',
-        'attachment_kind', 'pinned', 'deleted_at', 'edited_at', 'hidden_for', 'reply_to'];
+        'attachment_kind', 'trim_start', 'trim_end', 'pinned', 'deleted_at', 'edited_at', 'hidden_for', 'reply_to'];
 
     protected function casts(): array
     {
@@ -49,11 +49,15 @@ class EventMessage extends Model
             'id' => $this->id,
             'sender_id' => $this->user_id,
             'sender_name' => $this->sender?->name,
+            'sender_photo' => $this->sender?->avatar ? Storage::url($this->sender->avatar) : null,
             'body' => $this->deleted_at ? '' : $this->body,
             'time' => $this->created_at->format('g:i A'),
+            'at' => $this->created_at?->toIso8601String(),
             'attachment' => $this->attachmentUrl(),
             'attachment_name' => $this->attachment_name,
             'attachment_kind' => $this->attachment_kind,
+            'trim_start' => $this->trim_start !== null ? (float) $this->trim_start : null,
+            'trim_end' => $this->trim_end !== null ? (float) $this->trim_end : null,
             'pinned' => (bool) $this->pinned,
             'edited' => (bool) $this->edited_at,
             'deleted' => (bool) $this->deleted_at,

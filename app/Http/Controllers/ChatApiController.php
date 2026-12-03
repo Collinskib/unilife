@@ -37,7 +37,13 @@ class ChatApiController extends Controller
 
         return response()->json([
             'typing' => $conversation->peerTyping($me),
+            'muted' => $conversation->mutedFor($me),
             'presence' => $presence,
+            'other' => $other ? [
+                'id' => $other->id,
+                'name' => $other->name,
+                'avatar' => $other->avatar ? url(\Illuminate\Support\Facades\Storage::url($other->avatar)) : null,
+            ] : null,
             'updates' => $conversation->updatesMap(),
             'messages' => $rows->map(fn ($m) => $m->toChatArray($me))->all(),
         ]);
@@ -57,6 +63,11 @@ class ChatApiController extends Controller
             case 'typing':
                 $conversation->setTypingFor($me, true);
                 return response()->json(['ok' => true]);
+
+            case 'mute':
+            case 'unmute':
+                $conversation->setMutedFor($me, $request->input('do') === 'mute');
+                return response()->json(['ok' => true, 'muted' => $request->input('do') === 'mute']);
 
             case 'edit':
                 $body = trim((string) $request->input('body'));
@@ -107,6 +118,12 @@ class ChatApiController extends Controller
         $replyTo = (int) $request->input('reply_to');
         if ($replyTo && ! $conversation->messages()->where('id', $replyTo)->exists()) $replyTo = null;
 
+        // video trim range (seconds) — only meaningful for video attachments
+        $isVideo = ($att[2] ?? null) === 'video';
+        $trimStart = $isVideo && $request->filled('trim_start') ? (float) $request->input('trim_start') : null;
+        $trimEnd = $isVideo && $request->filled('trim_end') ? (float) $request->input('trim_end') : null;
+        if ($trimStart !== null && $trimEnd !== null && $trimEnd <= $trimStart) { $trimStart = $trimEnd = null; }
+
         $message = $conversation->messages()->create([
             'user_id' => $me->id,
             'body' => Str::limit($body, 1000, ''),
@@ -114,6 +131,8 @@ class ChatApiController extends Controller
             'attachment_name' => $att[1] ?? null,
             'attachment_kind' => $att[2] ?? null,
             'view_once' => $viewOnce,
+            'trim_start' => $trimStart,
+            'trim_end' => $trimEnd,
             'reply_to' => $replyTo ?: null,
         ]);
         $conversation->setTypingFor($me, false);

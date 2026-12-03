@@ -45,12 +45,6 @@ class PeopleController extends Controller
         $people = $query->whereNotIn('users.id', $followingIds->keys())
             ->withCount('followers')->orderByDesc('is_verified')->orderBy('name')->paginate(12)->withQueryString();
 
-        $friends = $user->following()
-            ->with(['university', 'county'])
-            ->orderBy('name')
-            ->get()
-            ->reject(fn ($f) => $f->profile_visibility === 'private' || $blockedIds->contains($f->id));
-
         // People You May Know: same course or university, most-followed first
         $suggestions = User::with('university')
             ->where('users.id', '!=', $user->id)
@@ -65,13 +59,30 @@ class PeopleController extends Controller
 
         return view('people.index', [
             'people' => $people,
-            'friends' => $friends,
             'followingIds' => $followingIds,
             'suggestions' => $suggestions,
             'universities' => University::orderBy('name')->get(),
             'counties' => \App\Models\County::orderBy('name')->get(),
             'filters' => compact('search', 'universityId', 'countyId', 'course', 'year', 'scope'),
         ]);
+    }
+
+    public function friends(Request $request)
+    {
+        $user = $request->user();
+        $blockedIds = DB::table('blocks')
+            ->where('blocker_id', $user->id)->pluck('blocked_id')
+            ->merge(DB::table('blocks')->where('blocked_id', $user->id)->pluck('blocker_id'));
+
+        $friends = $user->following()
+            ->with(['university', 'county'])
+            ->where('profile_visibility', '!=', 'private')
+            ->whereNotIn('users.id', $blockedIds)
+            ->orderBy('name')
+            ->paginate(24)
+            ->withQueryString();
+
+        return view('people.friends', ['friends' => $friends]);
     }
 
     public function show(User $user)
