@@ -16,7 +16,7 @@ class Conversation extends Model
     public function participants()
     {
         return $this->belongsToMany(User::class, 'conversation_user')
-            ->withPivot('last_read_at', 'muted', 'typing_at')->withTimestamps();
+            ->withPivot('last_read_at', 'muted', 'typing_at', 'chat_deleted_at')->withTimestamps();
     }
 
     public function messages() { return $this->hasMany(Message::class)->orderBy('id'); }
@@ -61,6 +61,12 @@ class Conversation extends Model
     public function setTypingFor(User $user, bool $typing): void
     {
         $this->participants()->updateExistingPivot($user->id, ['typing_at' => $typing ? now() : null]);
+    }
+
+    // "Delete chat" for one participant — hides the thread until a newer message arrives
+    public function setChatDeletedFor(User $user): void
+    {
+        $this->participants()->updateExistingPivot($user->id, ['chat_deleted_at' => now()]);
     }
 
     public function peerTyping(User $user): bool

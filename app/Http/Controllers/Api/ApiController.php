@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use App\Models\County;
 use App\Models\Event;
+use App\Models\EventMessage;
 use App\Models\Listing;
+use App\Models\Message;
 use App\Models\StudyGroup;
 use App\Models\StudyQuestion;
 use App\Models\University;
@@ -369,6 +371,14 @@ HTML);
     {
         $user = $request->user();
         $convs = $user->conversations()->with(['participants', 'latestMessage.sender'])->get()
+            ->reject(function ($c) use ($user) {
+                // "Delete chat" hides the thread until a newer message lands
+                $raw = $c->participants->firstWhere('id', $user->id)?->pivot?->chat_deleted_at;
+                $del = $raw ? \Carbon\Carbon::parse($raw) : null;
+                if (! $del) return false;
+                $latest = $c->latestMessage?->created_at;
+                return ! $latest || $latest->lte($del);
+            })
             ->map(function ($c) use ($user) {
                 $other = $c->is_group ? null : $c->otherParticipant($user);
                 return [
@@ -386,13 +396,16 @@ HTML);
             })->sortByDesc(fn ($c) => $c['last_message'] ? $c['id'] : 0)->values();
 
         $going = DB::table('event_user')->where('user_id', $user->id)->where('type', 'going')->pluck('event_id');
+        $chatStates = DB::table('event_chat_state')->where('user_id', $user->id)->get()->keyBy('event_id');
         $groups = Event::query()
             ->where(fn ($q) => $q->where('user_id', $user->id)->orWhereIn('id', $going))
             ->where('status', 'active')->where('starts_at', '>', now()->subDays(7))
             ->get()
-            ->map(function ($e) use ($user) {
+            ->map(function ($e) use ($user, $chatStates) {
                 $last = $e->chatMessages()->latest('id')->first();
-                $state = DB::table('event_chat_state')->where('event_id', $e->id)->where('user_id', $user->id)->first();
+                $state = $chatStates[$e->id] ?? null;
+                // "Delete chat" on a group hides it until a newer message lands
+                $hiddenAt = $state?->hidden_at ? \Carbon\Carbon::parse($state->hidden_at) : null;
                 return [
                     'id' => $e->id,
                     'name' => $e->title,
@@ -401,8 +414,12 @@ HTML);
                     'last_message' => $last ? ($last->body ?: '📎 attachment') : null,
                     'unread' => $e->chatMessages()->where('id', '>', $state?->last_read_id ?? 0)->count(),
                     'muted' => (bool) ($state?->muted),
+                    '_hidden' => $hiddenAt && (! $last || $last->created_at->lte($hiddenAt)),
                 ];
-            })->values();
+            })
+            ->reject(fn ($g) => $g['_hidden'])
+            ->map(fn ($g) => collect($g)->except('_hidden')->all())
+            ->values();
 
         return response()->json(['conversations' => $convs, 'groups' => $groups]);
     }
@@ -422,6 +439,97 @@ HTML);
             $conversation->participants()->attach([$me->id, $user->id]);
         }
         return response()->json(['id' => $conversation->id, 'other' => $this->personJson($user)]);
+    }
+
+    // POST /forwards — copy a DM or event-chat message into another chat.
+    // Attachments are re-referenced (public disk) or copied local→public for
+    // view-once media; reply context and view-once flags do not carry over.
+    public function forward(Request $request)
+    {
+        $data = $request->validate([
+            'source_type' => 'required|in:message,event_message',
+            'source_id' => 'required|integer',
+            'target_type' => 'required|in:conversation,event',
+            'target_id' => 'required|integer',
+        ]);
+        $me = $request->user();
+
+        if ($data['source_type'] === 'message') {
+            $src = Message::with('conversation')->find($data['source_id']);
+            abort_unless($src?->conversation && $src->conversation->hasParticipant($me), 403);
+            // a view-once file can only be forwarded by its sender or after the
+            // recipient actually opened it — otherwise it would bypass the once.
+            abort_if($src->view_once && $src->user_id !== $me->id && ! $src->consumed_at, 422);
+        } else {
+            $src = EventMessage::with('event')->find($data['source_id']);
+            abort_unless($src?->event && $src->event->canChat($me), 403);
+        }
+        abort_if($src->deleted_at, 404);
+        abort_if(trim((string) $src->body) === '' && ! $src->attachment, 422);
+
+        [$path, $name, $kind] = $this->forwardAttachment($src);
+        $attrs = [
+            'user_id' => $me->id,
+            'body' => Str::limit((string) $src->body, 1000, ''),
+            'attachment' => $path,
+            'attachment_name' => $name,
+            'attachment_kind' => $kind,
+            'trim_start' => $src->trim_start,
+            'trim_end' => $src->trim_end,
+        ];
+        $preview = Str::limit($attrs['body'] !== '' ? $attrs['body'] : '📎 attachment', 60);
+
+        if ($data['target_type'] === 'conversation') {
+            $target = Conversation::with('participants')->find($data['target_id']);
+            abort_unless($target && $target->hasParticipant($me), 403);
+            $msg = $target->messages()->create($attrs);
+
+            // notify the other party once per unread burst, unless muted
+            $pending = $target->messages()->where('user_id', $me->id)->whereNull('read_at')->count();
+            if ($pending === 1) {
+                foreach ($target->participants as $p) {
+                    if ($p->id !== $me->id && ! $target->mutedFor($p)) {
+                        $p->notify(new UniLifeNotification('Forwarded message', "{$me->name}: {$preview}", route('messages.show', $target), 'message'));
+                    }
+                }
+            }
+            $msg->load(['sender', 'replyTo.sender']);
+            return response()->json(['ok' => true, 'message' => $msg->toChatArray($me)]);
+        }
+
+        $target = Event::find($data['target_id']);
+        abort_unless($target && $target->canChat($me), 403);
+        abort_if($target->status === 'cancelled', 409);
+        $msg = $target->chatMessages()->create($attrs);
+
+        $ids = $target->attendees()->pluck('users.id')->push($target->user_id)->unique()
+            ->reject(fn ($id) => $id === $me->id);
+        $muted = DB::table('event_chat_state')->where('event_id', $target->id)
+            ->where('muted', true)->pluck('user_id');
+        foreach ($ids->reject(fn ($id) => $muted->contains($id)) as $uid) {
+            User::find($uid)?->notify(new UniLifeNotification(
+                "{$me->name} in \"{$target->title}\"", $preview,
+                route('events.show', $target).'#chat', 'message'));
+        }
+        $msg->load(['sender', 'replyTo.sender']);
+        return response()->json(['ok' => true, 'message' => $msg->toChatArray($me)]);
+    }
+
+    // Resolve the forwarded attachment: public-disk paths are re-referenced
+    // as-is; view-once files live on the local disk and are copied to public
+    // so the forwarded copy renders as a normal attachment.
+    private function forwardAttachment(Message|EventMessage $src): array
+    {
+        if (! $src->attachment) return [null, null, null];
+        if ($src instanceof Message && $src->view_once) {
+            if (! Storage::disk('local')->exists($src->attachment)) {
+                return [null, $src->attachment_name, $src->attachment_kind];
+            }
+            $new = 'chat/'.Str::lower(Str::random(20)).'.'.pathinfo($src->attachment, PATHINFO_EXTENSION);
+            Storage::disk('public')->put($new, Storage::disk('local')->get($src->attachment));
+            return [$new, $src->attachment_name, $src->attachment_kind];
+        }
+        return [$src->attachment, $src->attachment_name, $src->attachment_kind];
     }
 
     // toggle block — mirrors PeopleController::block for the app

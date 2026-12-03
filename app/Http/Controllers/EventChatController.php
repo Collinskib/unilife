@@ -109,6 +109,24 @@ class EventChatController extends Controller
                     ['muted' => $request->input('do') === 'mute']
                 );
                 return response()->json(['ok' => true]);
+
+            case 'hide':
+                // "Delete chat" for a group — hide the thread and its history
+                // for me only; it resurfaces when a newer message arrives.
+                $lastId = $event->chatMessages()->max('id') ?? 0;
+                \DB::table('event_chat_state')->updateOrInsert(
+                    ['event_id' => $event->id, 'user_id' => $me->id],
+                    ['hidden_at' => now(), 'last_read_id' => $lastId]
+                );
+                $event->chatMessages()->orderBy('id')->chunk(200, function ($msgs) use ($me) {
+                    foreach ($msgs as $m) {
+                        if (! $m->hiddenFor($me->id)) {
+                            $m->hidden_for = trim(($m->hidden_for ? $m->hidden_for.',' : '').$me->id, ',');
+                            $m->save();
+                        }
+                    }
+                });
+                return response()->json(['ok' => true]);
         }
 
         // ---- send ----

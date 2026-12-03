@@ -69,6 +69,20 @@ class ChatApiController extends Controller
                 $conversation->setMutedFor($me, $request->input('do') === 'mute');
                 return response()->json(['ok' => true, 'muted' => $request->input('do') === 'mute']);
 
+            case 'clear':
+                // "Delete chat" — hide the thread and its history for me only;
+                // it resurfaces when a newer message arrives.
+                $conversation->setChatDeletedFor($me);
+                $conversation->messages()->orderBy('id')->chunk(200, function ($msgs) use ($me) {
+                    foreach ($msgs as $m) {
+                        if (! $m->hiddenFor($me->id)) {
+                            $m->hidden_for = trim(($m->hidden_for ? $m->hidden_for.',' : '').$me->id, ',');
+                            $m->save();
+                        }
+                    }
+                });
+                return response()->json(['ok' => true]);
+
             case 'edit':
                 $body = trim((string) $request->input('body'));
                 if ($body === '') return response()->json(['error' => 'Say something.'], 422);
