@@ -14,6 +14,16 @@ class MessageController extends Controller
         return $user->conversations()
             ->with(['participants', 'latestMessage.sender'])
             ->get()
+            ->reject(function ($c) use ($user) {
+                // "Delete chat" hides the thread until a newer message lands
+                $raw = $c->participants->firstWhere('id', $user->id)?->pivot?->chat_deleted_at;
+                $del = $raw ? \Carbon\Carbon::parse($raw) : null;
+                if (! $del) {
+                    return false;
+                }
+                $latest = $c->latestMessage?->created_at;
+                return ! $latest || $latest->lte($del);
+            })
             ->map(function ($c) use ($user) {
                 $c->unread = $c->unreadCountFor($user);
                 $c->other = $c->is_group ? null : $c->otherParticipant($user);
@@ -40,8 +50,12 @@ class MessageController extends Controller
                 $e->last_msg_id = $last?->id ?? 0;
                 $e->unread = $e->chatMessages()->where('id', '>', $state?->last_read_id ?? 0)->count();
                 $e->muted = (bool) ($state?->muted);
+                // "Delete chat" on a group hides it until a newer message lands
+                $hiddenAt = $state?->hidden_at ? \Carbon\Carbon::parse($state->hidden_at) : null;
+                $e->chat_hidden = $hiddenAt && (! $last || $last->created_at->lte($hiddenAt));
                 return $e;
             })
+            ->reject(fn ($e) => $e->chat_hidden)
             ->sortByDesc('last_msg_id')
             ->values();
     }
@@ -105,5 +119,26 @@ class MessageController extends Controller
         $muted = $request->input('do') === 'mute';
         $conversation->setMutedFor($user, $muted);
         return back()->with('status', $muted ? 'Conversation muted.' : 'Conversation unmuted.');
+    }
+
+    // Forward targets for the web forward picker — DMs + event group chats,
+    // already filtered to exclude deleted/hidden threads.
+    public function forwardTargets(Request $request)
+    {
+        $targets = [];
+        foreach ($this->convList($request) as $c) {
+            $targets[] = [
+                'type' => 'conversation',
+                'id' => $c->id,
+                'title' => $c->is_group ? ($c->name ?: 'Group chat') : ($c->other?->name ?? 'Conversation'),
+                'sub' => $c->latestMessage?->body
+                    ? \Illuminate\Support\Str::limit($c->latestMessage->body, 60)
+                    : ($c->latestMessage ? '📎 attachment' : null),
+            ];
+        }
+        foreach ($this->eventChats($request) as $e) {
+            $targets[] = ['type' => 'event', 'id' => $e->id, 'title' => $e->title, 'sub' => 'Group chat'];
+        }
+        return response()->json(['targets' => $targets]);
     }
 }

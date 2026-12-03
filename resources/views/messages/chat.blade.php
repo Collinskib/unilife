@@ -18,6 +18,7 @@
                         <small class="text-uni-ink/60 block truncate">{{ $g->user_id === auth()->id() ? 'You host · ' : '' }}{{ $g->last_msg ? Str::limit($g->last_msg, 40) : 'Event '.$g->starts_at->format('j M') }}</small></span>
                     @if($g->unread)<span class="bg-uni-gold text-uni-tealdeep text-[11px] font-extrabold min-w-5 h-5 rounded-full flex items-center justify-center px-1.5">{{ $g->unread }}</span>@endif
                     @if($g->muted)<small title="Muted">🔇</small>@endif
+                    <button type="button" class="delchat" data-url="{{ route('events.chat.post', $g) }}" data-do="hide" title="Delete chat" aria-label="Delete chat">🗑</button>
                 </a>
             @empty
                 <div class="chat-empty"><span class="big">👥</span><p>No group chats yet — RSVP to an event and its chat appears here.</p><a class="bg-uni-gold text-uni-tealdeep font-bold px-5 py-2 rounded-full text-sm" href="{{ route('events.index') }}">Browse events</a></div>
@@ -36,6 +37,7 @@
                         <small>{{ $c->latestMessage ? Str::limit($c->latestMessage->deleted_at ? '🚫 deleted' : ($c->latestMessage->body ?: '📎 attachment'), 40) : 'Say hello 👋' }}</small></span>
                     @if($c->unread)<span class="unread">{{ $c->unread }}</span>@endif
                     @if($c->muted)<small title="Muted">🔇</small>@endif
+                    <button type="button" class="delchat" data-url="{{ route('chat.post', $c) }}" data-do="clear" title="Delete chat" aria-label="Delete chat">🗑</button>
                 </a>
             @endforeach
         </div>
@@ -70,6 +72,7 @@
                 <button type="button" class="icon-btn" id="selreply" hidden title="Reply">↩</button>
                 <button type="button" class="icon-btn" id="seledit" hidden title="Edit">✏️</button>
                 <button type="button" class="icon-btn" id="selrep" hidden title="Report">⚑</button>
+                <button type="button" class="icon-btn" id="selfwd" title="Forward">➦</button>
                 <button type="button" class="icon-btn" id="seldel" title="Delete">🗑</button>
             </div>
             <div class="msgs" id="msgs" data-last="{{ $conversation->messages->last()?->id ?? 0 }}">
@@ -177,6 +180,13 @@
             <button type="button" class="btn-mini" id="delforme">Delete for me</button>
             <button type="button" class="bg-red-600 text-white font-bold px-4 py-1.5 rounded-full text-sm" id="delall">Delete for everyone</button>
             <button type="button" class="btn-mini" onclick="this.closest('dialog').close()">Cancel</button>
+        </div>
+    </dialog>
+    <dialog id="fwddlg" class="rounded-2xl p-0 max-w-sm w-full">
+        <div class="p-5">
+            <h3 class="font-extrabold text-lg text-uni-ink">Forward <span id="fwdcount"></span> to</h3>
+            <div id="fwdlist" class="mt-3 max-h-80 overflow-y-auto -mx-1 px-1"></div>
+            <div class="flex justify-end mt-4"><button type="button" class="btn-mini" onclick="this.closest('dialog').close()">Cancel</button></div>
         </div>
     </dialog>
     <script>
@@ -429,6 +439,51 @@
       document.getElementById('delforme').addEventListener('click',function(){doDel('me');});
       document.getElementById('delall').addEventListener('click',function(){doDel('everyone');});
 
+      // ➦ forward selected messages to another chat
+      var fwdDlg=document.getElementById('fwddlg'),fwdList=document.getElementById('fwdlist'),
+          fwdCount=document.getElementById('fwdcount'),
+          fwdTargetsUrl='{{ route('messages.forward-targets') }}',
+          fwdPostUrl='{{ route('messages.forward') }}';
+      function fwdIds(){return selIds().filter(function(mid){
+        var b=box.querySelector('.bubble[data-mid="'+mid+'"]');
+        return b&&!b.classList.contains('deleted');
+      });}
+      document.getElementById('selfwd').addEventListener('click',function(){
+        var ids=fwdIds();if(!ids.length){exitSel();return;}
+        fwdCount.textContent=ids.length+' message'+(ids.length===1?'':'s');
+        fwdList.innerHTML='<p class="text-sm text-uni-ink/60 text-center py-4">Loading chats…</p>';
+        fwdDlg.showModal();
+        fetch(fwdTargetsUrl,{headers:{'X-Requested-With':'fetch'}})
+          .then(function(r){return r.json()})
+          .then(function(j){
+            var ts=(j.targets||[]).filter(function(t){return !(t.type==='conversation'&&+t.id===conv);});
+            if(!ts.length){fwdList.innerHTML='<p class="text-sm text-uni-ink/60 text-center py-4">No other chats yet.</p>';return;}
+            fwdList.innerHTML=ts.map(function(t){
+              return '<button type="button" class="pickitem fwdt" data-type="'+t.type+'" data-id="'+t.id+'">'
+                +(t.type==='event'?'🎉':'💬')+'<span><b>'+esc(t.title)+'</b>'
+                +(t.sub?'<small>'+esc(t.sub)+'</small>':'')+'</span></button>';
+            }).join('');
+          })
+          .catch(function(){fwdList.innerHTML='<p class="text-sm text-uni-ink/60 text-center py-4">Couldn\'t load chats — close and try again.</p>';});
+      });
+      fwdList.addEventListener('click',function(ev){
+        var b=ev.target.closest('.fwdt');if(!b||b.disabled)return;
+        var ids=fwdIds();if(!ids.length){fwdDlg.close();exitSel();return;}
+        b.disabled=true;
+        Promise.all(ids.map(function(mid){
+          var fd=new FormData();
+          fd.append('_token',csrf);fd.append('source_type','message');fd.append('source_id',mid);
+          fd.append('target_type',b.dataset.type);fd.append('target_id',b.dataset.id);
+          return fetch(fwdPostUrl,{method:'POST',body:fd,headers:{'X-Requested-With':'fetch','Accept':'application/json'}})
+            .then(function(r){return r.json()}).then(function(j){return !!j.ok;}).catch(function(){return false;});
+        })).then(function(rs){
+          var ok=rs.filter(Boolean).length;
+          fwdList.innerHTML='<p class="text-sm text-center py-4 font-semibold '+(ok?'text-uni-teal':'text-red-600')+'">'
+            +(ok?'✓ Forwarded to '+esc(b.textContent.trim())+(ok<ids.length?' ('+ok+'/'+ids.length+')':''):'Forward failed — try again.')+'</p>';
+          setTimeout(function(){fwdDlg.close();exitSel();},900);
+        });
+      });
+
       box.addEventListener('click',function(ev){
         var q=ev.target.closest('.msg-quote');
         if(q){
@@ -581,4 +636,32 @@
     })();
     </script>
     @endif
+
+    <script>
+    // 🗑 delete chat — per-row button on the conversation and group lists.
+    // Hides the thread for me only; it resurfaces when a newer message lands.
+    (function(){
+      var token=document.querySelector('meta[name=csrf-token]');
+      document.addEventListener('click',function(ev){
+        var btn=ev.target.closest('.delchat');if(!btn)return;
+        ev.preventDefault();ev.stopPropagation();
+        if(btn.disabled)return;
+        if(!confirm('Delete this chat? It will disappear until a new message arrives.'))return;
+        btn.disabled=true;
+        var fd=new FormData();
+        fd.append('_token',token?token.content:'');
+        fd.append('do',btn.dataset.do||'clear');
+        fetch(btn.dataset.url,{method:'POST',body:fd,headers:{'X-Requested-With':'fetch'}})
+          .then(function(r){return r.json();})
+          .then(function(j){
+            if(j&&j.ok){
+              var row=btn.closest('a');
+              if(row&&row.classList.contains('on')){location.href='{{ route('messages.index') }}';}
+              else{location.reload();}
+            }else{btn.disabled=false;}
+          })
+          .catch(function(){btn.disabled=false;});
+      });
+    })();
+    </script>
 </x-app-layout>
