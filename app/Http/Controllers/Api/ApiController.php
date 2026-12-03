@@ -106,7 +106,41 @@ class ApiController extends Controller
             'profile_visibility' => 'nullable|in:public,students,private',
         ]);
         $user->update($data);
-        return response()->json($this->userJson($user));
+
+        // Profile photos arrive either as multipart files or base64 (data-url safe),
+        // mirroring nipange's photo_b64 flow — the app crops/edits client-side.
+        foreach (['avatar' => 'avatars', 'cover_photo' => 'covers'] as $field => $dir) {
+            $stored = null;
+            if ($request->hasFile($field)) {
+                $stored = $request->file($field)->store($dir, 'public');
+            } elseif ($request->filled("{$field}_b64")) {
+                $stored = $this->storeBase64Image((string) $request->input("{$field}_b64"), $dir);
+                if ($stored === false) {
+                    return response()->json(['error' => 'That image could not be used — try a JPG, PNG or WebP under 4 MB.'], 422);
+                }
+            }
+            if ($stored) { $user->{$field} = $stored; }
+        }
+        if ($request->hasFile('avatar') || $request->filled('avatar_b64') || $request->hasFile('cover_photo') || $request->filled('cover_photo_b64')) {
+            $user->save();
+        }
+        return response()->json($this->userJson($user->fresh()));
+    }
+
+    // Decode a base64/data-url image and store it on the public disk.
+    // Returns the storage path, null when input is empty, false when invalid.
+    private function storeBase64Image(string $b64, string $dir): string|false|null
+    {
+        if (str_contains($b64, ',')) { $b64 = substr($b64, strrpos($b64, ',') + 1); }
+        $bin = base64_decode($b64, true);
+        if ($bin === false || strlen($bin) > 4 * 1024 * 1024) { return false; }
+        $info = @getimagesizefromstring($bin);
+        $ext = match ($info['mime'] ?? '') {
+            'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', default => null,
+        };
+        if (! $ext) { return false; }
+        $name = $dir.'/'.Str::lower(Str::random(20)).'.'.$ext;
+        return Storage::disk('public')->put($name, $bin) ? $name : false;
     }
 
     // ---------- email verification (mobile) ----------
@@ -231,7 +265,8 @@ HTML);
         $query = User::with(['university', 'county'])->withCount('followers')
             ->where('users.id', '!=', $user->id)->whereNotIn('users.id', $blockedIds)
             ->where('profile_visibility', '!=', 'private');
-        if ($request->query('scope', 'campus') === 'campus' && $user->university_id) { $query->where('university_id', $user->university_id); }
+        // Discovery spans all universities — people at the user's own university
+        // sort first when they have one. Filter explicitly via university_id.
         if ($s = $request->query('q')) { $query->where(fn ($q) => $q->where('name', 'like', "%{$s}%")->orWhere('username', 'like', "%{$s}%")); }
         if ($u = $request->query('university_id')) { $query->where('university_id', $u); }
         if ($c = $request->query('course')) { $query->where('course', 'like', "%{$c}%"); }
@@ -243,7 +278,10 @@ HTML);
         if (! $request->boolean('include_followed')) {
             $query->whereNotIn('users.id', $followingIds->keys());
         }
-        return response()->json($query->orderByDesc('is_verified')->orderBy('name')->limit(30)->get()
+        if ($user->university_id) {
+            $query->orderByRaw('CASE WHEN university_id = ? THEN 0 ELSE 1 END', [$user->university_id]);
+        }
+        return response()->json($query->orderByDesc('is_verified')->orderBy('name')->limit(60)->get()
             ->map(fn ($p) => $this->personJson($p) + ['following' => isset($followingIds[$p->id])]));
     }
 
@@ -545,6 +583,7 @@ HTML);
             'course' => $p->course,
             'year_of_study' => $p->year_of_study,
             'bio' => $p->bio,
+            'fun_fact' => $p->fun_fact,
             'university' => $p->university?->short_name ?? $p->university?->name,
             'county' => $p->county?->name,
             'is_verified' => (bool) $p->is_verified,
