@@ -218,7 +218,7 @@ HTML);
 
     public function eventShow(Request $request, Event $event)
     {
-        return response()->json($this->eventJson($event->load(['organizer', 'university', 'campus'])->loadCount('attendees'), $request->user(), true));
+        return response()->json($this->eventJson($event->load(['organizer', 'university'])->loadCount('attendees'), $request->user(), true));
     }
 
     // toggle a going/interested row, mirroring the web RSVP semantics
@@ -717,7 +717,7 @@ HTML);
             'organizer' => $e->organizer?->name,
             'attendees_count' => $e->attendees_count ?? $e->attendees()->count(),
             'cover' => $this->mediaUrl($cover),
-            'is_free' => (bool) ($e->is_free ?? true),
+            'is_free' => ! (bool) $e->is_paid,
             'price' => $e->price,
         ];
         if ($user) { $out['status'] = $e->userStatus($user); }
