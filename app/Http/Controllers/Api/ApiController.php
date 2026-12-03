@@ -208,6 +208,7 @@ HTML);
         }
         if ($c = $request->query('category')) { $query->where('category', $c); }
         if ($s = $request->query('q')) { $query->where(fn ($q) => $q->where('title', 'like', "%{$s}%")->orWhere('venue', 'like', "%{$s}%")); }
+        if ($u = $request->query('university_id')) { $query->where(fn ($q) => $q->where('university_id', $u)->orWhere('eligibility', 'all')); }
 
         return response()->json($query->orderBy('starts_at')->limit(30)->get()
             ->map(fn ($e) => $this->eventJson($e, $user)));
@@ -337,6 +338,7 @@ HTML);
         if ($request->query('scope', 'campus') === 'campus' && $user->university_id) { $query->where('university_id', $user->university_id); }
         if ($s = $request->query('q')) { $query->where(fn ($q) => $q->where('title', 'like', "%{$s}%")->orWhere('description', 'like', "%{$s}%")); }
         if ($c = $request->query('category')) { $query->where('category', $c); }
+        if ($u = $request->query('university_id')) { $query->where('university_id', $u); }
         if ($m = $request->query('max_price')) { $query->where('price', '<=', $m); }
 
         $savedIds = $user->savedListings()->pluck('listings.id')->flip();
@@ -474,6 +476,7 @@ HTML);
         if ($request->query('scope', 'campus') === 'campus' && $user->university_id) { $groupsQuery->where('university_id', $user->university_id); }
         if ($s = $request->query('q')) { $groupsQuery->where(fn ($q) => $q->where('name', 'like', "%{$s}%")->orWhere('description', 'like', "%{$s}%")); }
         if ($c = $request->query('course')) { $groupsQuery->where('course', 'like', "%{$c}%"); }
+        if ($u = $request->query('university_id')) { $groupsQuery->where('university_id', $u); }
 
         $myGroupIds = $user->studyGroups()->pluck('study_groups.id')->flip();
         $questions = StudyQuestion::with('author.university')->withCount('answers')->latest()->limit(20)->get();
