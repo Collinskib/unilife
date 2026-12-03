@@ -24,6 +24,7 @@ return array(
     'App\\Http\\Controllers\\ChatApiController' => $baseDir . '/app/Http/Controllers/ChatApiController.php',
     'App\\Http\\Controllers\\CommunityController' => $baseDir . '/app/Http/Controllers/CommunityController.php',
     'App\\Http\\Controllers\\Controller' => $baseDir . '/app/Http/Controllers/Controller.php',
+    'App\\Http\\Controllers\\DeleteAccountController' => $baseDir . '/app/Http/Controllers/DeleteAccountController.php',
     'App\\Http\\Controllers\\EventChatController' => $baseDir . '/app/Http/Controllers/EventChatController.php',
     'App\\Http\\Controllers\\EventController' => $baseDir . '/app/Http/Controllers/EventController.php',
     'App\\Http\\Controllers\\ListingController' => $baseDir . '/app/Http/Controllers/ListingController.php',

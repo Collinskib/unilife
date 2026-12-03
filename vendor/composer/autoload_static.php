@@ -541,6 +541,7 @@ class ComposerStaticInitf16a31178a3c24abaea8512db1000295
         'App\\Http\\Controllers\\ChatApiController' => __DIR__ . '/../..' . '/app/Http/Controllers/ChatApiController.php',
         'App\\Http\\Controllers\\CommunityController' => __DIR__ . '/../..' . '/app/Http/Controllers/CommunityController.php',
         'App\\Http\\Controllers\\Controller' => __DIR__ . '/../..' . '/app/Http/Controllers/Controller.php',
+        'App\\Http\\Controllers\\DeleteAccountController' => __DIR__ . '/../..' . '/app/Http/Controllers/DeleteAccountController.php',
         'App\\Http\\Controllers\\EventChatController' => __DIR__ . '/../..' . '/app/Http/Controllers/EventChatController.php',
         'App\\Http\\Controllers\\EventController' => __DIR__ . '/../..' . '/app/Http/Controllers/EventController.php',
         'App\\Http\\Controllers\\ListingController' => __DIR__ . '/../..' . '/app/Http/Controllers/ListingController.php',

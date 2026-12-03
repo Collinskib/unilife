@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Api\ApiController;
 use App\Http\Controllers\ChatApiController;
 use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\DeleteAccountController;
 use App\Http\Controllers\EventChatController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\ListingController;
@@ -25,6 +26,12 @@ Route::get('/dashboard', fn () => redirect()->route('events.index'))
 
 Route::view('/privacy', 'privacy')->name('privacy');
 Route::view('/terms', 'terms')->name('terms');
+
+// Public account-deletion flow (Google Play data-deletion requirement)
+Route::get('/delete-account', [DeleteAccountController::class, 'create'])->name('account.delete');
+Route::post('/delete-account', [DeleteAccountController::class, 'store'])->name('account.delete.request');
+Route::get('/delete-account/confirm/{user}', [DeleteAccountController::class, 'confirm'])
+    ->middleware('signed')->name('account.delete.confirm');
 
 Route::middleware('guest')->group(function () {
     Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
