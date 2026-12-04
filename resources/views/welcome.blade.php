@@ -111,15 +111,6 @@
                     <span class="tag">Follow</span>
                 </div>
             </div>
-            <div class="lp-float lp-float-3">
-                <div class="lp-fcard">
-                    <span class="ic" style="background:#F5B800;color:#1A2E2C">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
-                    </span>
-                    <span><b>TI-84 Plus calculator</b><small>Engineering block · KES 3,500</small></span>
-                    <span class="tag">Message</span>
-                </div>
-            </div>
         </div>
     </div>
 </section>
@@ -133,46 +124,34 @@
     </div>
     <div class="lp-container">
         <div class="lp-features">
-            <article class="lp-card" id="events">
+            <a class="lp-card" id="events" href="{{ route('events.index') }}">
                 <div class="ph"><img src="{{ asset('images/landing/class.jpg') }}" alt="Students gathered on campus" width="1600" height="1082" loading="lazy"></div>
                 <div class="body">
-                    <span class="num" style="background:#0B3D3A">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                    </span>
                     <h3>Campus Events</h3>
                     <p>Discover events, meetups, seminars and activities happening around your university.</p>
                 </div>
-            </article>
-            <article class="lp-card" id="people">
+            </a>
+            <a class="lp-card" id="people" href="{{ route('people.index') }}">
                 <div class="ph"><img src="{{ asset('images/landing/friends.jpg') }}" alt="Students laughing together outdoors" width="1600" height="1067" loading="lazy"></div>
                 <div class="body">
-                    <span class="num" style="background:#11504C">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                    </span>
                     <h3>Find Your People</h3>
                     <p>Discover and connect with other students in your university community.</p>
                 </div>
-            </article>
-            <article class="lp-card" id="market">
+            </a>
+            <a class="lp-card" id="market" href="{{ route('listings.index') }}">
                 <div class="ph"><img src="{{ asset('images/landing/books.jpg') }}" alt="Textbooks and study materials" width="1200" height="1800" loading="lazy"></div>
                 <div class="body">
-                    <span class="num" style="background:#F5B800;color:#1A2E2C">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
-                    </span>
                     <h3>Student Marketplace</h3>
                     <p>Discover textbooks, electronics and other useful items within your student community.</p>
                 </div>
-            </article>
-            <article class="lp-card" id="study">
+            </a>
+            <a class="lp-card" id="study" href="{{ route('study.index') }}">
                 <div class="ph"><img src="{{ asset('images/landing/study.jpg') }}" alt="Students studying together outdoors" width="1600" height="1067" loading="lazy"></div>
                 <div class="body">
-                    <span class="num" style="background:#1A2E2C">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
-                    </span>
                     <h3>Study Together</h3>
                     <p>Discover study groups, exchange knowledge and learn with other students.</p>
                 </div>
-            </article>
+            </a>
         </div>
     </div>
 </section>
