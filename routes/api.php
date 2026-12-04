@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ApiController;
+use App\Http\Controllers\Api\LinkPreviewController;
 use App\Http\Controllers\ChatApiController;
 use App\Http\Controllers\EventChatController;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +44,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/chat/{conversation}', [ChatApiController::class, 'poll']);
     Route::post('/chat/{conversation}', [ChatApiController::class, 'post']);
     Route::get('/chat/media/{message}', [ChatApiController::class, 'media']);
+    Route::get('/link-preview', [LinkPreviewController::class, 'show']);
     Route::post('/forwards', [ApiController::class, 'forward']);
 
     Route::post('/people/{user}/block', [ApiController::class, 'blockUser']);

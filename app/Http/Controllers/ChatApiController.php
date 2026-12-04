@@ -196,9 +196,14 @@ class ChatApiController extends Controller
         if (! $f->isValid()) return [null, 'Upload failed — try a smaller file.'];
 
         $mime = $f->getMimeType() ?: 'application/octet-stream';
-        $kind = str_starts_with($mime, 'image/') ? 'image'
+        $sniffed = str_starts_with($mime, 'image/') ? 'image'
             : (str_starts_with($mime, 'audio/') || $mime === 'application/ogg' ? 'audio'
             : (str_starts_with($mime, 'video/') ? 'video' : 'file'));
+        // Clients may only disambiguate audio vs video (m4a sniffs as video/mp4);
+        // every other kind stays server-detected.
+        $declared = $request->input('kind');
+        $kind = in_array($declared, ['audio', 'video'], true)
+            && in_array($sniffed, ['audio', 'video'], true) ? $declared : $sniffed;
         $cap = ['image' => 10, 'audio' => 15, 'video' => 60, 'file' => 10][$kind] * 1024 * 1024;
         if ($f->getSize() > $cap) return [null, 'File must be under '.intdiv($cap, 1048576).' MB.'];
 
