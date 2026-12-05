@@ -7,6 +7,7 @@ use App\Models\Listing;
 use App\Models\Report;
 use App\Models\University;
 use App\Models\User;
+use App\Models\Venue;
 use App\Notifications\UniLifeNotification;
 use Illuminate\Http\Request;
 
@@ -26,6 +27,8 @@ class AdminController extends Controller
             'reports' => Report::with('reporter')->where('status', 'open')->latest()->get(),
             'perUniversity' => University::withCount('students')->orderByDesc('students_count')->limit(10)->get(),
             'events' => Event::with('organizer', 'university')->orderByDesc('starts_at')->limit(50)->get(),
+            'venues' => Venue::with('university')->withCount('upcomingEvents')->orderByDesc('is_featured')->orderBy('name')->get(),
+            'adminUniversities' => University::orderBy('name')->get(),
             'seedCovers' => $this->seedCoverPaths(),
         ]);
     }
@@ -36,11 +39,54 @@ class AdminController extends Controller
             'title' => 'required|string|max:160',
             'description' => 'nullable|string|max:5000',
             'venue' => 'nullable|string|max:160',
+            'venue_id' => 'nullable|exists:venues,id',
+            'is_editors_pick' => 'nullable|boolean',
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date|after_or_equal:starts_at',
         ]);
+        $data['is_editors_pick'] = $request->boolean('is_editors_pick');
         $event->update($data);
+
         return back()->with('status', 'Event updated.');
+    }
+
+    public function storeVenue(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:160',
+            'location' => 'nullable|string|max:160',
+            'description' => 'nullable|string|max:2000',
+            'university_id' => 'nullable|exists:universities,id',
+            'is_featured' => 'nullable|boolean',
+        ]);
+        $data['is_featured'] = $request->boolean('is_featured');
+        Venue::create($data);
+
+        return back()->with('status', 'Venue added.');
+    }
+
+    public function updateVenue(Request $request, Venue $venue)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:160',
+            'location' => 'nullable|string|max:160',
+            'description' => 'nullable|string|max:2000',
+            'university_id' => 'nullable|exists:universities,id',
+            'is_featured' => 'nullable|boolean',
+            'is_active' => 'nullable|boolean',
+        ]);
+        $data['is_featured'] = $request->boolean('is_featured');
+        $data['is_active'] = $request->boolean('is_active');
+        $venue->update($data);
+
+        return back()->with('status', 'Venue updated.');
+    }
+
+    public function destroyVenue(Venue $venue)
+    {
+        $venue->delete();
+
+        return back()->with('status', 'Venue removed.');
     }
 
     public function updateEventCover(Request $request, Event $event)
@@ -53,18 +99,21 @@ class AdminController extends Controller
             $request->validate(['cover_image' => 'required|image|max:5120']);
             $event->update(['cover_image' => $request->file('cover_image')->store('events', 'public')]);
         }
+
         return back()->with('status', 'Cover image updated.');
     }
 
     public function removeEventCover(Event $event)
     {
         $event->update(['cover_image' => null]);
+
         return back()->with('status', 'Cover image removed.');
     }
 
     public function destroyEvent(Event $event)
     {
         $event->delete();
+
         return back()->with('status', 'Event deleted.');
     }
 
@@ -78,12 +127,14 @@ class AdminController extends Controller
     {
         abort_if($user->role === 'admin', 422);
         $user->update(['profile_visibility' => 'private', 'is_verified' => false]);
+
         return back()->with('status', "{$user->name} suspended.");
     }
 
     public function resolve(Report $report)
     {
         $report->update(['status' => 'resolved']);
+
         return back();
     }
 
@@ -95,6 +146,7 @@ class AdminController extends Controller
             'county_id' => 'required|exists:counties,id',
         ]);
         University::create($data);
+
         return back()->with('status', 'University added.');
     }
 
@@ -104,6 +156,7 @@ class AdminController extends Controller
         foreach (User::where('role', '!=', 'admin')->lazy() as $user) {
             $user->notify(new UniLifeNotification('Announcement', $data['message'], null, 'megaphone'));
         }
+
         return back()->with('status', 'Announcement sent to all users.');
     }
 }

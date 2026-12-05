@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\GoogleCalendar;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
@@ -17,8 +18,9 @@ class Event extends Model
 
     protected $fillable = [
         'user_id', 'university_id', 'title', 'description', 'category',
-        'cover_image', 'starts_at', 'ends_at', 'venue', 'location',
+        'cover_image', 'starts_at', 'ends_at', 'venue', 'venue_id', 'location',
         'max_participants', 'is_paid', 'price', 'eligibility', 'status',
+        'is_editors_pick',
     ];
 
     protected function casts(): array
@@ -27,6 +29,7 @@ class Event extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'is_paid' => 'boolean',
+            'is_editors_pick' => 'boolean',
             'price' => 'decimal:2',
         ];
     }
@@ -39,6 +42,28 @@ class Event extends Model
     public function university()
     {
         return $this->belongsTo(University::class);
+    }
+
+    public function venuePlace()
+    {
+        return $this->belongsTo(Venue::class, 'venue_id');
+    }
+
+    public function inPlay(User $user): bool
+    {
+        return \DB::table('event_user')
+            ->where('event_id', $this->id)->where('user_id', $user->id)->where('type', 'play')
+            ->exists();
+    }
+
+    // Upcoming Sat 00:00 → Mon 00:00 window used by "This weekend" rails
+    public static function weekendRange(): array
+    {
+        $sat = now()->isWeekend()
+            ? now()->startOfWeek(CarbonInterface::SATURDAY)->startOfDay()
+            : now()->next(CarbonInterface::SATURDAY)->startOfDay();
+
+        return [$sat, $sat->copy()->addDays(2)];
     }
 
     // Seed/demo covers live in public/images (committed); user uploads live in

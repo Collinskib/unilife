@@ -62,6 +62,62 @@
         </form>
     </div>
 
+    @if($picks->isNotEmpty())
+        <div class="mb-6">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="font-extrabold text-uni-gold">★ Editor's picks</h2>
+                <a href="{{ route('events.index', ['picks' => 1]) }}" class="text-xs text-white/50 hover:text-uni-gold">view all</a>
+            </div>
+            <div class="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
+                @foreach($picks as $pick)
+                    <a href="{{ route('events.show', $pick) }}" class="shrink-0 w-56 bg-uni-cream text-uni-ink rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition">
+                        <div class="h-24 relative overflow-hidden">
+                            @if($pick->cover_image)<img src="{{ $pick->coverUrl() }}" class="w-full h-full object-cover">@else<div class="w-full h-full bg-uni-teallight"></div>@endif
+                            <span class="absolute top-1.5 left-1.5 bg-uni-gold text-uni-tealdeep text-[10px] font-bold px-2 py-0.5 rounded-full">★ Pick</span>
+                        </div>
+                        <div class="p-3">
+                            <div class="font-bold text-sm leading-tight line-clamp-2">{{ $pick->title }}</div>
+                            <div class="text-xs text-uni-ink/60 mt-1">{{ $pick->starts_at->format('D, j M · g:i A') }} · {{ $pick->venue }}</div>
+                        </div>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
+    @if($weekendEvents->isNotEmpty())
+        <div class="mb-6 bg-uni-cream/10 border border-white/10 rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="font-extrabold text-uni-gold">🎯 This weekend — make your play</h2>
+                    <p class="text-xs text-white/50">{{ $weekendEvents->first()->starts_at->format('D j') }}–{{ $weekendEvents->last()->starts_at->format('D j M') }} · tap 🎯 to plan it</p>
+                </div>
+                <a href="{{ route('play.index') }}" class="text-xs font-bold text-uni-gold hover:underline shrink-0">My play →</a>
+            </div>
+            <div class="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
+                @foreach($weekendEvents as $we)
+                    @php $inPlay = $playIds->contains($we->id); @endphp
+                    <div class="shrink-0 w-52 bg-uni-cream text-uni-ink rounded-2xl overflow-hidden shadow-lg">
+                        <a href="{{ route('events.show', $we) }}" class="block h-20 relative overflow-hidden">
+                            @if($we->cover_image)<img src="{{ $we->coverUrl() }}" class="w-full h-full object-cover">@else<div class="w-full h-full bg-uni-teallight"></div>@endif
+                            <span class="absolute bottom-1.5 left-1.5 bg-uni-tealdeep/85 text-uni-gold text-[10px] font-bold px-2 py-0.5 rounded-full">{{ $we->starts_at->format('D · g:i A') }}</span>
+                        </a>
+                        <div class="p-3">
+                            <a href="{{ route('events.show', $we) }}" class="font-bold text-sm leading-tight line-clamp-2 hover:text-uni-teal">{{ $we->title }}</a>
+                            <div class="text-xs text-uni-ink/60 mt-1">{{ $we->venue }}</div>
+                            <form method="POST" action="{{ route('events.play', $we) }}" class="mt-2">
+                                @csrf
+                                <button class="w-full py-1.5 rounded-full text-xs font-bold transition {{ $inPlay ? 'bg-uni-teal text-uni-gold border border-uni-gold/40' : 'bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark' }}">
+                                    {{ $inPlay ? '🎯 In my play' : '🎯 Add to play' }}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     <div class="grid gap-4 md:grid-cols-2">
         @forelse($events as $event)
             @php $st = $statuses[$event->id] ?? null; @endphp
@@ -75,6 +131,7 @@
                         </div>
                     @endif
                     <span class="absolute top-2 left-2 bg-uni-tealdeep/85 text-uni-gold text-[11px] font-bold px-2.5 py-1 rounded-full">{{ $event->category }}</span>
+                    @if($event->is_editors_pick)<span class="absolute top-2 left-2 mt-7 bg-uni-gold text-uni-tealdeep text-[10px] font-bold px-2 py-0.5 rounded-full">★ Pick</span>@endif
                     @if($event->is_paid)
                         <span class="absolute top-2 right-2 bg-uni-gold text-uni-tealdeep text-[11px] font-bold px-2.5 py-1 rounded-full">KSh {{ number_format($event->price) }}</span>
                     @endif
@@ -110,6 +167,12 @@
                             @csrf
                             <button class="p-1.5 text-uni-ink/50 hover:text-uni-golddark transition" title="Save for later">
                                 <svg class="w-5 h-5" fill="{{ $st === 'saved' ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('events.play', $event) }}">
+                            @csrf
+                            <button class="p-1.5 transition {{ $playIds->contains($event->id) ? 'text-uni-teal' : 'text-uni-ink/50 hover:text-uni-teal' }}" title="{{ $playIds->contains($event->id) ? 'In my play' : 'Add to my play' }}">
+                                <svg class="w-5 h-5" fill="{{ $playIds->contains($event->id) ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
                             </button>
                         </form>
                     </div>

@@ -46,6 +46,14 @@
                 <x-input-error :messages="$errors->get('venue')" class="mt-1" />
             </div>
             <div>
+                <label class="text-sm font-bold">Link to a listed venue <span class="font-normal text-uni-ink/50">(optional)</span></label>
+                <select name="venue_id" class="mt-1 w-full rounded-xl border-uni-ink/15">
+                    <option value="">— none —</option>
+                    @foreach($venues as $v)<option value="{{ $v->id }}" @selected((string) old('venue_id') === (string) $v->id)>{{ $v->name }}{{ $v->location ? ' · '.$v->location : '' }}</option>@endforeach
+                </select>
+                <p class="text-xs text-uni-ink/50 mt-1">Listed venues appear in "Where should I go?" with their upcoming events.</p>
+            </div>
+            <div>
                 <label class="text-sm font-bold">Location details</label>
                 <input name="location" value="{{ old('location') }}" class="mt-1 w-full rounded-xl border-uni-ink/15" placeholder="e.g. Main campus, hall B">
             </div>
