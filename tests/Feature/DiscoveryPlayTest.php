@@ -119,6 +119,11 @@ class DiscoveryPlayTest extends TestCase
         // category filter hides the picks/weekend rails so only the grid order is asserted
         $this->actingAs($user)->get('/events?'.http_build_query(['category' => $cat]))->assertOk()
             ->assertSeeInOrder(['Popular event', 'Quiet event']);
+
+        Sanctum::actingAs($user);
+        $titles = collect($this->getJson('/api/events?'.http_build_query(['category' => $cat]))->json())
+            ->pluck('title')->all();
+        $this->assertSame(['Popular event', 'Quiet event'], array_values(array_intersect($titles, ['Popular event', 'Quiet event'])));
     }
 
     public function test_venues_api_and_event_venue_link(): void

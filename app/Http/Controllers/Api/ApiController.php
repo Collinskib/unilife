@@ -253,7 +253,7 @@ HTML);
             $query->where('is_editors_pick', true);
         }
 
-        return response()->json($query->orderBy('starts_at')->limit(30)->get()
+        return response()->json($query->orderByDesc('attendees_count')->orderBy('starts_at')->limit(30)->get()
             ->map(fn ($e) => $this->eventJson($e, $user)));
     }
 
