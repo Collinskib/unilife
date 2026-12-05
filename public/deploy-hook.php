@@ -25,8 +25,17 @@ if (!hash_equals($want, $sig)) {
 $event   = $_SERVER['HTTP_X_GITHUB_EVENT'] ?? '';
 $payload = json_decode($body, true) ?: [];
 
+// Always log what we received — under alt-php the X-GitHub-Event header has
+// been observed missing, which silently skipped every deploy. The ref check
+// below is the authoritative gate.
+@file_put_contents(
+    $home . '/deploy-hook-unilife.log',
+    date('c') . ' event=' . ($event ?: '?') . ' ref=' . ($payload['ref'] ?? '?') . "\n",
+    FILE_APPEND | LOCK_EX
+);
+
 if ($event === 'ping') { echo '{"ok":true,"msg":"pong"}'; exit; }
-if ($event !== 'push' || ($payload['ref'] ?? '') !== 'refs/heads/deploy') {
+if (($payload['ref'] ?? '') !== 'refs/heads/deploy') {
     echo '{"ok":true,"msg":"skipped"}';
     exit;
 }
