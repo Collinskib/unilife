@@ -66,6 +66,16 @@
             <div class="mt-6">
                 <div class="flex items-center justify-between mb-2">
                     <h2 class="font-extrabold">Stories <span class="text-xs font-normal text-uni-ink/50">(disappear after 24h)</span></h2>
+                    @if($person->id === auth()->id())
+                        <form method="POST" action="{{ route('stories.privacy') }}" class="flex items-center gap-1.5 text-xs font-semibold text-uni-ink/60">
+                            @csrf
+                            <label for="storyprivacy">Visible to</label>
+                            <select id="storyprivacy" name="story_privacy" onchange="this.form.submit()" class="rounded-full border-uni-ink/15 text-xs font-bold px-2 py-1 bg-uni-cream">
+                                <option value="everyone" @selected(($person->story_privacy ?? 'everyone') === 'everyone')>Everyone</option>
+                                <option value="followers" @selected($person->story_privacy === 'followers')>Followers</option>
+                            </select>
+                        </form>
+                    @endif
                 </div>
                 <div class="flex gap-3 overflow-x-auto pb-2">
                     @if($person->id === auth()->id())
@@ -81,10 +91,26 @@
                         </form>
                     @endif
                     @foreach($stories as $st)
-                        <button type="button" class="storyopen shrink-0 flex flex-col items-center gap-1" data-media="{{ $st->mediaUrl() }}" data-type="{{ $st->media_type }}">
+                        @php $mine = $st->user_id === auth()->id(); @endphp
+                        <button type="button" class="storyopen shrink-0 flex flex-col items-center gap-1"
+                            data-id="{{ $st->id }}"
+                            data-media="{{ $st->mediaUrl() }}"
+                            data-type="{{ $st->media_type }}"
+                            data-views="{{ $st->views_count }}"
+                            data-mine="{{ $mine ? 1 : 0 }}"
+                            data-viewurl="{{ route('stories.view', $st) }}"
+                            data-viewersurl="{{ route('stories.viewers', $st) }}"
+                            data-deleteurl="{{ route('stories.destroy', $st) }}">
                             <span class="w-16 h-16 rounded-full p-[3px] bg-gradient-to-tr from-uni-golddark via-uni-gold to-uni-teal">
-                                <span class="block w-full h-full rounded-full bg-uni-cream p-[2px] overflow-hidden">
-                                    @if($person->avatar)<img src="{{ Storage::url($person->avatar) }}" class="w-full h-full rounded-full object-cover" alt="">@else<span class="w-full h-full rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-xs font-bold">{{ $person->initials() }}</span>@endif
+                                <span class="block w-full h-full rounded-full bg-uni-cream p-[2px] overflow-hidden relative">
+                                    @if($st->media_type === 'image')
+                                        <img src="{{ $st->mediaUrl() }}" class="w-full h-full rounded-full object-cover" alt="">
+                                    @elseif($person->avatar)
+                                        <img src="{{ Storage::url($person->avatar) }}" class="w-full h-full rounded-full object-cover" alt="">
+                                    @else
+                                        <span class="w-full h-full rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-xs font-bold">{{ $person->initials() }}</span>
+                                    @endif
+                                    @if($st->media_type === 'video')<span class="absolute inset-0 flex items-center justify-center text-white text-lg drop-shadow">▶</span>@endif
                                 </span>
                             </span>
                             <span class="text-[11px] font-semibold text-uni-ink/60">{{ $st->created_at->diffForHumans(short: true) }}</span>
@@ -96,15 +122,19 @@
 
         {{-- Composer (own profile) --}}
         @if($person->id === auth()->id())
+            @if($errors->any())
+                <div class="mt-4 bg-red-500/90 text-white rounded-xl px-4 py-2.5 text-sm font-semibold">{{ $errors->first() }}</div>
+            @endif
             <form method="POST" action="{{ route('posts.store') }}" enctype="multipart/form-data" class="mt-6 bg-uni-cream text-uni-ink rounded-2xl p-4 shadow-lg">
                 @csrf
                 <textarea name="body" rows="3" maxlength="5000" placeholder="What's on your mind, {{ explode(' ', $person->name)[0] }}?" class="w-full rounded-xl border-uni-ink/15 text-sm"></textarea>
+                <div id="attachpreview" class="mt-3 flex-wrap gap-2" style="display:none"></div>
                 <div class="mt-3 flex flex-wrap items-center gap-3">
                     <label class="text-sm font-bold text-uni-teal cursor-pointer hover:underline">📷 Photos
-                        <input type="file" name="images[]" accept="image/*" multiple class="hidden" data-crop data-crop-aspect="0.8">
+                        <input type="file" name="images[]" accept="image/*" multiple class="hidden" data-crop data-crop-aspect="0.8" id="postimgs">
                     </label>
                     <label class="text-sm font-bold text-uni-teal cursor-pointer hover:underline">🎬 Video
-                        <input type="file" name="video" accept="video/*" class="hidden">
+                        <input type="file" name="video" accept="video/*" class="hidden" id="postvid">
                     </label>
                     <button class="ml-auto bg-uni-gold text-uni-tealdeep font-bold px-5 py-2 rounded-full text-sm">Post</button>
                 </div>
@@ -114,7 +144,7 @@
         {{-- Posts --}}
         <div class="mt-6 space-y-4">
             @forelse($posts as $post)
-                <article class="bg-uni-cream text-uni-ink rounded-2xl p-4 md:p-5 shadow-lg">
+                <article class="bg-uni-cream text-uni-ink rounded-2xl p-4 md:p-5 shadow-lg" x-data="{ editing: false }">
                     <div class="flex items-center gap-3">
                         <a href="{{ route('people.show', $post->user->username ?: $post->user->id) }}" class="w-10 h-10 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-xs font-bold overflow-hidden shrink-0">@if($post->user->avatar)<img src="{{ Storage::url($post->user->avatar) }}" class="w-full h-full object-cover">@else{{ $post->user->initials() }}@endif</a>
                         <div class="flex-1 min-w-0">
@@ -122,12 +152,17 @@
                             <div class="text-[11px] text-uni-ink/50">{{ $post->created_at->diffForHumans() }}</div>
                         </div>
                         @if($post->user_id === auth()->id() || auth()->user()->role === 'admin')
+                            <button type="button" @click="editing = !editing" class="text-uni-ink/40 hover:text-uni-teal text-xs font-bold" x-text="editing ? 'Cancel' : 'Edit'"></button>
                             <form method="POST" action="{{ route('posts.destroy', $post) }}" onsubmit="return confirm('Delete this post?')">@csrf @method('DELETE')
                                 <button class="text-uni-ink/30 hover:text-red-600 text-lg leading-none" title="Delete">×</button>
                             </form>
                         @endif
                     </div>
-                    @if($post->body)<p class="mt-3 text-sm whitespace-pre-line">{{ $post->body }}</p>@endif
+                    <form method="POST" action="{{ route('posts.update', $post) }}" x-show="editing" x-cloak class="mt-3">@csrf @method('PUT')
+                        <textarea name="body" rows="3" maxlength="5000" class="w-full rounded-xl border-uni-ink/15 text-sm">{{ $post->body }}</textarea>
+                        <button class="mt-2 bg-uni-gold text-uni-tealdeep font-bold px-4 py-1.5 rounded-full text-xs">Save changes</button>
+                    </form>
+                    @if($post->body)<p class="mt-3 text-sm whitespace-pre-line" x-show="! editing">{{ $post->body }}</p>@endif
                     @if($post->images)
                         <div class="mt-3 grid {{ count($post->images) > 1 ? 'grid-cols-2' : 'grid-cols-1' }} gap-1.5 rounded-xl overflow-hidden">
                             @foreach($post->images as $img)
@@ -203,6 +238,12 @@
                 <span>{{ $person->name }}</span>
                 <button type="button" id="storyclose" class="w-8 h-8 rounded-full bg-black/40 text-lg leading-none">×</button>
             </div>
+            <div class="absolute bottom-0 inset-x-0 p-3 flex items-center gap-2 text-white text-xs font-semibold">
+                <span id="storyviews" class="bg-black/40 rounded-full px-3 py-1.5 hidden"></span>
+                <button type="button" id="storyviewersbtn" class="bg-black/40 rounded-full px-3 py-1.5 hidden">👁 Viewers</button>
+                <button type="button" id="storydelete" class="ml-auto bg-red-600/80 hover:bg-red-600 rounded-full px-3 py-1.5 hidden">Delete</button>
+            </div>
+            <div id="storyviewerlist" class="hidden absolute bottom-12 inset-x-3 bg-black/70 backdrop-blur rounded-xl p-3 max-h-56 overflow-y-auto text-white text-sm"></div>
         </div>
     </dialog>
     <style>#storyviewer::backdrop{background:rgba(0,0,0,.85)}</style>
@@ -230,9 +271,19 @@
             var dlg = document.getElementById('storyviewer');
             if (!dlg) return;
             var media = document.getElementById('storymedia'), bar = document.getElementById('storybar'), t = null;
+            var viewsEl = document.getElementById('storyviews'), viewersBtn = document.getElementById('storyviewersbtn'),
+                delBtn = document.getElementById('storydelete'), viewerList = document.getElementById('storyviewerlist');
+            var csrf = document.querySelector('meta[name=csrf-token]').content;
+            var current = null;
+            function postJSON(url, method) {
+                return fetch(url, { method: method || 'POST', credentials: 'same-origin',
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' } });
+            }
             document.querySelectorAll('.storyopen').forEach(function (b) {
                 b.addEventListener('click', function () {
+                    current = b;
                     media.innerHTML = '';
+                    viewerList.classList.add('hidden'); viewerList.innerHTML = ''; delete viewerList.dataset.loaded;
                     if (b.dataset.type === 'video') {
                         var v = document.createElement('video');
                         v.src = b.dataset.media; v.controls = true; v.autoplay = true; v.playsInline = true;
@@ -243,11 +294,91 @@
                     }
                     bar.style.transition = 'none'; bar.style.width = '0%';
                     requestAnimationFrame(function () { bar.style.transition = 'width 5s linear'; bar.style.width = '100%'; });
+                    // Record the view, then show count (owners see viewer list + delete).
+                    viewsEl.classList.add('hidden'); viewersBtn.classList.add('hidden'); delBtn.classList.add('hidden');
+                    postJSON(b.dataset.viewurl).then(function (r) { return r.json(); }).then(function (d) {
+                        var n = d.views_count || 0;
+                        b.dataset.views = n;
+                        viewsEl.textContent = '👁 ' + n;
+                        viewsEl.classList.remove('hidden');
+                        if (b.dataset.mine === '1') {
+                            viewersBtn.classList.remove('hidden');
+                            delBtn.classList.remove('hidden');
+                        }
+                    }).catch(function () {});
                     if (!dlg.open) dlg.showModal();
                 });
             });
+            viewersBtn.addEventListener('click', function () {
+                if (!current) return;
+                if (!viewerList.classList.contains('hidden')) { viewerList.classList.add('hidden'); return; }
+                if (!viewerList.dataset.loaded) {
+                    viewerList.dataset.loaded = '1';
+                    postJSON(current.dataset.viewersurl, 'GET').then(function (r) { return r.json(); }).then(function (d) {
+                        viewerList.innerHTML = (d.viewers || []).map(function (v) {
+                            return '<div class="flex items-center gap-2 py-1">' +
+                                (v.avatar ? '<img src="' + v.avatar + '" class="w-7 h-7 rounded-full object-cover">' : '<span class="w-7 h-7 rounded-full bg-white/20 inline-block"></span>') +
+                                '<span class="flex-1 truncate">' + (v.name || v.username || 'User') + '</span>' +
+                                '<span class="text-white/50 text-xs">' + (v.viewed_at || '') + '</span></div>';
+                        }).join('') || '<div class="text-white/60">No views yet</div>';
+                    }).catch(function () {});
+                }
+                viewerList.classList.remove('hidden');
+            });
+            delBtn.addEventListener('click', function () {
+                if (!current || !confirm('Delete this story?')) return;
+                fetch(current.dataset.deleteurl, { method: 'DELETE', credentials: 'same-origin',
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' } })
+                    .then(function () { current.remove(); dlg.close(); });
+            });
             document.getElementById('storyclose').addEventListener('click', function () { dlg.close(); });
-            dlg.addEventListener('close', function () { clearInterval(t); media.innerHTML = ''; });
+            dlg.addEventListener('close', function () { clearInterval(t); media.innerHTML = ''; viewerList.classList.add('hidden'); });
+        })();
+    </script>
+    <script>
+        // Composer attachment previews: thumbnails for photos, a chip for video.
+        // Re-runs on every change — including the cropper's post-crop rewrite.
+        (function () {
+            var imgs = document.getElementById('postimgs'), vid = document.getElementById('postvid'), strip = document.getElementById('attachpreview');
+            if (!imgs || !strip) return;
+            function setFiles(input, files) {
+                var dt = new DataTransfer();
+                Array.from(files).forEach(function (f) { dt.items.add(f); });
+                input.files = dt.files;
+                render();
+            }
+            function render() {
+                strip.innerHTML = '';
+                var any = false;
+                Array.from(imgs.files || []).forEach(function (f, i) {
+                    any = true;
+                    var wrap = document.createElement('div');
+                    wrap.className = 'relative w-20 h-20 rounded-xl overflow-hidden bg-uni-teallight shrink-0';
+                    var im = document.createElement('img');
+                    im.src = URL.createObjectURL(f); im.className = 'w-full h-full object-cover';
+                    var btn = document.createElement('button');
+                    btn.type = 'button'; btn.textContent = '×';
+                    btn.className = 'absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/60 text-white text-xs leading-none';
+                    btn.onclick = function () {
+                        var rest = Array.from(imgs.files).filter(function (_, j) { return j !== i; });
+                        setFiles(imgs, rest);
+                    };
+                    wrap.appendChild(im); wrap.appendChild(btn); strip.appendChild(wrap);
+                });
+                if (vid.files && vid.files.length) {
+                    any = true;
+                    var chip = document.createElement('div');
+                    chip.className = 'flex items-center gap-2 bg-uni-teallight rounded-xl px-3 py-2 text-xs font-bold shrink-0';
+                    chip.textContent = '🎬 ' + vid.files[0].name.slice(0, 28);
+                    var vbtn = document.createElement('button');
+                    vbtn.type = 'button'; vbtn.textContent = '×'; vbtn.className = 'text-uni-ink/50 hover:text-red-600';
+                    vbtn.onclick = function () { vid.value = ''; render(); };
+                    chip.appendChild(vbtn); strip.appendChild(chip);
+                }
+                strip.style.display = any ? 'flex' : 'none';
+            }
+            imgs.addEventListener('change', render);
+            vid.addEventListener('change', render);
         })();
     </script>
     <script>

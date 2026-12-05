@@ -575,6 +575,7 @@ class ComposerStaticInitf16a31178a3c24abaea8512db1000295
         'App\\Models\\PushToken' => __DIR__ . '/../..' . '/app/Models/PushToken.php',
         'App\\Models\\Report' => __DIR__ . '/../..' . '/app/Models/Report.php',
         'App\\Models\\Story' => __DIR__ . '/../..' . '/app/Models/Story.php',
+        'App\\Models\\StoryView' => __DIR__ . '/../..' . '/app/Models/StoryView.php',
         'App\\Models\\StudyAnswer' => __DIR__ . '/../..' . '/app/Models/StudyAnswer.php',
         'App\\Models\\StudyGroup' => __DIR__ . '/../..' . '/app/Models/StudyGroup.php',
         'App\\Models\\StudyQuestion' => __DIR__ . '/../..' . '/app/Models/StudyQuestion.php',

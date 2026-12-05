@@ -58,6 +58,7 @@ return array(
     'App\\Models\\PushToken' => $baseDir . '/app/Models/PushToken.php',
     'App\\Models\\Report' => $baseDir . '/app/Models/Report.php',
     'App\\Models\\Story' => $baseDir . '/app/Models/Story.php',
+    'App\\Models\\StoryView' => $baseDir . '/app/Models/StoryView.php',
     'App\\Models\\StudyAnswer' => $baseDir . '/app/Models/StudyAnswer.php',
     'App\\Models\\StudyGroup' => $baseDir . '/app/Models/StudyGroup.php',
     'App\\Models\\StudyQuestion' => $baseDir . '/app/Models/StudyQuestion.php',

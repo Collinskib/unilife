@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\County;
 use App\Models\University;
 use App\Models\User;
 use App\Notifications\UniLifeNotification;
@@ -35,10 +36,18 @@ class PeopleController extends Controller
         if ($search) {
             $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('username', 'like', "%{$search}%"));
         }
-        if ($universityId) { $query->where('university_id', $universityId); }
-        if ($countyId) { $query->where('county_id', $countyId); }
-        if ($course) { $query->where('course', 'like', "%{$course}%"); }
-        if ($year) { $query->where('year_of_study', $year); }
+        if ($universityId) {
+            $query->where('university_id', $universityId);
+        }
+        if ($countyId) {
+            $query->where('county_id', $countyId);
+        }
+        if ($course) {
+            $query->where('course', 'like', "%{$course}%");
+        }
+        if ($year) {
+            $query->where('year_of_study', $year);
+        }
 
         $followingIds = $user->following()->pluck('followed_id')->flip();
 
@@ -64,7 +73,7 @@ class PeopleController extends Controller
             'followingIds' => $followingIds,
             'suggestions' => $suggestions,
             'universities' => University::orderBy('name')->get(),
-            'counties' => \App\Models\County::orderBy('name')->get(),
+            'counties' => County::orderBy('name')->get(),
             'filters' => compact('search', 'universityId', 'countyId', 'course', 'year', 'scope'),
         ]);
     }
@@ -96,7 +105,9 @@ class PeopleController extends Controller
 
         $posts = $user->posts()->with(['user', 'comments.user'])->withCount('likes')->latest()->paginate(10);
         $likedIds = $me->likedPosts()->whereIn('posts.id', $posts->pluck('id'))->pluck('posts.id')->flip();
-        $stories = $user->stories()->active()->latest()->get();
+        $stories = $user->stories()->active()->withCount('views')->latest()->get()
+            ->load('user')
+            ->filter(fn ($s) => $s->canBeViewedBy($me))->values();
 
         return view('people.show', [
             'person' => $user,
@@ -125,6 +136,7 @@ class PeopleController extends Controller
                 route('people.show', $user->username ?: $user->id), 'users'
             ));
         }
+
         return back();
     }
 
@@ -138,6 +150,7 @@ class PeopleController extends Controller
             $me->following()->detach($user->id);
             $user->following()->detach($me->id);
         }
+
         return back();
     }
 }

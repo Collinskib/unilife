@@ -5,8 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Post;
 use App\Models\PostComment;
 use App\Models\Story;
-use App\Models\User;
+use App\Models\StoryView;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class PostController extends Controller
 {
@@ -14,8 +15,8 @@ class PostController extends Controller
     {
         $data = $request->validate([
             'body' => 'required_without:images,video|nullable|string|max:5000',
-            'images.*' => 'nullable|image|max:10240',
-            'video' => 'nullable|file|mimes:mp4,mov,webm|max:102400',
+            'images.*' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:20480',
+            'video' => 'nullable|file|mimes:mp4,mov,webm,m4v,3gp|max:102400',
         ]);
 
         $images = [];
@@ -67,6 +68,19 @@ class PostController extends Controller
         return back();
     }
 
+    public function update(Request $request, Post $post)
+    {
+        abort_unless($post->user_id === $request->user()->id || $request->user()->role === 'admin', 403);
+
+        $hasMedia = $post->images || $post->video;
+        $data = $request->validate([
+            'body' => $hasMedia ? 'nullable|string|max:5000' : 'required|string|max:5000',
+        ]);
+        $post->update(['body' => $data['body'] ?: null]);
+
+        return back()->with('status', 'Post updated.');
+    }
+
     public function destroy(Post $post)
     {
         abort_unless($post->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
@@ -83,8 +97,8 @@ class PostController extends Controller
         ]);
         $file = $request->file('media');
         $rules = $data['media_type'] === 'video'
-            ? 'mimes:mp4,mov,webm|max:102400'
-            : 'image|max:10240';
+            ? 'file|mimes:mp4,mov,webm,m4v,3gp|max:102400'
+            : 'file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:20480';
         $request->validate(['media' => $rules]);
 
         Story::create([
@@ -96,10 +110,58 @@ class PostController extends Controller
         return back()->with('status', 'Story posted — visible for 24 hours.');
     }
 
+    public function viewStory(Request $request, Story $story)
+    {
+        $user = $request->user();
+        abort_unless($story->created_at >= now()->subHours(Story::TTL_HOURS), 404);
+        abort_unless($story->canBeViewedBy($user), 403);
+
+        StoryView::updateOrCreate(
+            ['story_id' => $story->id, 'user_id' => $user->id],
+            ['viewed_at' => now()]
+        );
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'views_count' => $story->views()->count()]);
+        }
+
+        return back();
+    }
+
+    public function storyViewers(Request $request, Story $story)
+    {
+        $user = $request->user();
+        abort_unless($story->user_id === $user->id || $user->role === 'admin', 403);
+
+        $viewers = $story->viewers()->get()->map(fn ($v) => [
+            'id' => $v->id,
+            'name' => $v->name,
+            'username' => $v->username,
+            'avatar' => $v->avatar ? Storage::url($v->avatar) : null,
+            'viewed_at' => $v->pivot->viewed_at,
+        ]);
+
+        return response()->json(['viewers' => $viewers]);
+    }
+
+    public function updateStoryPrivacy(Request $request)
+    {
+        $data = $request->validate([
+            'story_privacy' => 'required|in:'.Story::PRIVACY_EVERYONE.','.Story::PRIVACY_FOLLOWERS,
+        ]);
+        $request->user()->update(['story_privacy' => $data['story_privacy']]);
+
+        return back()->with('status', 'Story privacy updated.');
+    }
+
     public function destroyStory(Story $story)
     {
         abort_unless($story->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
         $story->delete();
+
+        if (request()->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
 
         return back();
     }

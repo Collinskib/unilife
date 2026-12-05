@@ -14,8 +14,8 @@ use App\Http\Controllers\MessageController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\PlanController;
-use App\Http\Controllers\PostController;
 use App\Http\Controllers\PlayController;
+use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StudyController;
@@ -98,9 +98,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/posts', [PostController::class, 'store'])->name('posts.store');
     Route::post('/posts/{post}/like', [PostController::class, 'like'])->name('posts.like');
     Route::post('/posts/{post}/comments', [PostController::class, 'comment'])->name('posts.comments.store');
+    Route::put('/posts/{post}', [PostController::class, 'update'])->name('posts.update');
     Route::delete('/posts/{post}/comments/{comment}', [PostController::class, 'destroyComment'])->name('posts.comments.destroy');
     Route::delete('/posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
     Route::post('/stories', [PostController::class, 'storeStory'])->name('stories.store');
+    Route::post('/stories/privacy', [PostController::class, 'updateStoryPrivacy'])->name('stories.privacy');
+    Route::post('/stories/{story}/view', [PostController::class, 'viewStory'])->name('stories.view');
+    Route::get('/stories/{story}/viewers', [PostController::class, 'storyViewers'])->name('stories.viewers');
     Route::delete('/stories/{story}', [PostController::class, 'destroyStory'])->name('stories.destroy');
 
     // Messages
