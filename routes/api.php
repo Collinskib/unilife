@@ -54,7 +54,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/reports', [ApiController::class, 'storeReport']);
 
     Route::get('/study', [ApiController::class, 'study']);
+    Route::post('/study-groups', [ApiController::class, 'createGroup']);
     Route::post('/study-groups/{group}/join', [ApiController::class, 'joinGroup']);
+    Route::get('/study/questions/{question}', [ApiController::class, 'questionShow']);
+    Route::post('/study/questions', [ApiController::class, 'storeQuestion']);
+    Route::post('/study/questions/{question}/answers', [ApiController::class, 'storeAnswer']);
+    Route::post('/study/questions/{question}/like', [ApiController::class, 'likeQuestion']);
+    Route::post('/study/questions/{question}/close', [ApiController::class, 'closeQuestion']);
+    Route::post('/study/answers/{answer}/upvote', [ApiController::class, 'upvoteAnswer']);
 
     Route::get('/plans', [ApiController::class, 'plans']);
     Route::get('/notifications', [ApiController::class, 'notifications']);

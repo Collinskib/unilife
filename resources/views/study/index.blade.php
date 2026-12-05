@@ -14,7 +14,11 @@
                 <form method="GET" class="flex gap-2"><input type="hidden" name="tab" value="groups"><input name="q" value="{{ $filters['search'] }}" placeholder="Search groups…" class="flex-1 min-w-0 bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0"><input name="course" value="{{ $filters['course'] }}" placeholder="Course" class="w-24 sm:w-36 shrink-0 bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0"><button class="shrink-0 bg-uni-gold text-uni-tealdeep font-bold px-4 rounded-full text-sm">Go</button></form>
                 @forelse($groups as $g)
                     <div class="bg-uni-cream text-uni-ink rounded-2xl p-4 flex items-start gap-3">
-                        <div class="w-11 h-11 rounded-xl bg-uni-teal text-uni-gold flex items-center justify-center font-bold shrink-0">{{ mb_substr($g->name, 0, 1) }}</div>
+                        @if($g->cover_image)
+                            <img src="{{ $g->coverUrl() }}" alt="" class="w-16 h-16 rounded-xl object-cover shrink-0">
+                        @else
+                            <div class="w-16 h-16 rounded-xl bg-uni-teal text-uni-gold flex items-center justify-center font-bold shrink-0 text-xl">{{ mb_substr($g->name, 0, 1) }}</div>
+                        @endif
                         <div class="flex-1 min-w-0">
                             <div class="font-extrabold">{{ $g->name }}</div>
                             <div class="text-xs text-uni-ink/60">{{ $g->course }} · {{ $g->university?->displayName() }} · {{ $g->members_count }} members</div>
@@ -34,8 +38,9 @@
             <div class="space-y-3">
                 <div class="bg-uni-cream text-uni-ink rounded-2xl p-4">
                     <h2 class="font-extrabold mb-3">Create a group</h2>
-                    <form method="POST" action="{{ route('study.groups.store') }}" class="space-y-2">
+                    <form method="POST" action="{{ route('study.groups.store') }}" enctype="multipart/form-data" class="space-y-2">
                         @csrf
+                        <input type="file" name="cover_image" accept="image/*" class="w-full text-xs text-uni-ink/60 file:mr-2 file:rounded-full file:border-0 file:bg-uni-teal file:text-uni-gold file:px-3 file:py-1.5 file:text-xs file:font-bold">
                         <input name="name" required placeholder="Group name" class="w-full rounded-xl border-uni-ink/15 text-sm">
                         <input name="course" placeholder="Course (e.g. BSc CS)" class="w-full rounded-xl border-uni-ink/15 text-sm">
                         <input name="subject" placeholder="Subject" class="w-full rounded-xl border-uni-ink/15 text-sm">
@@ -61,7 +66,11 @@
                         <div class="font-extrabold">{{ $q->title }}</div>
                         <div class="text-xs text-uni-ink/60 mt-1">{{ $q->author->name }} · {{ $q->course ?: 'General' }} · {{ $q->created_at->diffForHumans() }}</div>
                         <div class="text-sm text-uni-ink/75 mt-1">{{ Str::limit($q->body, 140) }}</div>
-                        <div class="text-xs font-bold text-uni-teal mt-2">💬 {{ $q->answers_count }} answers</div>
+                        <div class="flex items-center gap-3 text-xs mt-2">
+                            <span class="font-bold text-uni-teal">💬 {{ $q->answers_count }} answers</span>
+                            <span class="text-uni-ink/50">♥ {{ $q->like_count }}</span>
+                            @if($q->isClosed())<span class="px-2 py-0.5 rounded-full bg-uni-ink/10 font-bold">Closed</span>@endif
+                        </div>
                     </a>
                 @empty
                     <div class="bg-uni-cream text-uni-ink rounded-2xl p-8 text-center text-uni-ink/50">No questions yet — ask the first one!</div>
