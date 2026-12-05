@@ -51,6 +51,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/listings/{listing}', [ApiController::class, 'destroyListing']);
     Route::post('/listings/{listing}/save', [ApiController::class, 'saveListing']);
     Route::post('/listings/{listing}/sold', [ApiController::class, 'toggleSold']);
+    Route::post('/listings/{listing}/reviews', [ApiController::class, 'storeReview']);
+    Route::delete('/listings/{listing}/reviews/{review}', [ApiController::class, 'destroyReview']);
+    Route::post('/listings/{listing}/reviews/{review}/reply', [ApiController::class, 'replyReview']);
 
     Route::get('/conversations', [ApiController::class, 'conversations']);
     Route::get('/chat/{conversation}', [ChatApiController::class, 'poll']);
