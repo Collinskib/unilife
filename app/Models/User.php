@@ -13,7 +13,7 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
-    use HasFactory, HasApiTokens, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
         'name', 'username', 'email', 'phone', 'password', 'google_id', 'email_verified_at',
@@ -33,9 +33,20 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
-    public function university() { return $this->belongsTo(University::class); }
-    public function campus() { return $this->belongsTo(Campus::class); }
-    public function county() { return $this->belongsTo(County::class); }
+    public function university()
+    {
+        return $this->belongsTo(University::class);
+    }
+
+    public function campus()
+    {
+        return $this->belongsTo(Campus::class);
+    }
+
+    public function county()
+    {
+        return $this->belongsTo(County::class);
+    }
 
     public function following()
     {
@@ -62,7 +73,10 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->blockedUsers()->where('blocked_id', $user->id)->exists();
     }
 
-    public function events() { return $this->hasMany(Event::class); }
+    public function events()
+    {
+        return $this->hasMany(Event::class);
+    }
 
     public function goingEvents()
     {
@@ -79,7 +93,15 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->belongsToMany(Event::class, 'event_user')->wherePivot('type', 'interested')->withTimestamps();
     }
 
-    public function listings() { return $this->hasMany(Listing::class); }
+    public function playEvents()
+    {
+        return $this->belongsToMany(Event::class, 'event_user')->wherePivot('type', 'play')->withTimestamps();
+    }
+
+    public function listings()
+    {
+        return $this->hasMany(Listing::class);
+    }
 
     public function savedListings()
     {
@@ -92,9 +114,15 @@ class User extends Authenticatable implements MustVerifyEmail
             ->withPivot('last_read_at', 'muted')->withTimestamps();
     }
 
-    public function messages() { return $this->hasMany(Message::class); }
+    public function messages()
+    {
+        return $this->hasMany(Message::class);
+    }
 
-    public function pushTokens() { return $this->hasMany(PushToken::class); }
+    public function pushTokens()
+    {
+        return $this->hasMany(PushToken::class);
+    }
 
     public function studyGroups()
     {
@@ -126,8 +154,8 @@ class User extends Authenticatable implements MustVerifyEmail
             Mail::to($this->email)->send(new PlainTextMail(
                 'Reset your UniLife password',
                 "Someone requested a password reset for your UniLife account.\n\nReset it here (link expires in 60 minutes):\n\n"
-                . route('password.reset', ['token' => $token, 'email' => $this->email])
-                . "\n\nIf it wasn't you, ignore this email."
+                .route('password.reset', ['token' => $token, 'email' => $this->email])
+                ."\n\nIf it wasn't you, ignore this email."
             ));
         } catch (\Throwable $e) {
             report($e);

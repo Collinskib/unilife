@@ -1,11 +1,25 @@
 <x-app-layout>
     <x-slot:title>Admin</x-slot:title>
     <h1 class="text-2xl font-extrabold mb-5">Admin Dashboard <span class="block w-10 h-1 bg-uni-gold rounded-full mt-1"></span></h1>
+    @php
+        $statLinks = [
+            'users' => ['#latest-users', 'Latest users'],
+            'events' => ['#events', 'Events'],
+            'listings' => [route('listings.index'), 'Listings'],
+            'universities' => ['#universities', 'Students per university'],
+            'reports_open' => ['#open-reports', 'Open reports'],
+        ];
+    @endphp
     <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
-        @foreach($stats as $k => $v)<div class="bg-uni-cream text-uni-ink rounded-2xl p-4 text-center"><div class="text-2xl font-extrabold">{{ $v }}</div><div class="text-xs text-uni-ink/60 capitalize">{{ str_replace('_',' ',$k) }}</div></div>@endforeach
+        @foreach($stats as $k => $v)
+            <a href="{{ $statLinks[$k][0] }}" title="View {{ $statLinks[$k][1] }}" class="bg-uni-cream text-uni-ink rounded-2xl p-4 text-center transition hover:bg-uni-gold/20 hover:shadow-md">
+                <div class="text-2xl font-extrabold">{{ $v }}</div>
+                <div class="text-xs text-uni-ink/60 capitalize">{{ str_replace('_',' ',$k) }}</div>
+            </a>
+        @endforeach
     </div>
     <div class="grid md:grid-cols-2 gap-4">
-        <div class="bg-uni-cream text-uni-ink rounded-2xl p-5">
+        <div id="open-reports" class="bg-uni-cream text-uni-ink rounded-2xl p-5 scroll-mt-6">
             <h2 class="font-extrabold mb-3">Open reports</h2>
             @forelse($reports as $r)
                 <div class="py-2.5 border-b border-uni-ink/10 last:border-0 flex items-start gap-3">
@@ -14,7 +28,7 @@
                 </div>
             @empty<p class="text-sm text-uni-ink/50">No open reports 🎉</p>@endforelse
         </div>
-        <div class="bg-uni-cream text-uni-ink rounded-2xl p-5">
+        <div id="latest-users" class="bg-uni-cream text-uni-ink rounded-2xl p-5 scroll-mt-6">
             <h2 class="font-extrabold mb-3">Latest users</h2>
             @foreach($users as $u)
                 <div class="py-2 border-b border-uni-ink/10 last:border-0 flex items-center gap-3">
@@ -23,7 +37,7 @@
                 </div>
             @endforeach
         </div>
-        <div class="bg-uni-cream text-uni-ink rounded-2xl p-5">
+        <div id="universities" class="bg-uni-cream text-uni-ink rounded-2xl p-5 scroll-mt-6">
             <h2 class="font-extrabold mb-3">Students per university</h2>
             @foreach($perUniversity as $u)
                 <div class="flex justify-between py-1.5 text-sm border-b border-uni-ink/10 last:border-0"><span>{{ $u->short_name ?: $u->name }}</span><span class="font-bold">{{ $u->students_count }}</span></div>
@@ -45,7 +59,7 @@
             </form>
         </div>
     </div>
-    <div class="bg-uni-cream text-uni-ink rounded-2xl p-5 mt-4">
+    <div id="events" class="bg-uni-cream text-uni-ink rounded-2xl p-5 mt-4 scroll-mt-6">
         <h2 class="font-extrabold mb-3">Events <span class="text-xs font-normal text-uni-ink/50">({{ $events->count() }})</span></h2>
         @forelse($events as $e)
             <details class="py-2.5 border-b border-uni-ink/10 last:border-0">
@@ -62,6 +76,11 @@
                         @csrf @method('PATCH')
                         <input name="title" value="{{ $e->title }}" required class="rounded-xl border-uni-ink/15 text-sm">
                         <input name="venue" value="{{ $e->venue }}" placeholder="Venue" class="rounded-xl border-uni-ink/15 text-sm">
+                        <select name="venue_id" class="rounded-xl border-uni-ink/15 text-sm">
+                            <option value="">— no listed venue —</option>
+                            @foreach($venues as $v)<option value="{{ $v->id }}" @selected($e->venue_id === $v->id)>{{ $v->name }}</option>@endforeach
+                        </select>
+                        <label class="flex items-center gap-2 text-xs font-bold text-uni-ink/70"><input type="checkbox" name="is_editors_pick" value="1" @checked($e->is_editors_pick) class="rounded text-uni-teal"> ★ Editor's pick</label>
                         <input name="starts_at" type="datetime-local" value="{{ $e->starts_at?->format('Y-m-d\TH:i') }}" class="rounded-xl border-uni-ink/15 text-sm">
                         <input name="ends_at" type="datetime-local" value="{{ $e->ends_at?->format('Y-m-d\TH:i') }}" class="rounded-xl border-uni-ink/15 text-sm">
                         <textarea name="description" rows="2" placeholder="Description" class="sm:col-span-2 rounded-xl border-uni-ink/15 text-sm">{{ $e->description }}</textarea>
@@ -86,5 +105,43 @@
                 </div>
             </details>
         @empty<p class="text-sm text-uni-ink/50">No events yet.</p>@endforelse
+    </div>
+    <div id="venues" class="bg-uni-cream text-uni-ink rounded-2xl p-5 mt-4 scroll-mt-6">
+        <h2 class="font-extrabold mb-3">Venues <span class="text-xs font-normal text-uni-ink/50">({{ $venues->count() }}) — "Where should I go?"</span></h2>
+        <form method="POST" action="{{ route('admin.venues.store') }}" class="grid sm:grid-cols-2 gap-2 mb-4">
+            @csrf
+            <input name="name" required placeholder="Venue name" class="rounded-xl border-uni-ink/15 text-sm">
+            <input name="location" placeholder="Location" class="rounded-xl border-uni-ink/15 text-sm">
+            <input name="description" placeholder="Short description" class="sm:col-span-2 rounded-xl border-uni-ink/15 text-sm">
+            <select name="university_id" class="rounded-xl border-uni-ink/15 text-sm"><option value="">All universities</option>@foreach($adminUniversities as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach</select>
+            <label class="flex items-center gap-2 text-xs font-bold text-uni-ink/70"><input type="checkbox" name="is_featured" value="1" class="rounded text-uni-teal"> ★ Featured</label>
+            <button class="bg-uni-gold text-uni-tealdeep font-bold px-4 py-2 rounded-full text-sm w-fit">Add venue</button>
+        </form>
+        @foreach($venues as $v)
+            <details class="py-2.5 border-b border-uni-ink/10 last:border-0">
+                <summary class="flex items-center gap-3 cursor-pointer list-none">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-bold truncate">{{ $v->name }} @if($v->is_featured)<span class="text-uni-golddark">★</span>@endif @unless($v->is_active)<span class="text-xs text-red-600">(hidden)</span>@endunless</div>
+                        <div class="text-xs text-uni-ink/60">{{ $v->location ?: '—' }} · {{ $v->upcoming_events_count }} upcoming · {{ $v->university?->displayName() ?? 'All universities' }}</div>
+                    </div>
+                    <span class="text-xs font-bold text-uni-ink/40">manage ▾</span>
+                </summary>
+                <form method="POST" action="{{ route('admin.venues.update', $v) }}" class="mt-3 pl-4 space-y-2">
+                    @csrf @method('PATCH')
+                    <div class="grid sm:grid-cols-2 gap-2">
+                        <input name="name" value="{{ $v->name }}" required class="rounded-xl border-uni-ink/15 text-sm">
+                        <input name="location" value="{{ $v->location }}" placeholder="Location" class="rounded-xl border-uni-ink/15 text-sm">
+                    </div>
+                    <textarea name="description" rows="2" placeholder="Description" class="w-full rounded-xl border-uni-ink/15 text-sm">{{ $v->description }}</textarea>
+                    <div class="flex flex-wrap items-center gap-4">
+                        <select name="university_id" class="rounded-xl border-uni-ink/15 text-sm"><option value="">All universities</option>@foreach($adminUniversities as $u)<option value="{{ $u->id }}" @selected($v->university_id === $u->id)>{{ $u->name }}</option>@endforeach</select>
+                        <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" name="is_featured" value="1" @checked($v->is_featured) class="rounded text-uni-teal"> Featured</label>
+                        <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" name="is_active" value="1" @checked($v->is_active) class="rounded text-uni-teal"> Visible</label>
+                        <button class="bg-uni-gold text-uni-tealdeep font-bold px-4 py-1.5 rounded-full text-xs">Save</button>
+                    </div>
+                </form>
+                <form method="POST" action="{{ route('admin.venues.destroy', $v) }}" class="mt-2 pl-4" onsubmit="return confirm('Delete this venue? Events keep their venue name.')">@csrf @method('DELETE')<button class="text-xs font-bold text-red-600 border border-red-200 rounded-full px-3 py-1">Delete venue</button></form>
+            </details>
+        @endforeach
     </div>
 </x-app-layout>

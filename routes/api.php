@@ -25,10 +25,16 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/events', [ApiController::class, 'events']);
     Route::post('/events', [ApiController::class, 'createEvent']);
+    Route::get('/picks', [ApiController::class, 'picks']);
+    Route::get('/weekend', [ApiController::class, 'weekend']);
+    Route::get('/play', [ApiController::class, 'play']);
+    Route::get('/venues', [ApiController::class, 'venues']);
+    Route::get('/venues/{venue}', [ApiController::class, 'venueShow']);
     Route::get('/events/{event}', [ApiController::class, 'eventShow']);
     Route::patch('/events/{event}', [ApiController::class, 'updateEvent']);
     Route::post('/events/{event}/rsvp', [ApiController::class, 'rsvp']);
     Route::post('/events/{event}/save', [ApiController::class, 'saveEvent']);
+    Route::post('/events/{event}/play', [ApiController::class, 'togglePlay']);
     // event group chat — same controllers as the web endpoints
     Route::get('/events/{event}/chat', [EventChatController::class, 'poll']);
     Route::post('/events/{event}/chat', [EventChatController::class, 'post']);

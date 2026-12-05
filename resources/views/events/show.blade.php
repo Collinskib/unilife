@@ -19,11 +19,12 @@
                     <span class="bg-uni-teal text-uni-gold text-xs font-bold px-3 py-1 rounded-full">{{ $event->category }}</span>
                     @if($event->is_paid)<span class="bg-uni-gold text-uni-tealdeep text-xs font-bold px-3 py-1 rounded-full">KSh {{ number_format($event->price) }}</span>@else<span class="bg-green-600/15 text-green-800 text-xs font-bold px-3 py-1 rounded-full">Free</span>@endif
                     <span class="text-xs text-uni-ink/50">{{ $event->eligibility === 'all' ? 'Open to all universities' : ($event->university?->name.' only') }}</span>
+                    @if($event->is_editors_pick)<span class="bg-uni-gold text-uni-tealdeep text-xs font-bold px-3 py-1 rounded-full">★ Editor's pick</span>@endif
                 </div>
                 <h1 class="text-2xl md:text-3xl font-extrabold">{{ $event->title }}</h1>
                 <div class="mt-3 grid sm:grid-cols-2 gap-2 text-sm text-uni-ink/75">
                     <div>📅 {{ $event->starts_at->format('l, j F Y · g:i A') }}</div>
-                    <div>📍 {{ $event->venue }}{{ $event->location ? ' · '.$event->location : '' }}</div>
+                    <div>📍 @if($event->venuePlace)<a href="{{ route('venues.show', $event->venuePlace) }}" class="font-semibold text-uni-teal hover:underline">{{ $event->venue }}</a>@else{{ $event->venue }}@endif{{ $event->location ? ' · '.$event->location : '' }}</div>
                     <div>🏛️ {{ $event->university?->name }}</div>
                     <div>👥 {{ $event->attendees_count }} going{{ $event->max_participants ? ' / '.$event->max_participants.' max' : '' }}</div>
                     <div class="sm:col-span-2">Organized by <a class="font-semibold text-uni-teal hover:underline" href="{{ route('people.show', $event->organizer->username ?: $event->organizer->id) }}">{{ $event->organizer->name }}</a></div>
@@ -44,6 +45,9 @@
                         </form>
                         <form method="POST" action="{{ route('events.save', $event) }}">@csrf
                             <button class="px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">{{ $saved ? '★ Saved' : '☆ Save for later' }}</button>
+                        </form>
+                        <form method="POST" action="{{ route('events.play', $event) }}">@csrf
+                            <button class="px-5 py-2 rounded-full font-semibold text-sm border {{ $inPlay ? 'bg-uni-teal text-uni-gold border-uni-gold/40' : 'border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold' }}">{{ $inPlay ? '🎯 In my play' : '🎯 Add to my play' }}</button>
                         </form>
                         <a href="{{ route('messages.to', $event->organizer->username ?: $event->organizer->id) }}" class="px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">Message organizer</a>
                         <a href="{{ $event->calendarUrl() }}" target="_blank" rel="noopener" class="px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">📅 Add to Google Calendar</a>

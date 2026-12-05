@@ -14,9 +14,11 @@ use App\Http\Controllers\MessageController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\PlanController;
+use App\Http\Controllers\PlayController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StudyController;
+use App\Http\Controllers\VenueController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? redirect()->route('events.index') : view('welcome'));
@@ -63,6 +65,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/events/{event}/attendees', [EventController::class, 'attendees'])->name('events.attendees');
     Route::post('/events/{event}/rsvp', [EventController::class, 'rsvp'])->name('events.rsvp');
     Route::post('/events/{event}/save', [EventController::class, 'save'])->name('events.save');
+    Route::post('/events/{event}/play', [EventController::class, 'play'])->name('events.play');
+
+    // Where should I go? — venue directory + Make your play
+    Route::get('/venues', [VenueController::class, 'index'])->name('venues.index');
+    Route::get('/venues/{venue}', [VenueController::class, 'show'])->name('venues.show');
+    Route::get('/play', [PlayController::class, 'index'])->name('play.index');
 
     // People
     Route::get('/people', [PeopleController::class, 'index'])->name('people.index');
@@ -130,6 +138,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/events/{event}/cover', [AdminController::class, 'updateEventCover'])->name('events.cover');
         Route::delete('/events/{event}/cover', [AdminController::class, 'removeEventCover'])->name('events.cover.remove');
         Route::delete('/events/{event}', [AdminController::class, 'destroyEvent'])->name('events.destroy');
+        Route::post('/venues', [AdminController::class, 'storeVenue'])->name('venues.store');
+        Route::patch('/venues/{venue}', [AdminController::class, 'updateVenue'])->name('venues.update');
+        Route::delete('/venues/{venue}', [AdminController::class, 'destroyVenue'])->name('venues.destroy');
     });
 });
 

@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\University;
+use App\Models\Venue;
 use App\Notifications\UniLifeNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class EventController extends Controller
@@ -19,7 +21,7 @@ class EventController extends Controller
         $monthParam = $request->query('month');
         $monthDate = null;
         if ($monthParam && preg_match('/^(\d{4})-(\d{2})$/', $monthParam, $m)) {
-            $monthDate = \Illuminate\Support\Carbon::create((int) $m[1], (int) $m[2], 1)->startOfMonth();
+            $monthDate = Carbon::create((int) $m[1], (int) $m[2], 1)->startOfMonth();
         }
 
         $query = Event::with(['organizer', 'university'])
@@ -30,11 +32,15 @@ class EventController extends Controller
         if ($scope === 'campus' && $user->university_id) {
             $query->where(function ($q) use ($user) {
                 $q->where('university_id', $user->university_id)
-                  ->orWhere('eligibility', 'all');
+                    ->orWhere('eligibility', 'all');
             });
         }
+        $picksOnly = $request->boolean('picks');
         if ($category) {
             $query->where('category', $category);
+        }
+        if ($picksOnly) {
+            $query->where('is_editors_pick', true);
         }
         if ($search) {
             $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")->orWhere('venue', 'like', "%{$search}%"));
@@ -46,10 +52,28 @@ class EventController extends Controller
         $events = $query->orderBy('starts_at')->paginate(12)->withQueryString();
 
         $statuses = $events->getCollection()->mapWithKeys(fn ($e) => [$e->id => $e->userStatus($user)]);
+        $playIds = $events->getCollection()->filter(fn ($e) => $e->inPlay($user))->keys();
+
+        $filtered = (bool) ($category || $search || $monthDate || $picksOnly);
+        $picks = $weekendEvents = collect();
+        if (! $filtered) {
+            $picks = Event::with(['organizer', 'university'])->withCount('attendees')
+                ->where('status', 'active')->where('is_editors_pick', true)
+                ->where('starts_at', '>=', now()->subDay())
+                ->orderBy('starts_at')->limit(8)->get();
+            [$ws, $we] = Event::weekendRange();
+            $weekendEvents = Event::with(['organizer', 'university'])->withCount('attendees')
+                ->where('status', 'active')
+                ->whereBetween('starts_at', [$ws, $we])
+                ->orderBy('starts_at')->limit(10)->get();
+        }
 
         return view('events.index', [
             'events' => $events,
             'statuses' => $statuses,
+            'playIds' => $playIds,
+            'picks' => $picks,
+            'weekendEvents' => $weekendEvents,
             'categories' => Event::CATEGORIES,
             'scope' => $scope,
             'category' => $category,
@@ -69,6 +93,7 @@ class EventController extends Controller
         return view('events.create', [
             'categories' => Event::CATEGORIES,
             'universities' => University::orderBy('name')->get(),
+            'venues' => Venue::active()->orderBy('name')->get(),
         ]);
     }
 
@@ -81,6 +106,7 @@ class EventController extends Controller
             'starts_at' => 'required|date',
             'ends_at' => 'nullable|date|after_or_equal:starts_at',
             'venue' => 'required|string|max:160',
+            'venue_id' => 'nullable|exists:venues,id',
             'location' => 'nullable|string|max:160',
             'university_id' => 'required|exists:universities,id',
             'max_participants' => 'nullable|integer|min:1',
@@ -104,7 +130,7 @@ class EventController extends Controller
 
     public function show(Event $event)
     {
-        $event->load(['organizer.university', 'university'])->loadCount('attendees');
+        $event->load(['organizer.university', 'university', 'venuePlace'])->loadCount('attendees');
         $user = auth()->user();
         $going = $event->attendees()->with('university')->limit(12)->get();
 
@@ -112,6 +138,7 @@ class EventController extends Controller
             'event' => $event,
             'status' => $event->userStatus($user),
             'saved' => $event->savers()->where('users.id', $user->id)->exists(),
+            'inPlay' => $event->inPlay($user),
             'going' => $going,
             'isOrganizer' => $event->user_id === $user->id,
             'canChat' => $event->canChat($user),
@@ -123,10 +150,12 @@ class EventController extends Controller
     public function edit(Event $event)
     {
         abort_unless($event->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
+
         return view('events.edit', [
             'event' => $event,
             'categories' => Event::CATEGORIES,
             'universities' => University::orderBy('name')->get(),
+            'venues' => Venue::active()->orderBy('name')->get(),
         ]);
     }
 
@@ -141,6 +170,7 @@ class EventController extends Controller
             'starts_at' => 'required|date',
             'ends_at' => 'nullable|date|after_or_equal:starts_at',
             'venue' => 'required|string|max:160',
+            'venue_id' => 'nullable|exists:venues,id',
             'location' => 'nullable|string|max:160',
             'university_id' => 'required|exists:universities,id',
             'max_participants' => 'nullable|integer|min:1',
@@ -177,12 +207,14 @@ class EventController extends Controller
                 route('events.index'), 'calendar'
             ));
         }
+
         return redirect()->route('events.index')->with('status', 'Event cancelled.');
     }
 
     public function attendees(Event $event)
     {
         abort_unless($event->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
+
         return view('events.attendees', ['event' => $event->load('attendees.university')]);
     }
 
@@ -222,6 +254,18 @@ class EventController extends Controller
         $exists
             ? DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'saved'])->delete()
             : DB::table('event_user')->insert(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'saved', 'created_at' => now(), 'updated_at' => now()]);
+
+        return back();
+    }
+
+    public function play(Request $request, Event $event)
+    {
+        $user = $request->user();
+        $exists = DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'play'])->exists();
+        $exists
+            ? DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'play'])->delete()
+            : DB::table('event_user')->insert(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'play', 'created_at' => now(), 'updated_at' => now()]);
+
         return back();
     }
 }

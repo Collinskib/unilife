@@ -15,6 +15,7 @@ use App\Models\StudyGroup;
 use App\Models\StudyQuestion;
 use App\Models\University;
 use App\Models\User;
+use App\Models\Venue;
 use App\Notifications\UniLifeNotification;
 use App\Notifications\VerifyAppEmail;
 use Carbon\Carbon;
@@ -245,6 +246,12 @@ HTML);
         if ($u = $request->query('university_id')) {
             $query->where(fn ($q) => $q->where('university_id', $u)->orWhere('eligibility', 'all'));
         }
+        if ($v = $request->query('venue_id')) {
+            $query->where('venue_id', $v);
+        }
+        if ($request->boolean('picks')) {
+            $query->where('is_editors_pick', true);
+        }
 
         return response()->json($query->orderBy('starts_at')->limit(30)->get()
             ->map(fn ($e) => $this->eventJson($e, $user)));
@@ -291,6 +298,81 @@ HTML);
             : DB::table('event_user')->insert(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'saved', 'created_at' => now(), 'updated_at' => now()]);
 
         return response()->json(['status' => $event->fresh()->userStatus($user), 'saved' => ! $exists]);
+    }
+
+    public function togglePlay(Request $request, Event $event)
+    {
+        $user = $request->user();
+        $exists = DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'play'])->exists();
+        $exists
+            ? DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'play'])->delete()
+            : DB::table('event_user')->insert(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'play', 'created_at' => now(), 'updated_at' => now()]);
+
+        return response()->json(['in_play' => ! $exists]);
+    }
+
+    public function picks(Request $request)
+    {
+        $user = $request->user();
+
+        return response()->json(
+            Event::with(['organizer', 'university'])->withCount('attendees')
+                ->where('status', 'active')->where('is_editors_pick', true)
+                ->where('starts_at', '>=', now()->subDay())
+                ->orderBy('starts_at')->limit(12)->get()
+                ->map(fn ($e) => $this->eventJson($e, $user))
+        );
+    }
+
+    public function weekend(Request $request)
+    {
+        $user = $request->user();
+        [$start, $end] = Event::weekendRange();
+
+        $events = Event::with(['organizer', 'university'])->withCount('attendees')
+            ->where('status', 'active')->whereBetween('starts_at', [$start, $end])
+            ->orderBy('starts_at')->limit(30)->get();
+
+        return response()->json([
+            'start' => $start->toIso8601String(),
+            'end' => $end->toIso8601String(),
+            'events' => $events->map(fn ($e) => $this->eventJson($e, $user)),
+        ]);
+    }
+
+    public function play(Request $request)
+    {
+        $user = $request->user();
+
+        return response()->json(
+            $user->playEvents()->with(['organizer', 'university'])->withCount('attendees')
+                ->where('starts_at', '>=', now()->subDay())
+                ->orderBy('starts_at')->get()
+                ->map(fn ($e) => $this->eventJson($e, $user))
+        );
+    }
+
+    public function venues()
+    {
+        return response()->json(
+            Venue::active()->with('university')->withCount('upcomingEvents')
+                ->orderByDesc('is_featured')->orderByDesc('upcoming_events_count')->orderBy('name')
+                ->get()->map(fn ($v) => $this->venueJson($v))
+        );
+    }
+
+    public function venueShow(Venue $venue)
+    {
+        abort_unless($venue->is_active, 404);
+        $user = request()->user();
+
+        return response()->json([
+            'venue' => $this->venueJson($venue->load('university')),
+            'events' => $venue->upcomingEvents()
+                ->with(['organizer', 'university'])->withCount('attendees')
+                ->limit(30)->get()
+                ->map(fn ($e) => $this->eventJson($e, $user)),
+        ]);
     }
 
     // ---------- people ----------
@@ -466,6 +548,7 @@ HTML);
             'starts_at' => 'required|date',
             'ends_at' => 'nullable|date|after_or_equal:starts_at',
             'venue' => 'required|string|max:160',
+            'venue_id' => 'nullable|exists:venues,id',
             'location' => 'nullable|string|max:160',
             'university_id' => 'required|exists:universities,id',
             'max_participants' => 'nullable|integer|min:1',
@@ -500,6 +583,7 @@ HTML);
             'starts_at' => 'required|date',
             'ends_at' => 'nullable|date|after_or_equal:starts_at',
             'venue' => 'required|string|max:160',
+            'venue_id' => 'nullable|exists:venues,id',
             'location' => 'nullable|string|max:160',
             'university_id' => 'required|exists:universities,id',
             'max_participants' => 'nullable|integer|min:1',
@@ -916,6 +1000,7 @@ HTML);
 
         return response()->json([
             'going' => $user->goingEvents()->with('university')->where('starts_at', '>=', now()->subDay())->orderBy('starts_at')->get()->map(fn ($e) => $this->eventJson($e, $user)),
+            'play' => $user->playEvents()->with('university')->where('starts_at', '>=', now()->subDay())->orderBy('starts_at')->get()->map(fn ($e) => $this->eventJson($e, $user)),
             'saved_events' => $user->savedEvents()->with('university')->where('starts_at', '>=', now()->subDay())->orderBy('starts_at')->get()->map(fn ($e) => $this->eventJson($e, $user)),
             'my_events' => $user->events()->with('university')->orderByDesc('starts_at')->limit(10)->get()->map(fn ($e) => $this->eventJson($e, $user)),
             'study_groups' => $user->studyGroups()->withCount('members')->get()->map(fn ($g) => ['id' => $g->id, 'name' => $g->name, 'members_count' => $g->members_count]),
@@ -1074,6 +1159,8 @@ HTML);
             'title' => $e->title,
             'category' => $e->category,
             'venue' => $e->venue,
+            'venue_id' => $e->venue_id,
+            'is_editors_pick' => (bool) $e->is_editors_pick,
             'starts_at' => $e->starts_at?->toIso8601String(),
             'starts_label' => $e->starts_at?->format('D, j M · g:i A'),
             'university' => $e->university?->short_name ?? $e->university?->name,
@@ -1086,9 +1173,15 @@ HTML);
         ];
         if ($user) {
             $out['status'] = $e->userStatus($user);
+            $out['in_play'] = $e->inPlay($user);
         }
         if ($full) {
             $out['description'] = $e->description;
+            $out['venue_place'] = $e->venuePlace ? [
+                'id' => $e->venuePlace->id,
+                'name' => $e->venuePlace->name,
+                'location' => $e->venuePlace->location,
+            ] : null;
             $out['is_mine'] = $user ? $e->user_id === $user->id : false;
             $out['ends_at'] = $e->ends_at?->toIso8601String();
             $out['location'] = $e->location;
@@ -1099,6 +1192,19 @@ HTML);
         }
 
         return $out;
+    }
+
+    private function venueJson(Venue $v): array
+    {
+        return [
+            'id' => $v->id,
+            'name' => $v->name,
+            'location' => $v->location,
+            'description' => $v->description,
+            'is_featured' => (bool) $v->is_featured,
+            'university' => $v->university?->short_name ?? $v->university?->name,
+            'upcoming_events_count' => $v->upcoming_events_count ?? $v->upcomingEvents()->count(),
+        ];
     }
 
     private function listingJson(Listing $l): array

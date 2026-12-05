@@ -1,0 +1,132 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Event;
+use App\Models\University;
+use App\Models\User;
+use App\Models\Venue;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class DiscoveryPlayTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function event(User $user, array $overrides = []): Event
+    {
+        return Event::create(array_merge([
+            'user_id' => $user->id,
+            'title' => 'Test Event',
+            'venue' => 'Somewhere',
+            'starts_at' => now()->addDays(3),
+            'status' => 'active',
+        ], $overrides));
+    }
+
+    public function test_venues_index_lists_seeded_venues(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/venues')
+            ->assertOk()
+            ->assertSee('Where should I go?')
+            ->assertSee('Featured venues')
+            ->assertSee('Carnivore Grounds');
+    }
+
+    public function test_venue_show_lists_linked_upcoming_events(): void
+    {
+        $user = User::factory()->create();
+        $venue = Venue::where('name', 'Two Rivers Mall')->firstOrFail();
+        $this->event($user, ['title' => 'Mall gig', 'venue_id' => $venue->id]);
+        $this->event($user, ['title' => 'Unlinked event']);
+
+        $this->actingAs($user)->get(route('venues.show', $venue))
+            ->assertOk()
+            ->assertSee('Mall gig')
+            ->assertDontSee('Unlinked event');
+    }
+
+    public function test_play_toggle_and_play_page(): void
+    {
+        $user = User::factory()->create();
+        $event = $this->event($user, ['title' => 'Play me']);
+
+        $this->actingAs($user)->post(route('events.play', $event))->assertRedirect();
+        $this->assertDatabaseHas('event_user', ['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'play']);
+
+        $this->actingAs($user)->get('/play')->assertOk()->assertSee('Play me');
+
+        $this->actingAs($user)->post(route('events.play', $event))->assertRedirect();
+        $this->assertDatabaseMissing('event_user', ['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'play']);
+    }
+
+    public function test_editors_pick_appears_on_index_and_api(): void
+    {
+        $user = User::factory()->create();
+        $pick = $this->event($user, ['title' => 'Curated night', 'is_editors_pick' => true]);
+        $this->event($user, ['title' => 'Regular event']);
+
+        $this->actingAs($user)->get('/events')->assertOk()
+            ->assertSee("Editor's picks", false)
+            ->assertSee('Curated night');
+
+        $this->actingAs($user)->get('/events?picks=1')->assertOk()
+            ->assertSee('Curated night')
+            ->assertDontSee('Regular event');
+
+        Sanctum::actingAs($user);
+        $this->getJson('/api/picks')->assertOk()
+            ->assertJsonFragment(['title' => 'Curated night'])
+            ->assertJsonMissing(['title' => 'Regular event']);
+    }
+
+    public function test_weekend_endpoint_and_play_api(): void
+    {
+        $user = User::factory()->create();
+        [$ws, $we] = Event::weekendRange();
+        $in = $this->event($user, ['title' => 'Sat show', 'starts_at' => $ws->copy()->addHours(18)]);
+        $this->event($user, ['title' => 'Far future', 'starts_at' => now()->addMonths(2)]);
+
+        Sanctum::actingAs($user);
+        $res = $this->getJson('/api/weekend')->assertOk();
+        $this->assertStringContainsString('Sat show', json_encode($res->json('events')));
+        $this->assertStringNotContainsString('Far future', json_encode($res->json('events')));
+
+        $this->postJson("/api/events/{$in->id}/play")->assertOk()->assertJsonPath('in_play', true);
+        $this->getJson('/api/play')->assertOk()
+            ->assertJsonFragment(['title' => 'Sat show'])
+            ->assertJsonPath('0.in_play', true);
+    }
+
+    public function test_venues_api_and_event_venue_link(): void
+    {
+        $user = User::factory()->create();
+        $venue = Venue::where('name', 'KICC Gardens')->firstOrFail();
+        $event = $this->event($user, ['title' => 'Linked fest', 'venue_id' => $venue->id]);
+
+        Sanctum::actingAs($user);
+        $this->getJson('/api/venues')->assertOk()
+            ->assertJsonFragment(['name' => 'KICC Gardens']);
+
+        $this->getJson("/api/venues/{$venue->id}")->assertOk()
+            ->assertJsonPath('venue.name', 'KICC Gardens')
+            ->assertJsonFragment(['title' => 'Linked fest']);
+
+        $this->getJson("/api/events/{$event->id}")->assertOk()
+            ->assertJsonPath('venue_id', $venue->id)
+            ->assertJsonPath('venue_place.name', 'KICC Gardens');
+
+        // web event create accepts venue_id
+        $uni = University::create(['name' => 'Test Uni']);
+        $this->actingAs($user)->post('/events', [
+            'title' => 'Web linked', 'category' => 'Parties & Entertainment',
+            'starts_at' => now()->addDay()->format('Y-m-d H:i'),
+            'venue' => 'KICC Gardens', 'venue_id' => $venue->id,
+            'university_id' => $uni->id, 'eligibility' => 'all',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('events', ['title' => 'Web linked', 'venue_id' => $venue->id]);
+    }
+}
