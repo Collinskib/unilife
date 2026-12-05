@@ -11,7 +11,10 @@
     @if($tab === 'groups')
         <div class="grid md:grid-cols-3 gap-4">
             <div class="md:col-span-2 space-y-3">
-                <form method="GET" class="flex gap-2"><input type="hidden" name="tab" value="groups"><input name="q" value="{{ $filters['search'] }}" placeholder="Search groups…" class="flex-1 min-w-0 bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0"><input name="course" value="{{ $filters['course'] }}" placeholder="Course" class="w-24 sm:w-36 shrink-0 bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0"><button class="shrink-0 bg-uni-gold text-uni-tealdeep font-bold px-4 rounded-full text-sm">Go</button></form>
+                <div class="flex gap-2">
+                    <form method="GET" class="flex gap-2 flex-1"><input type="hidden" name="tab" value="groups"><input name="q" value="{{ $filters['search'] }}" placeholder="Search groups…" class="flex-1 min-w-0 bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0"><input name="course" value="{{ $filters['course'] }}" placeholder="Course" class="w-24 sm:w-36 shrink-0 bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0"><button class="shrink-0 bg-uni-gold text-uni-tealdeep font-bold px-4 rounded-full text-sm">Go</button></form>
+                    <button type="button" onclick="var c=document.getElementById('newgroupcard');c.classList.toggle('hidden');if(!c.classList.contains('hidden'))c.scrollIntoView({behavior:'smooth',block:'center'});this.textContent=c.classList.contains('hidden')?'＋ New group':'× Close'" class="shrink-0 bg-uni-teal text-uni-gold font-bold px-4 rounded-full text-sm">＋ New group</button>
+                </div>
                 @forelse($groups as $g)
                     @php($myMembership = $g->members->first())
                     @php($isGroupAdmin = $g->created_by === auth()->id() || $myMembership?->pivot?->role === 'admin')
@@ -59,7 +62,7 @@
                 {{ $groups->links() }}
             </div>
             <div class="space-y-3">
-                <div class="bg-uni-cream text-uni-ink rounded-2xl p-4">
+                <div id="newgroupcard" class="hidden bg-uni-cream text-uni-ink rounded-2xl p-4">
                     <h2 class="font-extrabold mb-3">Create a group</h2>
                     <form method="POST" action="{{ route('study.groups.store') }}" enctype="multipart/form-data" class="space-y-2">
                         @csrf
