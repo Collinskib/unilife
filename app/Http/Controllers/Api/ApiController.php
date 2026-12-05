@@ -8,6 +8,7 @@ use App\Models\County;
 use App\Models\Event;
 use App\Models\EventMessage;
 use App\Models\Listing;
+use App\Models\ListingReview;
 use App\Models\Message;
 use App\Models\Report;
 use App\Models\StudyAnswer;
@@ -483,7 +484,8 @@ HTML);
         if (! isset(Listing::TYPES[$type])) {
             $type = 'product';
         }
-        $query = Listing::with(['seller', 'university'])->where('status', 'active')->where('type', $type);
+        $query = Listing::with(['seller', 'university'])->where('status', 'active')->where('type', $type)
+            ->withAvg('reviews', 'rating')->withCount('reviews');
         if ($request->query('scope', 'all') === 'campus' && $user->university_id) {
             $query->where('university_id', $user->university_id);
         }
@@ -509,11 +511,58 @@ HTML);
     public function listingShow(Request $request, Listing $listing)
     {
         $user = $request->user();
+        $listing->load(['seller', 'university'])
+            ->loadAvg('reviews', 'rating')->loadCount('reviews');
+        $reviews = $listing->reviews()->with('reviewer')->latest()->get();
+        $myReview = $reviews->firstWhere('user_id', $user->id);
 
-        return response()->json($this->listingJson($listing->load(['seller', 'university'])) + [
+        return response()->json($this->listingJson($listing) + [
             'saved' => $user->savedListings()->where('listings.id', $listing->id)->exists(),
             'is_mine' => $listing->user_id === $user->id,
+            'average_rating' => $reviews->avg('rating'),
+            'my_review' => $myReview ? $this->reviewJson($myReview, $user) : null,
+            'reviews' => $reviews->map(fn ($r) => $this->reviewJson($r, $user))->values(),
         ]);
+    }
+
+    public function storeReview(Request $request, Listing $listing)
+    {
+        $user = $request->user();
+        abort_if($listing->user_id === $user->id, 403, 'You can\'t review your own listing.');
+
+        $data = $request->validate([
+            'rating' => 'required|integer|min:1|max:5',
+            'body' => 'nullable|string|max:1000',
+        ]);
+
+        $review = ListingReview::updateOrCreate(
+            ['listing_id' => $listing->id, 'user_id' => $user->id],
+            ['rating' => $data['rating'], 'body' => $data['body'] ?? null]
+        )->load('reviewer');
+
+        return response()->json(['ok' => true, 'review' => $this->reviewJson($review, $user)], 201);
+    }
+
+    public function destroyReview(Listing $listing, ListingReview $review)
+    {
+        $user = request()->user();
+        abort_unless($review->listing_id === $listing->id, 404);
+        abort_unless($review->user_id === $user->id || $user->role === 'admin', 403);
+        $review->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function replyReview(Request $request, Listing $listing, ListingReview $review)
+    {
+        $user = $request->user();
+        abort_unless($review->listing_id === $listing->id, 404);
+        abort_unless($listing->user_id === $user->id || $user->role === 'admin', 403);
+
+        $data = $request->validate(['reply' => 'required|string|max:1000']);
+        $review->update(['seller_reply' => $data['reply'], 'seller_reply_at' => now()]);
+
+        return response()->json(['ok' => true, 'review' => $this->reviewJson($review->fresh('reviewer'), $user)]);
     }
 
     public function saveListing(Request $request, Listing $listing)
@@ -1313,7 +1362,28 @@ HTML);
                 'university' => $l->seller->university?->short_name ?? $l->seller->university?->name,
             ] : null,
             'university' => $l->university?->short_name ?? $l->university?->name,
+            'reviews_count' => $l->reviews_count ?? $l->reviews()->count(),
+            'rating_avg' => $l->reviews_avg_rating !== null ? round((float) $l->reviews_avg_rating, 1) : null,
             'time' => $l->created_at?->diffForHumans(short: true),
+        ];
+    }
+
+    private function reviewJson(ListingReview $r, User $user): array
+    {
+        return [
+            'id' => $r->id,
+            'rating' => $r->rating,
+            'body' => $r->body,
+            'is_mine' => $r->user_id === $user->id,
+            'reviewer' => $r->reviewer ? [
+                'id' => $r->reviewer->id,
+                'name' => $r->reviewer->name,
+                'username' => $r->reviewer->username,
+                'avatar' => $this->mediaUrl($r->reviewer->avatar),
+            ] : null,
+            'seller_reply' => $r->seller_reply,
+            'seller_reply_at' => $r->seller_reply_at?->toIso8601String(),
+            'time' => $r->created_at?->diffForHumans(short: true),
         ];
     }
 

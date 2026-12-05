@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Listing;
+use App\Models\ListingReview;
 use App\Models\University;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -92,5 +93,53 @@ class ListingsScopeTest extends TestCase
         Sanctum::actingAs($user);
         $this->deleteJson("/api/listings/{$listing->id}")->assertOk();
         $this->assertDatabaseMissing('listings', ['id' => $listing->id]);
+    }
+
+    public function test_api_listing_reviews_flow(): void
+    {
+        $seller = User::factory()->create();
+        $uni = University::create(['name' => 'Review Uni']);
+        $listing = Listing::create([
+            'user_id' => $seller->id, 'university_id' => $uni->id,
+            'title' => 'Reviewable', 'price' => 100, 'status' => 'active',
+        ]);
+        $buyer = User::factory()->create();
+        Sanctum::actingAs($buyer);
+
+        // seller cannot review own listing
+        Sanctum::actingAs($seller);
+        $this->postJson("/api/listings/{$listing->id}/reviews", ['rating' => 5])
+            ->assertForbidden();
+
+        Sanctum::actingAs($buyer);
+        $res = $this->postJson("/api/listings/{$listing->id}/reviews", [
+            'rating' => 4, 'body' => 'Solid seller',
+        ])->assertCreated()->assertJsonPath('review.rating', 4);
+        $reviewId = $res->json('review.id');
+
+        // upsert on second review
+        $this->postJson("/api/listings/{$listing->id}/reviews", ['rating' => 5])
+            ->assertCreated()->assertJsonPath('review.rating', 5);
+        $this->assertSame(1, ListingReview::where('listing_id', $listing->id)->count());
+
+        // listing show exposes reviews + aggregates
+        $this->getJson("/api/listings/{$listing->id}")->assertOk()
+            ->assertJsonPath('reviews_count', 1)
+            ->assertJsonPath('average_rating', 5)
+            ->assertJsonPath('my_review.rating', 5)
+            ->assertJsonCount(1, 'reviews');
+
+        // seller replies; stranger cannot
+        Sanctum::actingAs($seller);
+        $this->postJson("/api/listings/{$listing->id}/reviews/{$reviewId}/reply", ['reply' => 'Thanks!'])
+            ->assertOk()->assertJsonPath('review.seller_reply', 'Thanks!');
+        Sanctum::actingAs(User::factory()->create());
+        $this->postJson("/api/listings/{$listing->id}/reviews/{$reviewId}/reply", ['reply' => 'nope'])
+            ->assertForbidden();
+
+        // reviewer deletes; other user cannot
+        Sanctum::actingAs($buyer);
+        $this->deleteJson("/api/listings/{$listing->id}/reviews/{$reviewId}")->assertOk();
+        $this->assertDatabaseMissing('listing_reviews', ['id' => $reviewId]);
     }
 }
