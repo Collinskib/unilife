@@ -116,10 +116,12 @@ class PostController extends Controller
         abort_unless($story->created_at >= now()->subHours(Story::TTL_HOURS), 404);
         abort_unless($story->canBeViewedBy($user), 403);
 
-        StoryView::updateOrCreate(
-            ['story_id' => $story->id, 'user_id' => $user->id],
-            ['viewed_at' => now()]
-        );
+        if ($story->user_id !== $user->id) {
+            StoryView::updateOrCreate(
+                ['story_id' => $story->id, 'user_id' => $user->id],
+                ['viewed_at' => now()]
+            );
+        }
 
         if ($request->expectsJson()) {
             return response()->json(['ok' => true, 'views_count' => $story->views()->count()]);
