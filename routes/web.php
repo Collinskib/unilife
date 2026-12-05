@@ -125,6 +125,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/reports/{report}/resolve', [AdminController::class, 'resolve'])->name('reports.resolve');
         Route::post('/universities', [AdminController::class, 'storeUniversity'])->name('universities.store');
         Route::post('/announce', [AdminController::class, 'announce'])->name('announce');
+        Route::patch('/events/{event}', [AdminController::class, 'updateEvent'])->name('events.update');
+        Route::post('/events/{event}/cover', [AdminController::class, 'updateEventCover'])->name('events.cover');
+        Route::delete('/events/{event}/cover', [AdminController::class, 'removeEventCover'])->name('events.cover.remove');
+        Route::delete('/events/{event}', [AdminController::class, 'destroyEvent'])->name('events.destroy');
     });
 });
 

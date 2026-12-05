@@ -45,4 +45,46 @@
             </form>
         </div>
     </div>
+    <div class="bg-uni-cream text-uni-ink rounded-2xl p-5 mt-4">
+        <h2 class="font-extrabold mb-3">Events <span class="text-xs font-normal text-uni-ink/50">({{ $events->count() }})</span></h2>
+        @forelse($events as $e)
+            <details class="py-2.5 border-b border-uni-ink/10 last:border-0">
+                <summary class="flex items-center gap-3 cursor-pointer list-none">
+                    @if($e->coverUrl())<img src="{{ $e->coverUrl() }}" class="w-14 h-10 rounded-lg object-cover bg-uni-ink/10" alt="">@else<div class="w-14 h-10 rounded-lg bg-uni-ink/10"></div>@endif
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-bold truncate">{{ $e->title }}</div>
+                        <div class="text-xs text-uni-ink/60">{{ $e->starts_at?->format('j M Y, g:ia') }} · {{ $e->venue ?: 'no venue' }} · by {{ $e->organizer?->name }} · {{ $e->status }}</div>
+                    </div>
+                    <span class="text-xs font-bold text-uni-ink/40">manage ▾</span>
+                </summary>
+                <div class="mt-3 pl-17 space-y-3">
+                    <form method="POST" action="{{ route('admin.events.update', $e) }}" class="grid sm:grid-cols-2 gap-2">
+                        @csrf @method('PATCH')
+                        <input name="title" value="{{ $e->title }}" required class="rounded-xl border-uni-ink/15 text-sm">
+                        <input name="venue" value="{{ $e->venue }}" placeholder="Venue" class="rounded-xl border-uni-ink/15 text-sm">
+                        <input name="starts_at" type="datetime-local" value="{{ $e->starts_at?->format('Y-m-d\TH:i') }}" class="rounded-xl border-uni-ink/15 text-sm">
+                        <input name="ends_at" type="datetime-local" value="{{ $e->ends_at?->format('Y-m-d\TH:i') }}" class="rounded-xl border-uni-ink/15 text-sm">
+                        <textarea name="description" rows="2" placeholder="Description" class="sm:col-span-2 rounded-xl border-uni-ink/15 text-sm">{{ $e->description }}</textarea>
+                        <button class="sm:col-span-2 bg-uni-gold text-uni-tealdeep font-bold px-4 py-2 rounded-full text-sm w-fit">Save details</button>
+                    </form>
+                    <form method="POST" action="{{ route('admin.events.cover', $e) }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+                        @csrf
+                        <input type="file" name="cover_image" accept="image/*" class="text-xs">
+                        <span class="text-xs text-uni-ink/50">or pick a bundled image:</span>
+                        <select name="seed_cover" class="rounded-xl border-uni-ink/15 text-xs">
+                            <option value="">—</option>
+                            @foreach($seedCovers as $sc)<option value="{{ $sc }}">{{ basename($sc, '.jpg') }}</option>@endforeach
+                        </select>
+                        <button class="bg-uni-teal text-white font-bold px-4 py-1.5 rounded-full text-xs">Set cover</button>
+                    </form>
+                    <div class="flex gap-2">
+                        @if($e->cover_image)
+                            <form method="POST" action="{{ route('admin.events.cover.remove', $e) }}">@csrf @method('DELETE')<button class="text-xs font-bold text-red-600 border border-red-200 rounded-full px-3 py-1">Remove cover</button></form>
+                        @endif
+                        <form method="POST" action="{{ route('admin.events.destroy', $e) }}" onsubmit="return confirm('Delete this event permanently?')">@csrf @method('DELETE')<button class="text-xs font-bold text-red-600 border border-red-200 rounded-full px-3 py-1">Delete event</button></form>
+                    </div>
+                </div>
+            </details>
+        @empty<p class="text-sm text-uni-ink/50">No events yet.</p>@endforelse
+    </div>
 </x-app-layout>

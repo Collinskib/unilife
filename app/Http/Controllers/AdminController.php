@@ -25,7 +25,53 @@ class AdminController extends Controller
             'users' => User::with('university')->latest()->limit(20)->get(),
             'reports' => Report::with('reporter')->where('status', 'open')->latest()->get(),
             'perUniversity' => University::withCount('students')->orderByDesc('students_count')->limit(10)->get(),
+            'events' => Event::with('organizer', 'university')->orderByDesc('starts_at')->limit(50)->get(),
+            'seedCovers' => $this->seedCoverPaths(),
         ]);
+    }
+
+    public function updateEvent(Request $request, Event $event)
+    {
+        $data = $request->validate([
+            'title' => 'required|string|max:160',
+            'description' => 'nullable|string|max:5000',
+            'venue' => 'nullable|string|max:160',
+            'starts_at' => 'nullable|date',
+            'ends_at' => 'nullable|date|after_or_equal:starts_at',
+        ]);
+        $event->update($data);
+        return back()->with('status', 'Event updated.');
+    }
+
+    public function updateEventCover(Request $request, Event $event)
+    {
+        if ($request->filled('seed_cover')) {
+            $request->validate(['seed_cover' => 'string']);
+            abort_unless(in_array($request->seed_cover, $this->seedCoverPaths(), true), 422);
+            $event->update(['cover_image' => $request->seed_cover]);
+        } else {
+            $request->validate(['cover_image' => 'required|image|max:5120']);
+            $event->update(['cover_image' => $request->file('cover_image')->store('events', 'public')]);
+        }
+        return back()->with('status', 'Cover image updated.');
+    }
+
+    public function removeEventCover(Event $event)
+    {
+        $event->update(['cover_image' => null]);
+        return back()->with('status', 'Cover image removed.');
+    }
+
+    public function destroyEvent(Event $event)
+    {
+        $event->delete();
+        return back()->with('status', 'Event deleted.');
+    }
+
+    private function seedCoverPaths(): array
+    {
+        return collect(glob(public_path('images/events/*.jpg')))
+            ->map(fn ($f) => 'images/events/'.basename($f))->sort()->values()->all();
     }
 
     public function suspend(User $user)
