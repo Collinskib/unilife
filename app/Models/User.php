@@ -119,6 +119,21 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Message::class);
     }
 
+    public function posts()
+    {
+        return $this->hasMany(Post::class)->latest();
+    }
+
+    public function stories()
+    {
+        return $this->hasMany(Story::class)->latest();
+    }
+
+    public function likedPosts()
+    {
+        return $this->belongsToMany(Post::class, 'post_likes')->withTimestamps();
+    }
+
     public function pushTokens()
     {
         return $this->hasMany(PushToken::class);

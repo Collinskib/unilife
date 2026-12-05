@@ -44,6 +44,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/people/{user}/follow', [ApiController::class, 'follow']);
     Route::post('/people/{user}/dm', [ApiController::class, 'dmTo']);
 
+    Route::post('/posts', [ApiController::class, 'createPost']);
+    Route::post('/posts/{post}/like', [ApiController::class, 'likePost']);
+    Route::post('/posts/{post}/comments', [ApiController::class, 'commentPost']);
+    Route::delete('/posts/{post}/comments/{comment}', [ApiController::class, 'destroyPostComment']);
+    Route::delete('/posts/{post}', [ApiController::class, 'destroyPost']);
+    Route::post('/stories', [ApiController::class, 'createStory']);
+    Route::delete('/stories/{story}', [ApiController::class, 'destroyStory']);
+
     Route::get('/listings', [ApiController::class, 'listings']);
     Route::post('/listings', [ApiController::class, 'createListing']);
     Route::get('/listings/{listing}', [ApiController::class, 'listingShow']);
