@@ -16,6 +16,11 @@ class EventController extends Controller
         $scope = $request->query('scope', 'campus'); // campus | all
         $category = $request->query('category');
         $search = $request->query('q');
+        $monthParam = $request->query('month');
+        $monthDate = null;
+        if ($monthParam && preg_match('/^(\d{4})-(\d{2})$/', $monthParam, $m)) {
+            $monthDate = \Illuminate\Support\Carbon::create((int) $m[1], (int) $m[2], 1)->startOfMonth();
+        }
 
         $query = Event::with(['organizer', 'university'])
             ->withCount('attendees')
@@ -34,6 +39,9 @@ class EventController extends Controller
         if ($search) {
             $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")->orWhere('venue', 'like', "%{$search}%"));
         }
+        if ($monthDate) {
+            $query->whereYear('starts_at', $monthDate->year)->whereMonth('starts_at', $monthDate->month);
+        }
 
         $events = $query->orderBy('starts_at')->paginate(12)->withQueryString();
 
@@ -46,6 +54,13 @@ class EventController extends Controller
             'scope' => $scope,
             'category' => $category,
             'search' => $search,
+            'month' => $monthDate?->format('Y-m'),
+            'monthLabel' => $monthDate?->format('F Y'),
+            'prevMonth' => $monthDate?->copy()->subMonth()->format('Y-m'),
+            'nextMonth' => $monthDate?->copy()->addMonth()->format('Y-m'),
+            'monthOptions' => collect(range(-1, 11))
+                ->map(fn ($i) => now()->addMonths($i)->startOfMonth())
+                ->unique()->sort()->values(),
         ]);
     }
 
