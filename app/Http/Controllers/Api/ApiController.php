@@ -1400,6 +1400,7 @@ HTML);
             'name' => $p->name,
             'username' => $p->username,
             'avatar' => $this->mediaUrl($p->avatar),
+            'cover_photo' => $this->mediaUrl($p->cover_photo),
             'course' => $p->course,
             'year_of_study' => $p->year_of_study,
             'bio' => $p->bio,

@@ -2,8 +2,18 @@
     <x-slot:title>{{ $person->name }}</x-slot:title>
     <div class="max-w-3xl">
         <div class="bg-uni-cream text-uni-ink rounded-2xl overflow-hidden shadow-lg">
-            <div class="h-32 md:h-44 bg-gradient-to-r from-uni-teallight to-uni-teal relative">
+            <div class="h-32 md:h-44 bg-gradient-to-r from-uni-teallight to-uni-teal relative group">
                 @if($person->cover_photo)<img src="{{ Storage::url($person->cover_photo) }}" class="w-full h-full object-cover">@endif
+                @if($person->id === auth()->id())
+                    <form method="POST" action="{{ route('profile.photo') }}" enctype="multipart/form-data" id="coverform" class="absolute bottom-2 right-2">
+                        @csrf @method('PATCH')
+                        <input type="file" name="cover_photo" accept="image/*" class="hidden" id="coverfile" data-crop data-crop-aspect="3">
+                        <label for="coverfile" class="cursor-pointer inline-flex items-center gap-1.5 bg-black/55 hover:bg-black/70 text-white text-xs font-bold px-3 py-1.5 rounded-full backdrop-blur transition" title="Change cover photo">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Z"/></svg>
+                            {{ $person->cover_photo ? 'Edit cover' : 'Add cover' }}
+                        </label>
+                    </form>
+                @endif
             </div>
             <div class="px-5 pb-5 -mt-10 relative">
                 <div class="flex items-end gap-4">
@@ -239,6 +249,13 @@
             document.getElementById('storyclose').addEventListener('click', function () { dlg.close(); });
             dlg.addEventListener('close', function () { clearInterval(t); media.innerHTML = ''; });
         })();
+    </script>
+    <script>
+        // Auto-submit the cover form once the cropper finishes rewriting the file.
+        var cf = document.getElementById('coverfile');
+        if (cf) cf.addEventListener('change', function () {
+            if (cf.files.length && cf.dataset.done) document.getElementById('coverform').submit();
+        });
     </script>
     @include('partials.cropper')
 </x-app-layout>
