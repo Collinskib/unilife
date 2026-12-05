@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\GoogleCalendar;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
@@ -30,17 +31,44 @@ class Event extends Model
         ];
     }
 
-    public function organizer() { return $this->belongsTo(User::class, 'user_id'); }
-    public function university() { return $this->belongsTo(University::class); }
+    public function organizer()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function university()
+    {
+        return $this->belongsTo(University::class);
+    }
 
     // Seed/demo covers live in public/images (committed); user uploads live in
     // the public storage disk. coverUrl() resolves either.
     public function coverUrl(): ?string
     {
-        if (! $this->cover_image) return null;
+        if (! $this->cover_image) {
+            return null;
+        }
+
         return str_starts_with($this->cover_image, 'images/')
             ? asset($this->cover_image)
             : Storage::url($this->cover_image);
+    }
+
+    public function calendarUrl(): string
+    {
+        $start = $this->starts_at;
+        $end = $this->ends_at ?? $start->copy()->addHours(2);
+
+        $details = trim(($this->description ?? '')."\n\nOrganized by {$this->organizer?->name}");
+        $location = trim(($this->venue ?? '').($this->location ? ', '.$this->location : ''));
+
+        return GoogleCalendar::url(
+            $this->title,
+            $start,
+            $end,
+            $details,
+            $location,
+        );
     }
 
     public function attendees()
@@ -66,7 +94,10 @@ class Event extends Model
     // Chat is open to the organizer and anyone marked "going"
     public function canChat(User $user): bool
     {
-        if ($this->user_id === $user->id) return true;
+        if ($this->user_id === $user->id) {
+            return true;
+        }
+
         return $this->attendees()->where('users.id', $user->id)->exists();
     }
 
@@ -83,6 +114,7 @@ class Event extends Model
     public function userStatus(User $user): ?string
     {
         $row = \DB::table('event_user')->where('event_id', $this->id)->where('user_id', $user->id)->pluck('type');
+
         return $row->contains('going') ? 'going' : ($row->contains('saved') ? 'saved' : ($row->contains('interested') ? 'interested' : null));
     }
 }

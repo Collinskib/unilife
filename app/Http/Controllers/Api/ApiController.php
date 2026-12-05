@@ -810,6 +810,7 @@ HTML);
             'subject' => 'nullable|string|max:120',
             'university_id' => 'nullable|exists:universities,id',
             'is_public' => 'nullable|boolean',
+            'next_meeting_at' => 'nullable|date',
         ]);
         if ($request->hasFile('cover_image')) {
             $data['cover_image'] = $request->file('cover_image')->store('study-groups', 'public');
@@ -820,6 +821,24 @@ HTML);
         $group->members()->attach($request->user()->id, ['role' => 'admin']);
 
         return response()->json($this->groupJson($group->fresh(['university', 'creator'])->loadCount('members')), 201);
+    }
+
+    public function updateGroup(Request $request, StudyGroup $group)
+    {
+        $user = $request->user();
+        abort_unless($group->created_by === $user->id || $group->members()->wherePivot('role', 'admin')->where('users.id', $user->id)->exists(), 403);
+
+        $data = $request->validate([
+            'name' => 'sometimes|string|max:120',
+            'description' => 'nullable|string|max:2000',
+            'course' => 'nullable|string|max:120',
+            'subject' => 'nullable|string|max:120',
+            'next_meeting_at' => 'nullable|date',
+        ]);
+
+        $group->update($data);
+
+        return response()->json($this->groupJson($group->fresh(['university', 'creator'])->loadCount('members')));
     }
 
     public function questionShow(Request $request, StudyQuestion $question)
@@ -944,6 +963,8 @@ HTML);
             'members_count' => $g->members_count ?? $g->members()->count(),
             'creator' => $g->creator?->name,
             'is_public' => (bool) $g->is_public,
+            'next_meeting_at' => $g->next_meeting_at?->toIso8601String(),
+            'calendar_url' => $g->calendarUrl(),
             'joined' => $joined,
         ];
     }
@@ -1059,6 +1080,7 @@ HTML);
             'organizer' => $e->organizer?->name,
             'attendees_count' => $e->attendees_count ?? $e->attendees()->count(),
             'cover' => $e->coverUrl(),
+            'calendar_url' => $e->calendarUrl(),
             'is_free' => ! (bool) $e->is_paid,
             'price' => $e->price,
         ];

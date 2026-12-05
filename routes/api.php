@@ -55,6 +55,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/study', [ApiController::class, 'study']);
     Route::post('/study-groups', [ApiController::class, 'createGroup']);
+    Route::patch('/study-groups/{group}', [ApiController::class, 'updateGroup']);
     Route::post('/study-groups/{group}/join', [ApiController::class, 'joinGroup']);
     Route::get('/study/questions/{question}', [ApiController::class, 'questionShow']);
     Route::post('/study/questions', [ApiController::class, 'storeQuestion']);
