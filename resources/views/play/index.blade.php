@@ -3,14 +3,14 @@
 
     <div class="mb-6">
         <h1 class="text-2xl font-extrabold">Make your play <span class="block w-10 h-1 bg-uni-gold rounded-full mt-1"></span></h1>
-        <p class="text-sm text-white/60 mt-2">Your weekend itinerary — events you've added with 🎯, in order.</p>
+        <p class="text-sm text-white/60 mt-2">Your weekend itinerary — events you've added, in order.</p>
     </div>
 
     @if($days->isEmpty())
         <div class="bg-uni-cream text-uni-ink rounded-2xl p-10 text-center">
             <div class="text-4xl mb-3">🎯</div>
             <p class="font-extrabold text-lg">No plays planned yet</p>
-            <p class="text-sm text-uni-ink/60 mt-1">Browse events and tap 🎯 "Add to play" to build your weekend.</p>
+            <p class="text-sm text-uni-ink/60 mt-1">Browse events and tap “Add to weekend” to build your itinerary.</p>
             <a href="{{ route('events.index') }}" class="inline-block mt-4 bg-uni-gold text-uni-tealdeep font-bold px-6 py-2 rounded-full text-sm">Browse events</a>
         </div>
     @else

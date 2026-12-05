@@ -36,7 +36,9 @@
                             <button class="px-4 py-1.5 rounded-full text-sm font-bold {{ $st === 'going' ? 'bg-uni-teal text-uni-gold border border-uni-gold/40' : 'bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark' }}">{{ $st === 'going' ? '✓ Joined' : 'Join' }}</button>
                         </form>
                         <form method="POST" action="{{ route('events.play', $event) }}">@csrf
-                            <button class="px-3 py-1.5 rounded-full text-sm font-bold border transition {{ $inPlay ? 'bg-uni-teal text-uni-gold border-uni-gold/40' : 'border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold' }}">🎯</button>
+                            <button class="px-3 py-1.5 rounded-full text-sm font-bold border transition {{ $inPlay ? 'bg-uni-teal text-uni-gold border-uni-gold/40' : 'border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold' }}" title="{{ $inPlay ? 'In my weekend' : 'Add to weekend' }}">
+                                <svg class="w-4 h-4 inline -mt-0.5" fill="{{ $inPlay ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+                            </button>
                         </form>
                     </div>
                 </div>

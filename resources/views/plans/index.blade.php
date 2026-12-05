@@ -24,7 +24,7 @@
             <h2 class="font-extrabold mb-3">🎯 Make your play</h2>
             @forelse($playEvents as $e)
                 <a href="{{ route('events.show', $e) }}" class="block py-2.5 border-b border-uni-ink/10 last:border-0 hover:text-uni-teal"><div class="font-bold text-sm">{{ $e->title }}</div><div class="text-xs text-uni-ink/60">{{ $e->starts_at->format('D, j M · g:i A') }} · {{ $e->venue }}</div></a>
-            @empty<p class="text-sm text-uni-ink/50">No plays planned. <a href="{{ route('events.index') }}" class="text-uni-teal font-semibold underline">Tap 🎯 on any event</a> or <a href="{{ route('play.index') }}" class="text-uni-teal font-semibold underline">open Make your play</a>.</p>@endforelse
+            @empty<p class="text-sm text-uni-ink/50">No plays planned. <a href="{{ route('events.index') }}" class="text-uni-teal font-semibold underline">Tap “Add to weekend” on any event</a> or <a href="{{ route('play.index') }}" class="text-uni-teal font-semibold underline">open Make your play</a>.</p>@endforelse
             @if($playEvents->isNotEmpty())<a href="{{ route('play.index') }}" class="inline-block mt-2 text-xs font-bold text-uni-teal hover:underline">View full play →</a>@endif
         </div>
         <div class="bg-uni-cream text-uni-ink rounded-2xl p-5">
