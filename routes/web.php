@@ -89,6 +89,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/sell/{listing}', [ListingController::class, 'destroy'])->name('listings.destroy');
     Route::post('/sell/{listing}/save', [ListingController::class, 'save'])->name('listings.save');
     Route::post('/sell/{listing}/sold', [ListingController::class, 'sold'])->name('listings.sold');
+    Route::post('/sell/{listing}/reviews', [ListingController::class, 'storeReview'])->name('listings.reviews.store');
+    Route::delete('/sell/{listing}/reviews/{review}', [ListingController::class, 'destroyReview'])->name('listings.reviews.destroy');
+    Route::post('/sell/{listing}/reviews/{review}/reply', [ListingController::class, 'replyReview'])->name('listings.reviews.reply');
 
     // Messages
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');

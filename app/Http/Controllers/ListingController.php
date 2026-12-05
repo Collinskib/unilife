@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Listing;
+use App\Models\ListingReview;
 use App\Models\University;
 use Illuminate\Http\Request;
 
@@ -39,6 +40,7 @@ class ListingController extends Controller
         }
 
         $listings = $query->latest()->paginate(12)->withQueryString();
+        $listings->loadAvg('reviews', 'rating')->loadCount('reviews');
         $savedIds = $user->savedListings()->pluck('listings.id')->flip();
 
         return view('listings.index', [
@@ -113,12 +115,55 @@ class ListingController extends Controller
         $listing->load(['seller.university', 'university']);
         $user = auth()->user();
 
+        $reviews = $listing->reviews()->with('reviewer')->latest()->get();
+        $myReview = $user ? $reviews->firstWhere('user_id', $user->id) : null;
+
         return view('listings.show', [
             'listing' => $listing,
             'saved' => $user->savedListings()->where('listings.id', $listing->id)->exists(),
             'isOwner' => $listing->user_id === $user->id,
             'sellerListings' => $listing->seller->listings()->where('status', 'active')->where('id', '!=', $listing->id)->limit(4)->get(),
+            'reviews' => $reviews,
+            'myReview' => $myReview,
+            'averageRating' => $reviews->avg('rating'),
         ]);
+    }
+
+    public function storeReview(Request $request, Listing $listing)
+    {
+        abort_if($listing->user_id === $request->user()->id, 403, 'You can\'t review your own listing.');
+
+        $data = $request->validate([
+            'rating' => 'required|integer|min:1|max:5',
+            'body' => 'nullable|string|max:1000',
+        ]);
+
+        ListingReview::updateOrCreate(
+            ['listing_id' => $listing->id, 'user_id' => $request->user()->id],
+            ['rating' => $data['rating'], 'body' => $data['body'] ?? null]
+        );
+
+        return back()->with('status', 'Review saved.');
+    }
+
+    public function destroyReview(Listing $listing, ListingReview $review)
+    {
+        abort_unless($review->listing_id === $listing->id, 404);
+        abort_unless($review->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
+        $review->delete();
+
+        return back()->with('status', 'Review deleted.');
+    }
+
+    public function replyReview(Request $request, Listing $listing, ListingReview $review)
+    {
+        abort_unless($review->listing_id === $listing->id, 404);
+        abort_unless($listing->user_id === $request->user()->id || $request->user()->role === 'admin', 403);
+
+        $data = $request->validate(['reply' => 'required|string|max:1000']);
+        $review->update(['seller_reply' => $data['reply'], 'seller_reply_at' => now()]);
+
+        return back()->with('status', 'Reply posted.');
     }
 
     public function edit(Listing $listing)

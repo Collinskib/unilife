@@ -224,6 +224,20 @@ HTML);
             'counties' => County::orderBy('name')->get(['id', 'name']),
             'categories' => Event::CATEGORIES ?? [],
             'listing_categories' => Listing::CATEGORIES ?? [],
+            // Marketplace tabs (Marketplace / Services / Housing) — mobile
+            // renders these as the top-level sections, mirroring /sell.
+            'listing_types' => Listing::TYPES,
+            'listing_categories_by_type' => [
+                'product' => Listing::CATEGORIES,
+                'service' => Listing::SERVICE_CATEGORIES,
+                'housing' => Listing::HOUSING_CATEGORIES,
+            ],
+            'listing_price_units' => Listing::PRICE_UNITS,
+            'listing_price_units_by_type' => [
+                'product' => [],
+                'service' => Listing::SERVICE_PRICE_UNITS,
+                'housing' => Listing::HOUSING_PRICE_UNITS,
+            ],
         ]);
     }
 
@@ -498,7 +512,7 @@ HTML);
 
         return response()->json($this->listingJson($listing->load(['seller', 'university'])) + [
             'saved' => $user->savedListings()->where('listings.id', $listing->id)->exists(),
-            'is_mine' => $listing->seller_id === $user->id,
+            'is_mine' => $listing->user_id === $user->id,
         ]);
     }
 
@@ -549,6 +563,61 @@ HTML);
         $listing = Listing::create($data);
 
         return response()->json(['ok' => true, 'listing' => $this->listingJson($listing->load(['seller', 'university']))], 201);
+    }
+
+    public function updateListing(Request $request, Listing $listing)
+    {
+        $user = $request->user();
+        abort_unless($listing->user_id === $user->id || $user->role === 'admin', 403);
+
+        $type = $listing->type ?: 'product';
+        $priceUnits = $type === 'service' ? Listing::SERVICE_PRICE_UNITS : ($type === 'housing' ? Listing::HOUSING_PRICE_UNITS : []);
+        $data = $request->validate([
+            'title' => 'required|string|max:160',
+            'description' => 'nullable|string|max:4000',
+            'price' => 'required|numeric|min:0',
+            'negotiable' => 'nullable|boolean',
+            'category' => 'required|string',
+            'condition' => $type === 'product' ? 'required|in:new,used' : 'nullable|in:new,used',
+            'price_unit' => $type === 'product' ? 'nullable' : 'required|in:'.implode(',', $priceUnits),
+            'pickup_location' => 'nullable|string|max:160',
+            'university_id' => 'required|exists:universities,id',
+            'images.*' => 'nullable|image|max:5120',
+        ]);
+        $data['negotiable'] = $request->boolean('negotiable');
+        if ($type === 'product') {
+            $data['condition'] = $data['condition'] ?? 'used';
+            $data['price_unit'] = null;
+        }
+        if ($request->hasFile('images')) {
+            $paths = [];
+            foreach (array_slice($request->file('images'), 0, 5) as $img) {
+                $paths[] = $img->store('listings', 'public');
+            }
+            $data['images'] = $paths;
+        }
+
+        $listing->update($data);
+
+        return response()->json(['ok' => true, 'listing' => $this->listingJson($listing->fresh(['seller', 'university']))]);
+    }
+
+    public function destroyListing(Request $request, Listing $listing)
+    {
+        $user = $request->user();
+        abort_unless($listing->user_id === $user->id || $user->role === 'admin', 403);
+        $listing->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function toggleSold(Listing $listing)
+    {
+        $user = request()->user();
+        abort_unless($listing->user_id === $user->id || $user->role === 'admin', 403);
+        $listing->update(['status' => $listing->status === 'sold' ? 'active' : 'sold']);
+
+        return response()->json(['ok' => true, 'is_sold' => $listing->status === 'sold']);
     }
 
     // ---------- events ----------

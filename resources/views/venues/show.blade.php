@@ -9,6 +9,12 @@
         @if($venue->is_featured)<span class="inline-block mt-2 bg-uni-gold text-uni-tealdeep text-xs font-bold px-3 py-1 rounded-full">★ Featured venue</span>@endif
     </div>
 
+    @if($venue->imageUrl())
+        <div class="mb-6 rounded-2xl overflow-hidden h-56 md:h-72 bg-uni-teallight">
+            <img src="{{ $venue->imageUrl() }}" class="w-full h-full object-cover" alt="{{ $venue->name }}">
+        </div>
+    @endif
+
     <h2 class="font-extrabold mb-3">Upcoming events here <span class="text-xs font-normal text-white/50">({{ $events->count() }})</span></h2>
     <div class="grid gap-4 md:grid-cols-2">
         @forelse($events as $event)

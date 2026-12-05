@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Venue extends Model
 {
     protected $fillable = [
-        'name', 'location', 'description', 'university_id',
+        'name', 'location', 'description', 'image', 'university_id',
         'is_featured', 'is_active',
     ];
 
@@ -35,6 +35,11 @@ class Venue extends Model
             ->where('status', 'active')
             ->where('starts_at', '>=', now()->subDay())
             ->orderBy('starts_at');
+    }
+
+    public function imageUrl(): ?string
+    {
+        return $this->image ? asset($this->image) : null;
     }
 
     public function scopeActive($query)

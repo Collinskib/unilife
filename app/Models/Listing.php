@@ -34,6 +34,7 @@ class Listing extends Model
     ];
 
     public const SERVICE_PRICE_UNITS = ['fixed', 'hour', 'session'];
+
     public const HOUSING_PRICE_UNITS = ['month', 'week', 'semester', 'fixed'];
 
     protected $fillable = [
@@ -50,12 +51,24 @@ class Listing extends Model
         ];
     }
 
-    public function seller() { return $this->belongsTo(User::class, 'user_id'); }
-    public function university() { return $this->belongsTo(University::class); }
+    public function seller()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function university()
+    {
+        return $this->belongsTo(University::class);
+    }
 
     public function savers()
     {
         return $this->belongsToMany(User::class, 'listing_saves')->withTimestamps();
+    }
+
+    public function reviews()
+    {
+        return $this->hasMany(ListingReview::class);
     }
 
     public function firstImage(): ?string
