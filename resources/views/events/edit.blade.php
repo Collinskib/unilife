@@ -4,7 +4,7 @@
     <form method="POST" action="{{ route('events.update', $event) }}" enctype="multipart/form-data" class="bg-uni-cream text-uni-ink rounded-2xl p-5 md:p-7 space-y-4 max-w-2xl">
         @csrf @method('PUT')
         <div><label class="text-sm font-bold">Event name *</label><input name="title" value="{{ old('title', $event->title) }}" required class="mt-1 w-full rounded-xl border-uni-ink/15"></div>
-        <div><label class="text-sm font-bold">Cover image</label><input type="file" name="cover_image" accept="image/*" class="mt-1 w-full text-sm">@if($event->cover_image)<img src="{{ Storage::url($event->cover_image) }}" class="mt-2 h-24 rounded-lg object-cover">@endif</div>
+        <div><label class="text-sm font-bold">Cover image</label><input type="file" name="cover_image" accept="image/*" class="mt-1 w-full text-sm">@if($event->cover_image)<img src="{{ $event->coverUrl() }}" class="mt-2 h-24 rounded-lg object-cover">@endif</div>
         <div><label class="text-sm font-bold">Description</label><textarea name="description" rows="4" class="mt-1 w-full rounded-xl border-uni-ink/15">{{ old('description', $event->description) }}</textarea></div>
         <div class="grid md:grid-cols-2 gap-4">
             <div><label class="text-sm font-bold">Category *</label><select name="category" class="mt-1 w-full rounded-xl border-uni-ink/15">@foreach($categories as $cat)<option @selected(old('category', $event->category)===$cat)>{{ $cat }}</option>@endforeach</select></div>

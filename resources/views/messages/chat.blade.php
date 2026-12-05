@@ -35,8 +35,10 @@
                     </span>
                     <span class="who"><b>{{ $c->is_group ? ($c->name ?: 'Group chat') : ($c->other?->name ?? 'Student') }}</b>
                         <small>{{ $c->latestMessage ? Str::limit($c->latestMessage->deleted_at ? '🚫 deleted' : ($c->latestMessage->body ?: '📎 attachment'), 40) : 'Say hello 👋' }}</small></span>
+                    <span class="cmeta"><small class="ctime">{{ $c->latestMessage?->created_at?->isToday() ? $c->latestMessage->created_at->format('g:i A') : ($c->latestMessage?->created_at?->isYesterday() ? 'Yesterday' : $c->latestMessage?->created_at?->format('j M')) }}</small>
                     @if($c->unread)<span class="unread">{{ $c->unread }}</span>@endif
                     @if($c->muted)<small title="Muted">🔇</small>@endif
+                    </span>
                     <button type="button" class="delchat" data-url="{{ route('chat.post', $c) }}" data-do="clear" title="Delete chat" aria-label="Delete chat">🗑</button>
                 </a>
             @endforeach
@@ -76,9 +78,13 @@
                 <button type="button" class="icon-btn" id="seldel" title="Delete">🗑</button>
             </div>
             <div class="msgs" id="msgs" data-last="{{ $conversation->messages->last()?->id ?? 0 }}">
-                @php $me = auth()->user(); @endphp
+                @php $me = auth()->user(); $prevDay = null; @endphp
                 @foreach($conversation->messages as $m)
                     @continue($m->hiddenFor($me->id))
+                    @if($prevDay === null || $m->created_at->toDateString() !== $prevDay)
+                        <div class="datechip">{{ $m->created_at->isToday() ? 'Today' : ($m->created_at->isYesterday() ? 'Yesterday' : $m->created_at->format('j F Y')) }}</div>
+                    @endif
+                    @php $prevDay = $m->created_at->toDateString(); @endphp
                     @php $mMine = $m->user_id === $me->id; $mDel = (bool) $m->deleted_at; @endphp
                     <div class="bubble {{ $mMine ? 'me' : 'them' }}{{ $mDel ? ' deleted' : '' }}" data-mid="{{ $m->id }}">
                         <input type="checkbox" class="selcheck" tabindex="-1" aria-label="Select message">
@@ -242,9 +248,25 @@
           +'<div class="msgmenu"><button type="button" class="msg-op" aria-label="Message options" title="Options">⋮</button>'
           +'<div class="msgops" hidden><button type="button" data-sel-msg>✓ Select</button></div></div>';
       }
+      function dayLabel(iso){
+        if(!iso)return '';
+        var d=new Date(iso),t=new Date(),y=new Date(Date.now()-864e5);
+        if(d.toDateString()===t.toDateString())return 'Today';
+        if(d.toDateString()===y.toDateString())return 'Yesterday';
+        return d.toLocaleDateString([],{day:'numeric',month:'long',year:d.getFullYear()!==t.getFullYear()?'numeric':undefined});
+      }
+      var chips=box.querySelectorAll('.datechip');
+      var lastDay=chips.length?chips[chips.length-1].textContent:'';
+      function maybeDayChip(iso){
+        var dl=dayLabel(iso);if(!dl||dl===lastDay)return;
+        lastDay=dl;
+        var ch=document.createElement('div');ch.className='datechip';ch.textContent=dl;
+        box.insertBefore(ch,tind);
+      }
       function add(m){
         var b=document.createElement('div');
         var mine = m.sender_id==myId;
+        maybeDayChip(m.at);
         b.className='bubble '+(mine?'me':'them')+(m.deleted?' deleted':'');
         b.dataset.mid=m.id;
         if(m.deleted){
@@ -316,7 +338,13 @@
       setInterval(poll,5000);
 
       var _tp = 0, csrf = document.querySelector('#composer input[name=_token]').value;
-      document.getElementById('msgbody').addEventListener('input', function(){
+      var msgInp=document.getElementById('msgbody'),micBtn=document.getElementById('micbtn'),sendBtn=document.getElementById('sendbtn');
+      function syncSend(){
+        var has=!!(msgInp.value.trim()||(document.getElementById('attach').files||[]).length);
+        micBtn.hidden=has;sendBtn.hidden=!has;
+      }
+      msgInp.addEventListener('input', function(){
+        syncSend();
         var now = Date.now();
         if (!this.value.trim() || now - _tp < 2500) return;
         _tp = now;
@@ -324,6 +352,7 @@
         fd.append('_token', csrf); fd.append('do', 'typing');
         fetch(postUrl, {method:'POST', body:fd, headers:{'X-Requested-With':'fetch'}}).catch(function(){});
       });
+      syncSend();
 
       var repInput = document.getElementById('repmsgid');
       document.addEventListener('click', function(ev){
@@ -342,12 +371,12 @@
       });
 
       var editId=0,editChip=document.getElementById('editchip');
-      function clearEdit(){editId=0;editChip.hidden=true;document.getElementById('sendbtn').textContent='Send';}
+      function clearEdit(){editId=0;editChip.hidden=true;document.getElementById('sendbtn').textContent='Send';syncSend();}
       function startEdit(bub){
         var t=bub.querySelector('.msg-text');if(!t)return;
         editId=+bub.dataset.mid;
         var inp=document.getElementById('msgbody');
-        inp.value=t.innerText;editChip.hidden=false;
+        inp.value=t.innerText;editChip.hidden=false;syncSend();
         document.getElementById('sendbtn').textContent='Save';inp.focus();
       }
       document.getElementById('editcancel').addEventListener('click',function(){clearEdit();});
@@ -528,7 +557,7 @@
             .then(function(r){return r.json()})
             .then(function(j){
               btn.disabled=false;
-              if(j.ok){if(bub)applyEdit(bub,eb);clearEdit();inp.value='';inp.focus();}
+              if(j.ok){if(bub)applyEdit(bub,eb);clearEdit();inp.value='';syncSend();inp.focus();}
             })
             .catch(function(){btn.disabled=false;});
           return;
@@ -541,7 +570,7 @@
           .then(function(r){return r.json()})
           .then(function(j){
             btn.disabled=false;
-            if(j.ok&&j.message){add(j.message);last=+j.message.id;inp.value='';fileInp.value='';chip.hidden=true;syncOnce();syncPrev();clearReply();inp.focus();}
+            if(j.ok&&j.message){add(j.message);last=+j.message.id;inp.value='';fileInp.value='';chip.hidden=true;syncOnce();syncPrev();clearReply();syncSend();inp.focus();}
           })
           .catch(function(){btn.disabled=false;});
       });
@@ -554,7 +583,7 @@
           if(!ev.target.closest('.pickpop'))p.hidden=true;
         });
         var eb=ev.target.closest('[data-e]');
-        if(eb){var inp=document.getElementById('msgbody');inp.value+=eb.getAttribute('data-e');inp.focus();}
+        if(eb){var inp=document.getElementById('msgbody');inp.value+=eb.getAttribute('data-e');syncSend();inp.focus();}
       });
 
       var fileInp2=document.getElementById('attach'),chip2=document.getElementById('attachchip'),
@@ -583,7 +612,7 @@
       fileInp2.addEventListener('change',function(){
         chip2.hidden=!this.files.length;
         if(this.files.length)chip2.textContent='📎 '+this.files[0].name;
-        syncOnce();syncPrev();
+        syncOnce();syncPrev();syncSend();
       });
       var oncetoggle=document.getElementById('oncetoggle');
       function syncOnce(){

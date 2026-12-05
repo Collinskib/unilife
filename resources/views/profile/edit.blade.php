@@ -7,10 +7,16 @@
             <h2 class="font-extrabold mb-3">Photos</h2>
             <form method="POST" action="{{ route('profile.photo') }}" enctype="multipart/form-data" class="space-y-3">
                 @csrf
+                @method('PATCH')
                 <div class="flex items-center gap-4">
-                    <div class="w-16 h-16 rounded-2xl bg-uni-teal text-uni-gold flex items-center justify-center font-bold overflow-hidden shrink-0">@if($user->avatar)<img src="{{ Storage::url($user->avatar) }}" class="w-full h-full object-cover">@else{{ $user->initials() }}@endif</div>
+                    <label for="avatarFile" class="relative w-16 h-16 rounded-2xl bg-uni-teal text-uni-gold flex items-center justify-center font-bold overflow-visible shrink-0 cursor-pointer" title="Change profile photo">
+                        <span class="w-16 h-16 rounded-2xl overflow-hidden flex items-center justify-center">@if($user->avatar)<img src="{{ Storage::url($user->avatar) }}" class="w-full h-full object-cover">@else{{ $user->initials() }}@endif</span>
+                        <span class="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-uni-gold text-uni-tealdeep flex items-center justify-center shadow">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Z"/></svg>
+                        </span>
+                    </label>
                     <img id="avprev" class="hidden w-16 h-16 rounded-2xl object-cover shrink-0" alt="">
-                    <div class="flex-1"><label class="text-sm font-bold">Profile photo</label><input type="file" name="avatar" accept="image/*" class="block mt-1 text-sm w-full" data-preview="#avprev" data-crop="1"></div>
+                    <div class="flex-1"><label for="avatarFile" class="text-sm font-bold cursor-pointer">Profile photo <span class="text-uni-teal font-semibold">· tap the pencil to change</span></label><input id="avatarFile" type="file" name="avatar" accept="image/*" class="hidden" data-preview="#avprev" data-crop="1"></div>
                 </div>
                 <div><label class="text-sm font-bold">Cover photo</label><img id="covprev" class="hidden w-full h-32 rounded-xl object-cover mt-2" alt=""><input type="file" name="cover_photo" accept="image/*" class="block mt-1 text-sm w-full" data-preview="#covprev"></div>
                 <button class="bg-uni-teal text-white font-bold px-5 py-2 rounded-full text-sm">Upload photos</button>

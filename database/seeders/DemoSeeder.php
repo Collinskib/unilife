@@ -68,6 +68,15 @@ class DemoSeeder extends Seeder
             ['Bible Study & Worship Evening', 'Weekly Christian union fellowship. All welcome.', 'Religious Activities', 'Chapel Hall', 1, $ku->id, $users[2]->id, 0],
             ['Naivasha Road Trip', 'Weekend getaway — Hell\'s Gate hiking and boat ride. Limited seats!', 'Trips & Adventures', 'Departure: Main Gate', 9, $uon->id, $users[1]->id, 1],
         ];
+        $covers = [
+            'Campus Open Mic' => 'images/events/open-mic.jpg',
+            'Intercampus Football Tournament' => 'images/events/football.jpg',
+            'Tech Career Fair 2026' => 'images/events/career-fair.jpg',
+            'MMUST Tamasha Cultural Festival' => 'images/events/tamasha.jpg',
+            'Startup Weekend Nairobi' => 'images/events/startup.jpg',
+            'Bible Study & Worship Evening' => 'images/events/worship.jpg',
+            'Naivasha Road Trip' => 'images/events/naivasha.jpg',
+        ];
         foreach ($events as [$title, $desc, $cat, $venue, $days, $uid, $oid, $paid]) {
             $e = Event::firstOrCreate(['title' => $title], [
                 'user_id' => $oid, 'university_id' => $uid, 'description' => $desc,
@@ -76,6 +85,9 @@ class DemoSeeder extends Seeder
                 'is_paid' => (bool) $paid, 'price' => $paid ? 500 : null,
                 'status' => 'active',
             ]);
+            if (! $e->cover_image && isset($covers[$title])) {
+                $e->update(['cover_image' => $covers[$title]]);
+            }
             foreach (array_slice($users, 0, rand(2, 5)) as $u) {
                 DB::table('event_user')->insertOrIgnore(['event_id' => $e->id, 'user_id' => $u->id, 'type' => 'going', 'created_at' => now(), 'updated_at' => now()]);
             }

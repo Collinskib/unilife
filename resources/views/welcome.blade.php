@@ -39,9 +39,9 @@
         </a>
         <nav class="lp-links" aria-label="Primary">
             <a href="#features">Discover</a>
-            <a href="#events">Events</a>
-            <a href="#market">Marketplace</a>
-            <a href="#study">Study</a>
+            <a href="{{ route('events.index') }}">Events</a>
+            <a href="{{ route('listings.index') }}">Marketplace</a>
+            <a href="{{ route('study.index') }}">Study</a>
         </nav>
         <div class="lp-cta">
             <a href="{{ route('login') }}" class="lp-login">Log in</a>
@@ -54,9 +54,9 @@
     </div>
     <div class="lp-mobile-menu" x-show="m" x-cloak>
         <a href="#features" @click="m=false">Discover</a>
-        <a href="#events" @click="m=false">Events</a>
-        <a href="#market" @click="m=false">Marketplace</a>
-        <a href="#study" @click="m=false">Study</a>
+        <a href="{{ route('events.index') }}">Events</a>
+        <a href="{{ route('listings.index') }}">Marketplace</a>
+        <a href="{{ route('study.index') }}">Study</a>
         <a href="{{ route('login') }}">Log in</a>
         <a href="{{ route('register') }}" class="lp-btn lp-btn-primary">Join UniLife — Free</a>
     </div>
@@ -324,9 +324,9 @@
             <div>
                 <h4>Explore</h4>
                 <a href="#features">Discover</a>
-                <a href="#events">Events</a>
-                <a href="#market">Marketplace</a>
-                <a href="#study">Study</a>
+                <a href="{{ route('events.index') }}">Events</a>
+                <a href="{{ route('listings.index') }}">Marketplace</a>
+                <a href="{{ route('study.index') }}">Study</a>
                 <a href="#faq">FAQ</a>
             </div>
             <div>
