@@ -15,7 +15,7 @@
             <x-input-error :messages="$errors->get('password')" class="mt-1" />
         </div>
         <div class="flex items-center justify-between text-sm">
-            <label class="flex items-center gap-2 text-uni-ink/70"><input type="checkbox" name="remember" class="rounded text-uni-teal"> Remember me</label>
+            <label class="flex items-center gap-2 text-uni-ink/70"><input type="checkbox" name="remember" checked class="rounded text-uni-teal"> Remember me</label>
             @if (Route::has('password.request'))<a href="{{ route('password.request') }}" class="text-uni-teal font-semibold hover:underline">Forgot password?</a>@endif
         </div>
         <button class="w-full bg-uni-gold hover:bg-uni-golddark text-uni-tealdeep font-extrabold py-3 rounded-full transition">Log in</button>

@@ -57,6 +57,9 @@ STATUS=$APP/public/deploy-status.txt
 
         # Only run artisan steps once .env exists with a DB password.
         if grep -q '^DB_PASSWORD=.' "$APP/.env" 2>/dev/null; then
+            # Keep login sessions alive for a week — the stock 120-minute
+            # lifetime was logging users out mid-session.
+            sed -i 's/^SESSION_LIFETIME=.*/SESSION_LIFETIME=10080/' "$APP/.env"
             "$PHP_BIN" artisan migrate --force
             "$PHP_BIN" artisan storage:link 2>/dev/null || true
             "$PHP_BIN" artisan config:cache

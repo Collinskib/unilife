@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Api\ApiController;
+use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\ChatApiController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\DeleteAccountController;
@@ -16,8 +18,6 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StudyController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Auth\GoogleAuthController;
-use App\Http\Controllers\Auth\OnboardingController;
 
 Route::get('/', fn () => auth()->check() ? redirect()->route('events.index') : view('welcome'));
 
@@ -107,6 +107,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/study/questions', [StudyController::class, 'storeQuestion'])->name('study.questions.store');
     Route::get('/study/questions/{question}', [StudyController::class, 'showQuestion'])->name('study.questions.show');
     Route::post('/study/questions/{question}/answers', [StudyController::class, 'storeAnswer'])->name('study.answers.store');
+    Route::post('/study/questions/{question}/like', [StudyController::class, 'toggleLike'])->name('study.questions.like');
+    Route::post('/study/questions/{question}/close', [StudyController::class, 'toggleClose'])->name('study.questions.close');
+    Route::post('/study/answers/{answer}/upvote', [StudyController::class, 'toggleUpvote'])->name('study.answers.upvote');
 
     // My Plans, notifications, communities, reports
     Route::get('/plans', PlanController::class)->name('plans.index');
