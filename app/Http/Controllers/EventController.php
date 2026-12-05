@@ -49,7 +49,7 @@ class EventController extends Controller
             $query->whereYear('starts_at', $monthDate->year)->whereMonth('starts_at', $monthDate->month);
         }
 
-        $events = $query->orderBy('starts_at')->paginate(12)->withQueryString();
+        $events = $query->orderByDesc('attendees_count')->orderBy('starts_at')->paginate(12)->withQueryString();
 
         $statuses = $events->getCollection()->mapWithKeys(fn ($e) => [$e->id => $e->userStatus($user)]);
         $playIds = $events->getCollection()->filter(fn ($e) => $e->inPlay($user))->keys();

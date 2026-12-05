@@ -7,6 +7,7 @@ use App\Models\University;
 use App\Models\User;
 use App\Models\Venue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -99,6 +100,25 @@ class DiscoveryPlayTest extends TestCase
         $this->getJson('/api/play')->assertOk()
             ->assertJsonFragment(['title' => 'Sat show'])
             ->assertJsonPath('0.in_play', true);
+    }
+
+    public function test_events_index_orders_by_popularity(): void
+    {
+        $user = User::factory()->create();
+        $cat = 'Sports & Games';
+        $this->event($user, ['title' => 'Quiet event', 'starts_at' => now()->addDay(), 'category' => $cat]);
+        $hit = $this->event($user, ['title' => 'Popular event', 'starts_at' => now()->addDays(5), 'category' => $cat]);
+
+        foreach (range(1, 3) as $i) {
+            DB::table('event_user')->insert([
+                'event_id' => $hit->id, 'user_id' => User::factory()->create()->id,
+                'type' => 'going', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+
+        // category filter hides the picks/weekend rails so only the grid order is asserted
+        $this->actingAs($user)->get('/events?'.http_build_query(['category' => $cat]))->assertOk()
+            ->assertSeeInOrder(['Popular event', 'Quiet event']);
     }
 
     public function test_venues_api_and_event_venue_link(): void
