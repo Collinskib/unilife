@@ -94,22 +94,53 @@ class DemoSeeder extends Seeder
             DB::table('event_user')->insertOrIgnore(['event_id' => $e->id, 'user_id' => $users[7]->id, 'type' => 'interested', 'created_at' => now(), 'updated_at' => now()]);
         }
 
-        $listings = [
-            ['Used textbooks — Economics set', 'Microeconomics, Statistics for Business, Principles of Management. Good condition, minimal highlighting.', 800, 'Books', 'used', $uon->id, $users[0]->id],
-            ['Desk lamp', 'Adjustable LED desk lamp, perfect for late-night study. Barely used.', 650, 'Furniture', 'used', $uon->id, $users[1]->id],
-            ['Scientific calculator fx-991', 'Casio fx-991ES Plus, works perfectly. Selling because I graduated.', 1200, 'Electronics', 'used', $jkuat->id, $users[3]->id],
-            ['Handmade beaded handbags', 'Custom Maasai beadwork bags. Made to order, any colors.', 1500, 'Fashion', 'new', $ku->id, $users[2]->id],
-            ['Samosa Tuesdays', 'Fresh samosas every Tuesday — beef, chicken or veggie. Delivery around campus.', 50, 'Food', 'new', $uon->id, $users[6]->id],
-            ['Hair braiding & styling', 'Box braids, knotless, twists. House calls around hostels. Book a slot!', 800, 'Student services', 'new', $ku->id, $users[5]->id],
-            ['Roommate wanted — 2BR Kileleshwa', 'Looking for a female roommate to share a 2-bedroom. KES 9k/month each.', 9000, 'Accommodation', 'new', $uon->id, $users[4]->id],
-            ['HP laptop i5 8GB/256GB', 'HP EliteBook, clean, battery 4hrs. Comes with charger and bag.', 28000, 'Electronics', 'used', $uon->id, $users[7]->id],
+        $seedImage = fn (string $name) => ['images' => ["images/listings/{$name}.jpg"]];
+        $products = [
+            ['Used textbooks — Economics set', 'Microeconomics, Statistics for Business, Principles of Management. Good condition, minimal highlighting.', 800, 'Books', 'used', $uon->id, $users[0]->id, 'books'],
+            ['Desk lamp', 'Adjustable LED desk lamp, perfect for late-night study. Barely used.', 650, 'Furniture', 'used', $uon->id, $users[1]->id, 'lamp'],
+            ['Scientific calculator fx-991', 'Casio fx-991ES Plus, works perfectly. Selling because I graduated.', 1200, 'Electronics', 'used', $jkuat->id, $users[3]->id, 'calculator'],
+            ['Handmade beaded handbags', 'Custom Maasai beadwork bags. Made to order, any colors.', 1500, 'Fashion', 'new', $ku->id, $users[2]->id, 'handbag'],
+            ['Samosa Tuesdays', 'Fresh samosas every Tuesday — beef, chicken or veggie. Delivery around campus.', 50, 'Food', 'new', $uon->id, $users[6]->id, 'food'],
+            ['HP laptop i5 8GB/256GB', 'HP EliteBook, clean, battery 4hrs. Comes with charger and bag.', 28000, 'Electronics', 'used', $uon->id, $users[7]->id, 'laptop'],
         ];
-        foreach ($listings as [$t, $d, $p, $cat, $cond, $uid, $sid]) {
+        $services = [
+            ['Math & Statistics tutoring', 'Step-by-step tutoring for first and second year math, stats and economics. Online or at the library. First session free to meet.', 600, 'session', 'Tutoring & Lessons', $uon->id, $users[0]->id, 'books'],
+            ['Phone & laptop screen repair', 'Cracked screens, batteries and charging ports fixed same day. Genuine parts, 3-month warranty.', 1500, 'fixed', 'Repairs & Maintenance', $uon->id, $users[1]->id, 'laptop'],
+            ['Hair braiding & natural hair care', 'Box braids, knotless, twists and silk presses. House calls around hostels and apartments.', 800, 'session', 'Hair & Beauty', $ku->id, $users[5]->id, 'beauty'],
+            ['Laundry & dry-cleaning pickup', 'Washed, ironed and delivered back to your hostel or apartment. Weekly plans available.', 300, 'fixed', 'Laundry', $uon->id, $users[6]->id, 'laundry'],
+            ['Moving & errand runs', 'Help moving hostels, shops runs, printing, boarding pass printing — anything around campus.', 500, 'fixed', 'Moving & Delivery', $jkuat->id, $users[2]->id, 'food'],
+        ];
+        $housing = [
+            ['Single room — Kilimani', 'Clean self-contained single room, 5 min walk to a matatu stage. Private bathroom, prepaid meter, 24/7 security.', 8000, 'month', 'Single room', $uon->id, $users[4]->id, 'bedroom'],
+            ['Bed-sitter near Kahawa West', 'Furnished bed-sitter with kitchenette and bathroom. Water included, ample parking. Perfect for couples or one student.', 12000, 'month', 'Bed-sitter', $uon->id, $users[1]->id, 'apartment'],
+            ['Shared room — 2 students only', 'One bedroom shared by two. Bills shared, fast WiFi, 10 min to campus gate. Female preferred.', 4500, 'month', 'Shared room', $ku->id, $users[5]->id, 'accommodation'],
+            ['One bedroom apartment — South B', 'Self-contained one bedroom with balcony, fitted kitchen and borehole water. Suitable for 1–2 students.', 15000, 'month', 'One bedroom', $uon->id, $users[3]->id, 'apartment2'],
+            ['Hostel bed space — near campus', 'Single bed space in a mixed hostel 5 min walk from gate. Shared kitchen, DSTV, backup generator.', 3000, 'month', 'Hostel bed space', $uon->id, $users[6]->id, 'laundry'],
+        ];
+        foreach ($products as [$t, $d, $p, $cat, $cond, $uid, $sid, $img]) {
             Listing::firstOrCreate(['title' => $t], [
                 'user_id' => $sid, 'university_id' => $uid, 'description' => $d,
                 'price' => $p, 'category' => $cat, 'condition' => $cond,
-                'negotiable' => in_array($cat, ['Electronics', 'Furniture', 'Accommodation']),
+                'type' => 'product', 'price_unit' => null,
+                ...$seedImage($img),
+                'negotiable' => in_array($cat, ['Electronics', 'Furniture']),
                 'pickup_location' => 'Campus main gate', 'status' => 'active',
+            ]);
+        }
+        foreach ($services as [$t, $d, $p, $unit, $cat, $uid, $sid, $img]) {
+            Listing::firstOrCreate(['title' => $t], [
+                'user_id' => $sid, 'university_id' => $uid, 'description' => $d,
+                'price' => $p, 'category' => $cat, 'type' => 'service', 'price_unit' => $unit,
+                ...$seedImage($img), 'pickup_location' => 'Campus main gate', 'status' => 'active',
+            ]);
+        }
+        foreach ($housing as [$t, $d, $p, $unit, $cat, $uid, $sid, $img]) {
+            Listing::firstOrCreate(['title' => $t], [
+                'user_id' => $sid, 'university_id' => $uid, 'description' => $d,
+                'price' => $p, 'category' => $cat, 'type' => 'housing', 'price_unit' => $unit,
+                ...$seedImage($img),
+                'negotiable' => in_array($cat, ['One bedroom', 'Bed-sitter', 'Whole house / apartment']),
+                'pickup_location' => 'Off-campus', 'status' => 'active',
             ]);
         }
 

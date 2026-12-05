@@ -3,24 +3,25 @@
     <div class="max-w-3xl">
         <div class="bg-uni-cream text-uni-ink rounded-2xl overflow-hidden shadow-lg">
             <div class="h-56 md:h-72 bg-uni-teallight relative">
-                @if($listing->firstImage())<img src="{{ Storage::url($listing->firstImage()) }}" class="w-full h-full object-cover">@else
+                @if($listing->firstImage())<img src="{{ $listing->imageUrl($listing->firstImage()) }}" class="w-full h-full object-cover">@else
                     <div class="w-full h-full flex items-center justify-center text-uni-gold/60"><svg class="w-20 h-20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Z"/></svg></div>
                 @endif
                 @if($listing->status === 'sold')<span class="absolute inset-0 bg-black/60 flex items-center justify-center text-uni-gold font-extrabold text-3xl">SOLD</span>@endif
             </div>
             @if($listing->images && count($listing->images) > 1)
                 <div class="flex gap-2 px-5 pt-3 overflow-x-auto">
-                    @foreach($listing->images as $img)<img src="{{ Storage::url($img) }}" class="h-16 w-16 rounded-lg object-cover shrink-0">@endforeach
+                    @foreach($listing->images as $img)<img src="{{ $listing->imageUrl($img) }}" class="h-16 w-16 rounded-lg object-cover shrink-0">@endforeach
                 </div>
             @endif
             <div class="p-5 md:p-7">
                 <div class="flex flex-wrap items-center gap-2 mb-2">
                     <span class="bg-uni-teal text-uni-gold text-xs font-bold px-3 py-1 rounded-full">{{ $listing->category }}</span>
-                    <span class="text-xs text-uni-ink/60 font-semibold capitalize">{{ $listing->condition }}</span>
+                    @if(($listing->type ?? 'product') === 'product')<span class="text-xs text-uni-ink/60 font-semibold capitalize">{{ $listing->condition }}</span>@endif
+                    <span class="text-xs text-uni-ink/50 font-semibold">{{ \App\Models\Listing::TYPES[$listing->type ?? 'product'] ?? '' }}</span>
                     @if($listing->negotiable)<span class="text-xs text-uni-golddark font-bold">Negotiable</span>@endif
                 </div>
                 <h1 class="text-2xl md:text-3xl font-extrabold">{{ $listing->title }}</h1>
-                <div class="mt-2 text-3xl font-extrabold text-uni-golddark">KSh {{ number_format($listing->price) }}</div>
+                <div class="mt-2 text-3xl font-extrabold text-uni-golddark">KSh {{ number_format($listing->price) }}<span class="text-base font-bold text-uni-ink/60">{{ $listing->priceSuffix() }}</span></div>
                 <div class="mt-3 text-sm text-uni-ink/70 space-y-1">
                     <div>🏛️ {{ $listing->university?->name }}</div>
                     @if($listing->pickup_location)<div>📍 Pickup: {{ $listing->pickup_location }}</div>@endif
@@ -59,7 +60,7 @@
             <h2 class="font-extrabold mt-6 mb-3">More from {{ $listing->seller->name }}</h2>
             <div class="grid sm:grid-cols-2 gap-3">
                 @foreach($sellerListings as $sl)
-                    <a href="{{ route('listings.show', $sl) }}" class="bg-uni-cream text-uni-ink rounded-2xl p-4 hover:shadow-lg transition"><div class="font-bold">{{ $sl->title }}</div><div class="text-sm text-uni-golddark font-bold mt-1">KSh {{ number_format($sl->price) }}</div></a>
+                    <a href="{{ route('listings.show', $sl) }}" class="bg-uni-cream text-uni-ink rounded-2xl p-4 hover:shadow-lg transition"><div class="font-bold">{{ $sl->title }}</div><div class="text-sm text-uni-golddark font-bold mt-1">KSh {{ number_format($sl->price) }}{{ $sl->priceSuffix() }}</div></a>
                 @endforeach
             </div>
         @endif

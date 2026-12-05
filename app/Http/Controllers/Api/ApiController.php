@@ -465,7 +465,11 @@ HTML);
     public function listings(Request $request)
     {
         $user = $request->user();
-        $query = Listing::with(['seller', 'university'])->where('status', 'active');
+        $type = $request->query('type', 'product');
+        if (! isset(Listing::TYPES[$type])) {
+            $type = 'product';
+        }
+        $query = Listing::with(['seller', 'university'])->where('status', 'active')->where('type', $type);
         if ($request->query('scope', 'all') === 'campus' && $user->university_id) {
             $query->where('university_id', $user->university_id);
         }
@@ -509,17 +513,27 @@ HTML);
 
     public function createListing(Request $request)
     {
+        $type = $request->input('type', 'product');
+        if (! isset(Listing::TYPES[$type])) {
+            $type = 'product';
+        }
+        $priceUnits = $type === 'service' ? Listing::SERVICE_PRICE_UNITS : ($type === 'housing' ? Listing::HOUSING_PRICE_UNITS : []);
         $data = $request->validate([
             'title' => 'required|string|max:160',
             'description' => 'nullable|string|max:4000',
             'price' => 'required|numeric|min:0',
             'negotiable' => 'nullable|boolean',
             'category' => 'required|string',
-            'condition' => 'required|in:new,used',
+            'condition' => $type === 'product' ? 'required|in:new,used' : 'nullable|in:new,used',
+            'price_unit' => $type === 'product' ? 'nullable' : 'required|in:'.implode(',', $priceUnits),
             'pickup_location' => 'nullable|string|max:160',
             'university_id' => 'required|exists:universities,id',
             'images.*' => 'nullable|image|max:5120',
         ]);
+        $data['type'] = $type;
+        if ($type === 'product') {
+            $data['price_unit'] = null;
+        }
 
         $user = $request->user();
         $data['user_id'] = $user->id;
@@ -1217,7 +1231,10 @@ HTML);
             'description' => $l->description,
             'price' => $l->price,
             'category' => $l->category,
+            'type' => $l->type ?? 'product',
             'condition' => $l->condition,
+            'price_unit' => $l->price_unit,
+            'price_suffix' => $l->priceSuffix(),
             'negotiable' => (bool) $l->negotiable,
             'is_sold' => $l->status === 'sold',
             'photo' => $this->mediaUrl($photo),
@@ -1233,7 +1250,11 @@ HTML);
 
     private function mediaUrl(?string $path): ?string
     {
-        return $path ? url(Storage::url($path)) : null;
+        if (! $path) {
+            return null;
+        }
+
+        return str_starts_with($path, 'images/') ? asset($path) : url(Storage::url($path));
     }
 
     private function uniqueUsername(string $email, ?string $name): string
