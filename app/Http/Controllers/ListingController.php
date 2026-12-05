@@ -11,13 +11,17 @@ class ListingController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        $type = $request->query('type', 'product');
+        if (! isset(Listing::TYPES[$type])) {
+            $type = 'product';
+        }
         $search = $request->query('q');
         $category = $request->query('category');
         $universityId = $request->query('university_id');
         $maxPrice = $request->query('max_price');
         $scope = $request->query('scope', 'all');
 
-        $query = Listing::with(['seller', 'university'])->where('status', 'active');
+        $query = Listing::with(['seller', 'university'])->where('status', 'active')->where('type', $type);
         if ($scope === 'campus' && $user->university_id) {
             $query->where('university_id', $user->university_id);
         }
@@ -40,33 +44,54 @@ class ListingController extends Controller
         return view('listings.index', [
             'listings' => $listings,
             'savedIds' => $savedIds,
-            'categories' => Listing::CATEGORIES,
+            'categories' => $this->categoriesFor($type),
+            'types' => Listing::TYPES,
+            'type' => $type,
             'universities' => University::orderBy('name')->get(),
             'filters' => compact('search', 'category', 'universityId', 'maxPrice', 'scope'),
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
+        $type = $request->query('type', 'product');
+        if (! isset(Listing::TYPES[$type])) {
+            $type = 'product';
+        }
+
         return view('listings.create', [
-            'categories' => Listing::CATEGORIES,
+            'type' => $type,
+            'categories' => $this->categoriesFor($type),
+            'priceUnits' => $this->priceUnitsFor($type),
+            'types' => Listing::TYPES,
             'universities' => University::orderBy('name')->get(),
         ]);
     }
 
     public function store(Request $request)
     {
-        $data = $request->validate([
+        $type = $request->input('type', 'product');
+        if (! isset(Listing::TYPES[$type])) {
+            $type = 'product';
+        }
+        $rules = [
             'title' => 'required|string|max:160',
             'description' => 'nullable|string|max:4000',
             'price' => 'required|numeric|min:0',
             'negotiable' => 'nullable|boolean',
             'category' => 'required|string',
-            'condition' => 'required|in:new,used',
+            'condition' => $type === 'product' ? 'required|in:new,used' : 'nullable|in:new,used',
+            'price_unit' => $type === 'product' ? 'nullable' : 'required|in:'.implode(',', $this->priceUnitsFor($type)),
             'pickup_location' => 'nullable|string|max:160',
             'university_id' => 'required|exists:universities,id',
             'images.*' => 'nullable|image|max:5120',
-        ]);
+        ];
+        $data = $request->validate($rules);
+        $data['type'] = $type;
+        if ($type === 'product') {
+            $data['condition'] = $data['condition'] ?? 'used';
+            $data['price_unit'] = null;
+        }
 
         $data['user_id'] = $request->user()->id;
         $data['negotiable'] = $request->boolean('negotiable');
@@ -102,7 +127,9 @@ class ListingController extends Controller
 
         return view('listings.edit', [
             'listing' => $listing,
-            'categories' => Listing::CATEGORIES,
+            'categories' => $listing->categoriesForType(),
+            'priceUnits' => $this->priceUnitsFor($listing->type),
+            'types' => Listing::TYPES,
             'universities' => University::orderBy('name')->get(),
         ]);
     }
@@ -110,18 +137,24 @@ class ListingController extends Controller
     public function update(Request $request, Listing $listing)
     {
         abort_unless($listing->user_id === $request->user()->id || $request->user()->role === 'admin', 403);
+        $type = $listing->type ?: 'product';
         $data = $request->validate([
             'title' => 'required|string|max:160',
             'description' => 'nullable|string|max:4000',
             'price' => 'required|numeric|min:0',
             'negotiable' => 'nullable|boolean',
             'category' => 'required|string',
-            'condition' => 'required|in:new,used',
+            'condition' => $type === 'product' ? 'required|in:new,used' : 'nullable|in:new,used',
+            'price_unit' => $type === 'product' ? 'nullable' : 'required|in:'.implode(',', $this->priceUnitsFor($type)),
             'pickup_location' => 'nullable|string|max:160',
             'university_id' => 'required|exists:universities,id',
             'images.*' => 'nullable|image|max:5120',
         ]);
         $data['negotiable'] = $request->boolean('negotiable');
+        if ($type === 'product') {
+            $data['condition'] = $data['condition'] ?? 'used';
+            $data['price_unit'] = null;
+        }
         if ($request->hasFile('images')) {
             $paths = [];
             foreach (array_slice($request->file('images'), 0, 5) as $img) {
@@ -158,5 +191,23 @@ class ListingController extends Controller
         $listing->update(['status' => $listing->status === 'sold' ? 'active' : 'sold']);
 
         return back();
+    }
+
+    private function categoriesFor(string $type): array
+    {
+        return match ($type) {
+            'service' => Listing::SERVICE_CATEGORIES,
+            'housing' => Listing::HOUSING_CATEGORIES,
+            default => Listing::CATEGORIES,
+        };
+    }
+
+    private function priceUnitsFor(string $type): array
+    {
+        return match ($type) {
+            'service' => Listing::SERVICE_PRICE_UNITS,
+            'housing' => Listing::HOUSING_PRICE_UNITS,
+            default => [],
+        };
     }
 }
