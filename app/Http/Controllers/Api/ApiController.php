@@ -384,7 +384,7 @@ HTML);
     {
         $user = $request->user();
         $query = Listing::with(['seller', 'university'])->where('status', 'active');
-        if ($request->query('scope', 'campus') === 'campus' && $user->university_id) {
+        if ($request->query('scope', 'all') === 'campus' && $user->university_id) {
             $query->where('university_id', $user->university_id);
         }
         if ($s = $request->query('q')) {

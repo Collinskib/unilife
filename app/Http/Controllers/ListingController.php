@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Listing;
 use App\Models\University;
-use App\Notifications\UniLifeNotification;
 use Illuminate\Http\Request;
 
 class ListingController extends Controller
@@ -16,16 +15,24 @@ class ListingController extends Controller
         $category = $request->query('category');
         $universityId = $request->query('university_id');
         $maxPrice = $request->query('max_price');
-        $scope = $request->query('scope', 'campus');
+        $scope = $request->query('scope', 'all');
 
         $query = Listing::with(['seller', 'university'])->where('status', 'active');
         if ($scope === 'campus' && $user->university_id) {
             $query->where('university_id', $user->university_id);
         }
-        if ($search) { $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")->orWhere('description', 'like', "%{$search}%")); }
-        if ($category) { $query->where('category', $category); }
-        if ($universityId) { $query->where('university_id', $universityId); }
-        if ($maxPrice) { $query->where('price', '<=', $maxPrice); }
+        if ($search) {
+            $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")->orWhere('description', 'like', "%{$search}%"));
+        }
+        if ($category) {
+            $query->where('category', $category);
+        }
+        if ($universityId) {
+            $query->where('university_id', $universityId);
+        }
+        if ($maxPrice) {
+            $query->where('price', '<=', $maxPrice);
+        }
 
         $listings = $query->latest()->paginate(12)->withQueryString();
         $savedIds = $user->savedListings()->pluck('listings.id')->flip();
@@ -72,6 +79,7 @@ class ListingController extends Controller
         $data['images'] = $paths ?: null;
 
         $listing = Listing::create($data);
+
         return redirect()->route('listings.show', $listing)->with('status', 'Listing published!');
     }
 
@@ -79,6 +87,7 @@ class ListingController extends Controller
     {
         $listing->load(['seller.university', 'university']);
         $user = auth()->user();
+
         return view('listings.show', [
             'listing' => $listing,
             'saved' => $user->savedListings()->where('listings.id', $listing->id)->exists(),
@@ -90,6 +99,7 @@ class ListingController extends Controller
     public function edit(Listing $listing)
     {
         abort_unless($listing->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
+
         return view('listings.edit', [
             'listing' => $listing,
             'categories' => Listing::CATEGORIES,
@@ -120,6 +130,7 @@ class ListingController extends Controller
             $data['images'] = $paths;
         }
         $listing->update($data);
+
         return redirect()->route('listings.show', $listing)->with('status', 'Listing updated.');
     }
 
@@ -127,6 +138,7 @@ class ListingController extends Controller
     {
         abort_unless($listing->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
         $listing->delete();
+
         return redirect()->route('listings.index')->with('status', 'Listing deleted.');
     }
 
@@ -136,6 +148,7 @@ class ListingController extends Controller
         $user->savedListings()->where('listing_id', $listing->id)->exists()
             ? $user->savedListings()->detach($listing->id)
             : $user->savedListings()->attach($listing->id);
+
         return back();
     }
 
@@ -143,6 +156,7 @@ class ListingController extends Controller
     {
         abort_unless($listing->user_id === auth()->id(), 403);
         $listing->update(['status' => $listing->status === 'sold' ? 'active' : 'sold']);
+
         return back();
     }
 }
