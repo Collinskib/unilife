@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\Story;
 use App\Models\University;
 use App\Models\Venue;
 use App\Notifications\UniLifeNotification;
@@ -70,6 +71,7 @@ class EventController extends Controller
 
         return view('events.index', [
             'events' => $events,
+            'stories' => Story::feedFor($user),
             'statuses' => $statuses,
             'playIds' => $playIds,
             'picks' => $picks,
@@ -238,7 +240,7 @@ class EventController extends Controller
             );
             if ($type === 'going' && $event->user_id !== $user->id) {
                 $event->organizer->notify(new UniLifeNotification(
-                    'New RSVP', "{$user->name} is going to {$event->title}.",
+                    'Someone\'s going', "{$user->name} is going to {$event->title}.",
                     route('events.attendees', $event), 'users'
                 ));
             }

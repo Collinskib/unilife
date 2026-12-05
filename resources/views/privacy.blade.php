@@ -10,7 +10,7 @@
 
     <h2>How we use it</h2>
     <ul>
-        <li>Run the platform: discovery, event RSVPs, marketplace, messaging, study groups.</li>
+        <li>Run the platform: discovery, event sign-ups, marketplace, messaging, study groups.</li>
         <li>Show you relevant people, events and listings at your university.</li>
         <li>Keep the community safe: moderation, reports, blocking.</li>
     </ul>

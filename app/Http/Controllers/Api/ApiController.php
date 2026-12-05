@@ -300,7 +300,7 @@ HTML);
             );
             if ($type === 'going' && $event->user_id !== $user->id) {
                 $event->organizer->notify(new UniLifeNotification(
-                    'New RSVP', "{$user->name} is going to {$event->title}.",
+                    'Someone\'s going', "{$user->name} is going to {$event->title}.",
                     route('events.attendees', $event), 'users'
                 ));
             }
@@ -578,6 +578,13 @@ HTML);
                 'viewed_at' => $v->pivot->viewed_at,
             ])->values(),
         ]);
+    }
+
+    public function storiesFeed(Request $request)
+    {
+        return response()->json(
+            Story::feedFor($request->user())->map(fn ($s) => $this->storyJson($s))->values()
+        );
     }
 
     public function destroyStory(Request $request, Story $story)

@@ -21,7 +21,7 @@
                     <button type="button" class="delchat" data-url="{{ route('events.chat.post', $g) }}" data-do="hide" title="Delete chat" aria-label="Delete chat">🗑</button>
                 </a>
             @empty
-                <div class="chat-empty"><span class="big">👥</span><p>No group chats yet — RSVP to an event and its chat appears here.</p><a class="bg-uni-gold text-uni-tealdeep font-bold px-5 py-2 rounded-full text-sm" href="{{ route('events.index') }}">Browse events</a></div>
+                <div class="chat-empty"><span class="big">👥</span><p>No group chats yet — join an event and its chat appears here.</p><a class="bg-uni-gold text-uni-tealdeep font-bold px-5 py-2 rounded-full text-sm" href="{{ route('events.index') }}">Browse events</a></div>
             @endforelse
         </div>
     @else

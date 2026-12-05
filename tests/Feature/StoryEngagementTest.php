@@ -73,6 +73,26 @@ class StoryEngagementTest extends TestCase
         $this->assertDatabaseMissing('stories', ['id' => $story->id]);
     }
 
+    public function test_stories_feed_shows_own_and_followed_only(): void
+    {
+        $me = User::factory()->create(['username' => 'me_'.fake()->unique()->numberBetween(1000, 9999)]);
+        $friend = User::factory()->create(['username' => 'fr_'.fake()->unique()->numberBetween(1000, 9999)]);
+        $stranger = User::factory()->create(['username' => 'st_'.fake()->unique()->numberBetween(1000, 9999)]);
+        $me->following()->attach($friend->id);
+        $this->storyFor($me);
+        $this->storyFor($friend);
+        $this->storyFor($stranger);
+
+        Sanctum::actingAs($me);
+        $feed = $this->getJson('/api/stories')->assertOk()->json();
+        $ownerIds = collect($feed)->pluck('user.id')->unique()->sort()->values()->all();
+        $this->assertEqualsCanonicalizing([$me->id, $friend->id], $ownerIds);
+
+        // web events page renders the rail
+        $this->get(route('events.index', ['scope' => 'all']))->assertOk()
+            ->assertSee('storyopen shrink-0', false);
+    }
+
     public function test_api_story_views_and_privacy(): void
     {
         Storage::fake('public');

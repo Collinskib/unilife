@@ -101,7 +101,7 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                     </span>
                     <span><b>Campus concert</b><small>Fri · Main grounds · Free</small></span>
-                    <span class="tag">RSVP</span>
+                    <span class="tag">Join</span>
                 </div>
             </div>
             <div class="lp-float lp-float-2">
@@ -220,7 +220,7 @@
             <div class="lp-step">
                 <div class="n">03</div>
                 <h3>Get involved</h3>
-                <p>RSVP to things, follow people, join a study group, sell your old textbooks. That's the idea.</p>
+                <p>Join events, follow people, join a study group, sell your old textbooks. That's the idea.</p>
             </div>
         </div>
     </div>
@@ -277,7 +277,7 @@
                 ['Who can join?', 'UniLife is built for university students in Kenya. Create a free account with your email or Google, add your university and course, and you\'re part of your campus community.'],
                 ['Is UniLife free?', 'Yes. Joining and using UniLife is free.'],
                 ['Can I connect with students from other universities?', 'UniLife is organised around your university, so you mostly see students from your own campus. Some events are open to everyone, and you can always look beyond your campus.'],
-                ['How do I discover campus events?', 'The Events feed shows what\'s happening around your university, with search and filters for your campus or everywhere. You can RSVP, save events and join the event chat.'],
+                ['How do I discover campus events?', 'The Events feed shows what\'s happening around your university, with search and filters for your campus or everywhere. You can join events, save them and open the event chat.'],
                 ['Can I buy and sell items?', 'Yes. The Marketplace lets students list textbooks, electronics and other essentials, chat with buyers and sellers, and mark items as sold.'],
                 ['How do I join study groups?', 'The Study section has study groups you can join and leave, plus a Q&amp;A area where students ask and answer each other\'s questions.'],
                 ['How is my information protected?', 'Your profile is only as public as you make it, you can block or report anyone who makes you uncomfortable, and our team reviews reports. Read our <a href="'.route('privacy').'">Privacy Policy</a> for the full details.'],

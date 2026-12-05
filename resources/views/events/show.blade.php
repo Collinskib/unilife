@@ -37,7 +37,7 @@
                     <div class="mt-6 flex flex-wrap items-center gap-2">
                         <form method="POST" action="{{ route('events.rsvp', $event) }}">@csrf<input type="hidden" name="type" value="going">
                             <button class="px-6 py-2 rounded-full font-bold text-sm {{ $status==='going' ? 'bg-uni-teal text-uni-gold border border-uni-gold/40' : 'bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark' }}" {{ $event->isFull() && $status!=='going' ? 'disabled title=Event is full' : '' }}>
-                                {{ $status==='going' ? '✓ Going' : ($event->isFull() ? 'Event full' : 'RSVP — I\'m going') }}
+                                {{ $status==='going' ? '✓ Going' : ($event->isFull() ? 'Event full' : 'I\'m going') }}
                             </button>
                         </form>
                         <form method="POST" action="{{ route('events.rsvp', $event) }}">@csrf<input type="hidden" name="type" value="interested">

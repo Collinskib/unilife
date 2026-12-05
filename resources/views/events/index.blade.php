@@ -25,6 +25,40 @@
         <button class="bg-uni-gold text-uni-tealdeep font-bold px-5 py-2 rounded-full text-sm">Go</button>
     </form>
 
+    @if($stories->isNotEmpty())
+        <div class="mb-5">
+            <div class="flex items-center gap-3 overflow-x-auto pb-2">
+                @foreach($stories as $st)
+                    @php $mine = $st->user_id === auth()->id(); @endphp
+                    <button type="button" class="storyopen shrink-0 flex flex-col items-center gap-1"
+                        data-id="{{ $st->id }}"
+                        data-media="{{ $st->mediaUrl() }}"
+                        data-type="{{ $st->media_type }}"
+                        data-views="{{ $st->views_count }}"
+                        data-mine="{{ $mine ? 1 : 0 }}"
+                        data-name="{{ $st->user?->name ?? '' }}"
+                        data-viewurl="{{ route('stories.view', $st) }}"
+                        data-viewersurl="{{ route('stories.viewers', $st) }}"
+                        data-deleteurl="{{ route('stories.destroy', $st) }}">
+                        <span class="w-14 h-14 rounded-full p-[3px] bg-gradient-to-tr from-uni-golddark via-uni-gold to-uni-teal">
+                            <span class="block w-full h-full rounded-full bg-uni-cream p-[2px] overflow-hidden relative">
+                                @if($st->media_type === 'image')
+                                    <img src="{{ $st->mediaUrl() }}" class="w-full h-full rounded-full object-cover" alt="">
+                                @elseif($st->user?->avatar)
+                                    <img src="{{ Storage::url($st->user->avatar) }}" class="w-full h-full rounded-full object-cover" alt="">
+                                @else
+                                    <span class="w-full h-full rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-[10px] font-bold">{{ $st->user?->initials() }}</span>
+                                @endif
+                                @if($st->media_type === 'video')<span class="absolute inset-0 flex items-center justify-center text-white text-sm drop-shadow">▶</span>@endif
+                            </span>
+                        </span>
+                        <span class="text-[11px] font-semibold text-white/70">{{ $mine ? 'You' : explode(' ', $st->user?->name ?? '')[0] }}</span>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     @if($category)
         <div class="mb-4 text-sm text-white/70">
             Category: <span class="text-uni-gold font-semibold">{{ $category }}</span>
@@ -187,4 +221,6 @@
     </div>
 
     <div class="mt-6">{{ $events->links() }}</div>
+
+    @include('partials.story-viewer')
 </x-app-layout>
