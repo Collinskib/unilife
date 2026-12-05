@@ -10,7 +10,10 @@ use App\Models\EventMessage;
 use App\Models\Listing;
 use App\Models\ListingReview;
 use App\Models\Message;
+use App\Models\Post;
+use App\Models\PostComment;
 use App\Models\Report;
+use App\Models\Story;
 use App\Models\StudyAnswer;
 use App\Models\StudyGroup;
 use App\Models\StudyQuestion;
@@ -457,7 +460,99 @@ HTML);
             'mutual' => $me->following()->whereIn('followed_id', $user->followers()->pluck('users.id'))->count(),
             'events' => $user->events()->where('status', 'active')->where('starts_at', '>=', now())->orderBy('starts_at')->limit(6)->get()->map(fn ($e) => $this->eventJson($e, $me)),
             'listings' => $user->listings()->where('status', 'active')->latest()->limit(6)->get()->map(fn ($l) => $this->listingJson($l)),
+            'posts' => $user->posts()->with(['user', 'comments.user'])->withCount('likes')->latest()->limit(10)->get()
+                ->map(fn ($p) => $this->postJson($p, $me)),
+            'stories' => $user->stories()->active()->latest()->get()->map(fn ($s) => $this->storyJson($s)),
         ]);
+    }
+
+    // ---------- posts & stories ----------
+
+    public function createPost(Request $request)
+    {
+        $data = $request->validate([
+            'body' => 'required_without:images,video|nullable|string|max:5000',
+            'images.*' => 'nullable|image|max:10240',
+            'video' => 'nullable|file|mimes:mp4,mov,webm|max:102400',
+        ]);
+        $images = [];
+        if ($request->hasFile('images')) {
+            foreach (array_slice($request->file('images'), 0, 4) as $img) {
+                $images[] = $img->store('posts', 'public');
+            }
+        }
+        $video = $request->hasFile('video') ? $request->file('video')->store('posts', 'public') : null;
+        $post = Post::create([
+            'user_id' => $request->user()->id,
+            'body' => $data['body'] ?? null,
+            'images' => $images ?: null,
+            'video' => $video,
+        ]);
+
+        return response()->json(['ok' => true, 'post' => $this->postJson($post->load(['user', 'comments.user'])->loadCount('likes'), $request->user())], 201);
+    }
+
+    public function likePost(Request $request, Post $post)
+    {
+        $user = $request->user();
+        $liked = $user->likedPosts()->where('posts.id', $post->id)->exists();
+        $liked ? $user->likedPosts()->detach($post->id) : $user->likedPosts()->attach($post->id);
+
+        return response()->json(['liked' => ! $liked, 'likes_count' => $post->likes()->count()]);
+    }
+
+    public function commentPost(Request $request, Post $post)
+    {
+        $data = $request->validate(['body' => 'required|string|max:1000']);
+        $comment = PostComment::create([
+            'post_id' => $post->id, 'user_id' => $request->user()->id, 'body' => $data['body'],
+        ])->load('user');
+
+        return response()->json(['ok' => true, 'comment' => [
+            'id' => $comment->id, 'body' => $comment->body, 'is_mine' => true,
+            'user' => $this->personJson($comment->user), 'time' => $comment->created_at?->diffForHumans(short: true),
+        ]], 201);
+    }
+
+    public function destroyPostComment(Request $request, Post $post, PostComment $comment)
+    {
+        abort_unless($comment->post_id === $post->id, 404);
+        abort_unless($comment->user_id === $request->user()->id || $request->user()->role === 'admin', 403);
+        $comment->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function destroyPost(Request $request, Post $post)
+    {
+        abort_unless($post->user_id === $request->user()->id || $request->user()->role === 'admin', 403);
+        $post->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function createStory(Request $request)
+    {
+        $data = $request->validate([
+            'media' => 'required|file',
+            'media_type' => 'required|in:image,video',
+        ]);
+        $request->validate(['media' => $data['media_type'] === 'video' ? 'mimes:mp4,mov,webm|max:102400' : 'image|max:10240']);
+        $story = Story::create([
+            'user_id' => $request->user()->id,
+            'media' => $request->file('media')->store('stories', 'public'),
+            'media_type' => $data['media_type'],
+        ]);
+
+        return response()->json(['ok' => true, 'story' => $this->storyJson($story)], 201);
+    }
+
+    public function destroyStory(Request $request, Story $story)
+    {
+        abort_unless($story->user_id === $request->user()->id || $request->user()->role === 'admin', 403);
+        $story->delete();
+
+        return response()->json(['ok' => true]);
     }
 
     public function follow(Request $request, User $user)
@@ -1262,6 +1357,39 @@ HTML);
             'county' => $u->county ? ['id' => $u->county->id, 'name' => $u->county->name] : null,
             'is_verified' => (bool) $u->is_verified,
             'role' => $u->role,
+        ];
+    }
+
+    private function postJson(Post $p, User $me): array
+    {
+        return [
+            'id' => $p->id,
+            'body' => $p->body,
+            'images' => $p->mediaUrl(),
+            'video' => $p->video ? $this->mediaUrl($p->video) : null,
+            'is_mine' => $p->user_id === $me->id,
+            'likes_count' => $p->likes_count ?? $p->likes()->count(),
+            'liked' => $me->likedPosts()->where('posts.id', $p->id)->exists(),
+            'user' => $p->user ? $this->personJson($p->user) : null,
+            'time' => $p->created_at?->diffForHumans(short: true),
+            'comments' => $p->comments->map(fn ($c) => [
+                'id' => $c->id, 'body' => $c->body,
+                'is_mine' => $c->user_id === $me->id,
+                'user' => $c->user ? $this->personJson($c->user) : null,
+                'time' => $c->created_at?->diffForHumans(short: true),
+            ])->values(),
+        ];
+    }
+
+    private function storyJson(Story $s): array
+    {
+        return [
+            'id' => $s->id,
+            'media' => $s->mediaUrl(),
+            'media_type' => $s->media_type,
+            'is_mine' => $s->user_id === request()->user()?->id,
+            'time' => $s->created_at?->diffForHumans(short: true),
+            'user' => $s->user ? $this->personJson($s->user) : null,
         ];
     }
 

@@ -94,10 +94,17 @@ class PeopleController extends Controller
         $events = $user->events()->where('status', 'active')->where('starts_at', '>=', now())->orderBy('starts_at')->limit(6)->get();
         $listings = $user->listings()->where('status', 'active')->latest()->limit(6)->get();
 
+        $posts = $user->posts()->with(['user', 'comments.user'])->withCount('likes')->latest()->paginate(10);
+        $likedIds = $me->likedPosts()->whereIn('posts.id', $posts->pluck('id'))->pluck('posts.id')->flip();
+        $stories = $user->stories()->active()->latest()->get();
+
         return view('people.show', [
             'person' => $user,
             'events' => $events,
             'listings' => $listings,
+            'posts' => $posts,
+            'likedIds' => $likedIds,
+            'stories' => $stories,
             'isFollowing' => $me->isFollowing($user),
             'hasBlocked' => $me->hasBlocked($user),
             'mutual' => $me->following()->whereIn('followed_id', $user->followers()->pluck('users.id'))->count(),

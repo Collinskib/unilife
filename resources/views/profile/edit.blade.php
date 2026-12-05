@@ -108,24 +108,6 @@
         pUni.addEventListener('change', fillCampus); fillCampus();
     </script>
 
-    {{-- Photo editor: picking a profile photo opens a pan/zoom/rotate crop dialog
-         (ported from nipange) that exports a 512px JPEG into the file input. --}}
-    <dialog id="cropdlg" class="rounded-2xl bg-uni-cream text-uni-ink p-5 w-[92vw] max-w-md">
-        <h3 class="font-extrabold mb-3">Edit photo</h3>
-        <div class="cropview relative w-full aspect-square overflow-hidden rounded-xl bg-uni-tealdeep/10 touch-none select-none">
-            <img class="cropimg absolute max-w-none" draggable="false" alt="">
-        </div>
-        <div class="croptools flex items-center gap-3 mt-3">
-            <button type="button" class="icon-btn rotl w-10 h-10 rounded-full bg-uni-teal/10 text-uni-teal font-bold" title="Rotate left">⟲</button>
-            <input type="range" class="cropzoom flex-1 accent-uni-gold" min="1" max="4" step="0.01" value="1" aria-label="Zoom">
-            <button type="button" class="icon-btn rotr w-10 h-10 rounded-full bg-uni-teal/10 text-uni-teal font-bold" title="Rotate right">⟳</button>
-        </div>
-        <div class="actions flex gap-3 mt-4">
-            <button type="button" class="cropcancel flex-1 border border-uni-ink/15 rounded-full py-2.5 text-sm font-bold">Cancel</button>
-            <button type="button" class="cropok flex-1 bg-uni-gold text-uni-tealdeep rounded-full py-2.5 text-sm font-bold">Use photo</button>
-        </div>
-    </dialog>
-    <style>#cropdlg::backdrop{background:rgba(8,48,46,.55)}</style>
     <script>
         // Thumbnail preview for file inputs marked data-preview="#id".
         document.querySelectorAll('input[type=file][data-preview]').forEach(function (inp) {
@@ -138,67 +120,7 @@
                 img.hidden = false;
             });
         });
-
-        // Crop editor for file inputs [data-crop] — pan/zoom/rotate, 512px out.
-        document.querySelectorAll('input[type=file][data-crop]').forEach(function (inp) {
-            var dlg = document.getElementById('cropdlg');
-            if (!dlg) return;
-            var img = dlg.querySelector('.cropimg'), view = dlg.querySelector('.cropview'), range = dlg.querySelector('.cropzoom');
-            var natW = 0, natH = 0, rot = 0, zoom = 1, off = { x: 0, y: 0 }, file = null;
-            var V = function () { return view.clientWidth; };
-            var fit = function () { return V() / Math.min(natW, natH); };
-            var dims = function (r, z) { var f = fit() * z, w = natW * f, h = natH * f; return r % 180 ? { w: h, h: w } : { w: w, h: h }; };
-            var clampPt = function (x, y, z, r) {
-                var d = dims(r === undefined ? rot : r, z === undefined ? zoom : z), v = V();
-                return { x: Math.max(-(d.w - v) / 2, Math.min((d.w - v) / 2, x)), y: Math.max(-(d.h - v) / 2, Math.min((d.h - v) / 2, y)) };
-            };
-            var render = function () {
-                var f = fit() * zoom, w = natW * f, h = natH * f, v = V();
-                img.style.width = w + 'px'; img.style.height = h + 'px';
-                img.style.left = (v - w) / 2 + off.x + 'px'; img.style.top = (v - h) / 2 + off.y + 'px';
-                img.style.transform = 'rotate(' + rot + 'deg)';
-            };
-            var setZoom = function (z) { zoom = Math.max(1, Math.min(4, z)); off = clampPt(off.x, off.y); range.value = zoom; render(); };
-
-            inp.addEventListener('change', function () {
-                if (inp.dataset.done) { inp.dataset.done = ''; return; }
-                file = inp.files[0];
-                if (!file) return;
-                var probe = new Image();
-                probe.onload = function () {
-                    natW = probe.naturalWidth; natH = probe.naturalHeight;
-                    rot = 0; zoom = 1; off = { x: 0, y: 0 };
-                    img.src = probe.src; render();
-                    if (!dlg.open) dlg.showModal();
-                };
-                probe.src = URL.createObjectURL(file);
-            });
-
-            var drag = null;
-            view.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, ox: off.x, oy: off.y }; view.setPointerCapture(e.pointerId); });
-            view.addEventListener('pointermove', function (e) { if (drag) { off = clampPt(drag.ox + e.clientX - drag.x, drag.oy + e.clientY - drag.y); render(); } });
-            view.addEventListener('pointerup', function () { drag = null; });
-            view.addEventListener('wheel', function (e) { e.preventDefault(); setZoom(zoom - e.deltaY * 0.003); }, { passive: false });
-            range.addEventListener('input', function () { setZoom(parseFloat(range.value)); });
-            dlg.querySelector('.rotl').addEventListener('click', function () { rot = (rot + 270) % 360; off = clampPt(off.x, off.y); render(); });
-            dlg.querySelector('.rotr').addEventListener('click', function () { rot = (rot + 90) % 360; off = clampPt(off.x, off.y); render(); });
-            dlg.querySelector('.cropcancel').addEventListener('click', function () { inp.value = ''; dlg.close(); });
-            dlg.querySelector('.cropok').addEventListener('click', function () {
-                var rW = rot % 180 ? natH : natW, rH = rot % 180 ? natW : natH;
-                var px = fit() * zoom, crop = V() / px;
-                var ox = rW / 2 - crop / 2 - off.x / px, oy = rH / 2 - crop / 2 - off.y / px;
-                var t = document.createElement('canvas'); t.width = rW; t.height = rH;
-                var tc = t.getContext('2d'); tc.translate(rW / 2, rH / 2); tc.rotate(rot * Math.PI / 180); tc.drawImage(img, -natW / 2, -natH / 2);
-                var out = document.createElement('canvas'); out.width = out.height = 512;
-                out.getContext('2d').drawImage(t, Math.max(0, ox), Math.max(0, oy), crop, crop, 0, 0, 512, 512);
-                out.toBlob(function (b) {
-                    var f2 = new File([b], (file.name || 'photo').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
-                    var dt = new DataTransfer(); dt.items.add(f2); inp.files = dt.files;
-                    inp.dataset.done = '1';
-                    inp.dispatchEvent(new Event('change'));
-                    dlg.close();
-                }, 'image/jpeg', 0.9);
-            });
-        });
     </script>
+    @include('partials.cropper')
+
 </x-app-layout>
