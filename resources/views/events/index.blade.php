@@ -32,6 +32,36 @@
         </div>
     @endif
 
+    @php
+        $monthBase = collect(request()->query())->except(['page', 'month'])->all();
+        $monthHref = fn ($m) => route('events.index', array_merge($monthBase, ['month' => $m]));
+    @endphp
+    <div class="flex items-center gap-2 mb-5 bg-uni-cream/60 rounded-2xl px-4 py-2.5">
+        @if($month)
+            <a href="{{ $monthHref($prevMonth) }}" class="w-8 h-8 rounded-full bg-uni-cream text-uni-ink font-bold flex items-center justify-center hover:bg-uni-gold transition shrink-0" title="Previous month">‹</a>
+            <span class="font-extrabold text-uni-ink">{{ $monthLabel }}</span>
+            <a href="{{ $monthHref($nextMonth) }}" class="w-8 h-8 rounded-full bg-uni-cream text-uni-ink font-bold flex items-center justify-center hover:bg-uni-gold transition shrink-0" title="Next month">›</a>
+            <a href="{{ route('events.index', $monthBase) }}" class="text-xs text-uni-ink/50 hover:text-uni-teal underline ml-1">all dates</a>
+        @else
+            <span class="text-sm text-uni-ink/50">Browse by month:</span>
+        @endif
+        <form method="GET" class="ml-auto flex items-center gap-2">
+            @foreach($monthBase as $k => $v)
+                <input type="hidden" name="{{ $k }}" value="{{ $v }}">
+            @endforeach
+            <select name="month" onchange="this.form.submit()" class="bg-uni-cream text-uni-ink rounded-full px-3 py-1.5 text-sm border-0">
+                <option value="">Any month</option>
+                @foreach($monthOptions as $mo)
+                    <option value="{{ $mo->format('Y-m') }}" @selected($month === $mo->format('Y-m'))>{{ $mo->format('F Y') }}</option>
+                @endforeach
+                @if($month && !$monthOptions->contains(fn ($mo) => $mo->format('Y-m') === $month))
+                    <option value="{{ $month }}" selected>{{ $monthLabel }}</option>
+                @endif
+            </select>
+            <button class="bg-uni-gold text-uni-tealdeep font-bold px-4 py-1.5 rounded-full text-sm">Go</button>
+        </form>
+    </div>
+
     <div class="grid gap-4 md:grid-cols-2">
         @forelse($events as $event)
             @php $st = $statuses[$event->id] ?? null; @endphp
