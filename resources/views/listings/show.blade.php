@@ -22,6 +22,13 @@
                 </div>
                 <h1 class="text-2xl md:text-3xl font-extrabold">{{ $listing->title }}</h1>
                 <div class="mt-2 text-3xl font-extrabold text-uni-golddark">KSh {{ number_format($listing->price) }}<span class="text-base font-bold text-uni-ink/60">{{ $listing->priceSuffix() }}</span></div>
+                @if($reviews->isNotEmpty())
+                    <div class="mt-2 flex items-center gap-2">
+                        <x-rating-stars :rating="$averageRating" class="text-base" />
+                        <span class="text-sm font-bold">{{ number_format($averageRating, 1) }}</span>
+                        <span class="text-xs text-uni-ink/50">· {{ $reviews->count() }} review{{ $reviews->count() === 1 ? '' : 's' }}</span>
+                    </div>
+                @endif
                 <div class="mt-3 text-sm text-uni-ink/70 space-y-1">
                     <div>🏛️ {{ $listing->university?->name }}</div>
                     @if($listing->pickup_location)<div>📍 Pickup: {{ $listing->pickup_location }}</div>@endif
@@ -56,6 +63,62 @@
                 </form>
             </div>
         </div>
+
+        {{-- Reviews --}}
+        <div class="mt-6 bg-uni-cream text-uni-ink rounded-2xl p-5 md:p-6 shadow-lg">
+            <h2 class="font-extrabold mb-4">Reviews <span class="text-xs font-normal text-uni-ink/50">({{ $reviews->count() }})</span></h2>
+
+            @forelse($reviews as $r)
+                <div class="py-3 border-b border-uni-ink/10 last:border-0">
+                    <div class="flex items-center gap-3">
+                        <a href="{{ route('people.show', $r->reviewer->username ?: $r->reviewer->id) }}" class="w-9 h-9 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-xs font-bold overflow-hidden shrink-0">@if($r->reviewer->avatar)<img src="{{ Storage::url($r->reviewer->avatar) }}" class="w-full h-full object-cover">@else{{ $r->reviewer->initials() }}@endif</a>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-sm font-bold truncate">{{ $r->reviewer->name }}</div>
+                            <div class="text-[11px] text-uni-ink/50">{{ $r->created_at->diffForHumans() }}</div>
+                        </div>
+                        <x-rating-stars :rating="$r->rating" />
+                        @if($r->user_id === auth()->id() || auth()->user()->role === 'admin')
+                            <form method="POST" action="{{ route('listings.reviews.destroy', [$listing, $r]) }}" onsubmit="return confirm('Delete this review?')">@csrf @method('DELETE')
+                                <button class="text-xs text-uni-ink/40 hover:text-red-600">Delete</button>
+                            </form>
+                        @endif
+                    </div>
+                    @if($r->body)<p class="mt-2 text-sm text-uni-ink/80 whitespace-pre-line">{{ $r->body }}</p>@endif
+                    @if($r->seller_reply)
+                        <div class="mt-3 ml-4 pl-3 border-l-2 border-uni-gold/60 bg-uni-gold/10 rounded-r-xl px-3 py-2">
+                            <div class="text-[11px] font-bold text-uni-tealdeep">Seller response · {{ $r->seller_reply_at?->diffForHumans() }}</div>
+                            <p class="text-sm text-uni-ink/80 mt-0.5 whitespace-pre-line">{{ $r->seller_reply }}</p>
+                        </div>
+                    @endif
+                    @if($isOwner)
+                        <form method="POST" action="{{ route('listings.reviews.reply', [$listing, $r]) }}" class="mt-3 flex gap-2">
+                            @csrf
+                            <input name="reply" value="{{ $r->seller_reply }}" placeholder="{{ $r->seller_reply ? 'Update your reply…' : 'Reply to this review…' }}" class="flex-1 rounded-full border-uni-ink/15 text-xs px-3 py-1.5" maxlength="1000">
+                            <button class="text-xs font-bold text-uni-teal border border-uni-teal/40 rounded-full px-3 py-1 hover:bg-uni-teal hover:text-white transition">{{ $r->seller_reply ? 'Update' : 'Reply' }}</button>
+                        </form>
+                    @endif
+                </div>
+            @empty
+                <p class="text-sm text-uni-ink/50">No reviews yet{{ $isOwner ? ' — share this listing with buyers to get some!' : ' — be the first to review!' }}.</p>
+            @endforelse
+
+            @if(! $isOwner)
+                <form method="POST" action="{{ route('listings.reviews.store', $listing) }}" class="mt-4 pt-4 border-t border-uni-ink/10">
+                    @csrf
+                    <div class="text-sm font-bold mb-2">{{ $myReview ? 'Update your review' : 'Write a review' }}</div>
+                    <div x-data="{ r: {{ $myReview?->rating ?? 0 }} }" class="flex items-center gap-1 mb-2">
+                        <template x-for="i in 5" :key="i">
+                            <button type="button" @click="r = i" class="text-2xl leading-none transition" :class="i <= r ? 'text-uni-golddark' : 'text-uni-ink/20 hover:text-uni-ink/40'">★</button>
+                        </template>
+                        <span class="text-xs text-uni-ink/50 ml-2" x-text="r ? r + ' / 5' : 'Tap to rate'"></span>
+                        <input type="hidden" name="rating" :value="r">
+                    </div>
+                    <textarea name="body" rows="2" maxlength="1000" placeholder="How was the item, service or place?" class="w-full rounded-xl border-uni-ink/15 text-sm">{{ $myReview?->body }}</textarea>
+                    <button :disabled="! r" class="mt-2 bg-uni-gold text-uni-tealdeep font-bold px-5 py-2 rounded-full text-sm disabled:opacity-40 disabled:cursor-not-allowed">{{ $myReview ? 'Update review' : 'Post review' }}</button>
+                </form>
+            @endif
+        </div>
+
         @if($sellerListings->count())
             <h2 class="font-extrabold mt-6 mb-3">More from {{ $listing->seller->name }}</h2>
             <div class="grid sm:grid-cols-2 gap-3">

@@ -47,7 +47,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/listings', [ApiController::class, 'listings']);
     Route::post('/listings', [ApiController::class, 'createListing']);
     Route::get('/listings/{listing}', [ApiController::class, 'listingShow']);
+    Route::patch('/listings/{listing}', [ApiController::class, 'updateListing']);
+    Route::delete('/listings/{listing}', [ApiController::class, 'destroyListing']);
     Route::post('/listings/{listing}/save', [ApiController::class, 'saveListing']);
+    Route::post('/listings/{listing}/sold', [ApiController::class, 'toggleSold']);
 
     Route::get('/conversations', [ApiController::class, 'conversations']);
     Route::get('/chat/{conversation}', [ChatApiController::class, 'poll']);

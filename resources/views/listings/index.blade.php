@@ -50,6 +50,13 @@
                         </form>
                     </div>
                     <div class="text-[11px] text-uni-ink/50">{{ $l->category }}{{ $type === 'product' ? ' · '.ucfirst($l->condition) : '' }} · {{ $l->university?->displayName() }}</div>
+                    @if($l->reviews_count)
+                        <div class="mt-1 flex items-center gap-1.5">
+                            <x-rating-stars :rating="$l->reviews_avg_rating" class="[&_svg]:w-3 [&_svg]:h-3" />
+                            <span class="text-[11px] font-bold text-uni-ink/70">{{ number_format($l->reviews_avg_rating, 1) }}</span>
+                            <span class="text-[10px] text-uni-ink/40">({{ $l->reviews_count }})</span>
+                        </div>
+                    @endif
                     <div class="mt-auto pt-2 flex items-center justify-between">
                         <span class="bg-uni-gold text-uni-tealdeep font-extrabold text-sm px-3 py-1 rounded-full">KSh {{ number_format($l->price) }}{{ $l->priceSuffix() }}</span>
                         @if($l->negotiable)<span class="text-[10px] text-uni-ink/50 font-semibold">Negotiable</span>@endif
