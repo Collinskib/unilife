@@ -23,11 +23,17 @@ if (!hash_equals($want, $sig)) {
 }
 
 $event   = $_SERVER['HTTP_X_GITHUB_EVENT'] ?? '';
-$payload = json_decode($body, true) ?: [];
+$payload = json_decode($body, true);
+// The webhook was once configured as form-encoded — accept both shapes.
+if (! is_array($payload) && str_starts_with($body, 'payload=')) {
+    parse_str($body, $form);
+    $payload = json_decode($form['payload'] ?? '', true);
+}
+$payload = is_array($payload) ? $payload : [];
 
-// Always log what we received — under alt-php the X-GitHub-Event header has
-// been observed missing, which silently skipped every deploy. The ref check
-// below is the authoritative gate.
+// Always log what we received — the webhook spent weeks silently skipping
+// every deploy because it was configured form-encoded while this file
+// expected raw JSON. The ref check below is the authoritative gate.
 @file_put_contents(
     $home . '/deploy-hook-unilife.log',
     date('c') . ' event=' . ($event ?: '?') . ' ref=' . ($payload['ref'] ?? '?') . "\n",
