@@ -90,7 +90,7 @@
             <div class="flex items-center justify-between mb-3">
                 <div>
                     <h2 class="font-extrabold text-uni-gold">🎯 This weekend — make your play</h2>
-                    <p class="text-xs text-white/50">{{ $weekendEvents->first()->starts_at->format('D j') }}–{{ $weekendEvents->last()->starts_at->format('D j M') }} · tap 🎯 to plan it</p>
+                    <p class="text-xs text-white/50">{{ $weekendEvents->first()->starts_at->format('D j') }}–{{ $weekendEvents->last()->starts_at->format('D j M') }} · tap “Add to weekend” to plan it</p>
                 </div>
                 <a href="{{ route('play.index') }}" class="text-xs font-bold text-uni-gold hover:underline shrink-0">My play →</a>
             </div>
@@ -108,7 +108,7 @@
                             <form method="POST" action="{{ route('events.play', $we) }}" class="mt-2">
                                 @csrf
                                 <button class="w-full py-1.5 rounded-full text-xs font-bold transition {{ $inPlay ? 'bg-uni-teal text-uni-gold border border-uni-gold/40' : 'bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark' }}">
-                                    {{ $inPlay ? '🎯 In my play' : '🎯 Add to play' }}
+                                    {{ $inPlay ? 'In my weekend' : 'Add to weekend' }}
                                 </button>
                             </form>
                         </div>
@@ -171,7 +171,7 @@
                         </form>
                         <form method="POST" action="{{ route('events.play', $event) }}">
                             @csrf
-                            <button class="p-1.5 transition {{ $playIds->contains($event->id) ? 'text-uni-teal' : 'text-uni-ink/50 hover:text-uni-teal' }}" title="{{ $playIds->contains($event->id) ? 'In my play' : 'Add to my play' }}">
+                            <button class="p-1.5 transition {{ $playIds->contains($event->id) ? 'text-uni-teal' : 'text-uni-ink/50 hover:text-uni-teal' }}" title="{{ $playIds->contains($event->id) ? 'In my weekend' : 'Add to weekend' }}">
                                 <svg class="w-5 h-5" fill="{{ $playIds->contains($event->id) ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
                             </button>
                         </form>
