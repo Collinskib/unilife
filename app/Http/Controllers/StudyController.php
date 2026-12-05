@@ -20,7 +20,10 @@ class StudyController extends Controller
         $course = $request->query('course');
         $scope = $request->query('scope', 'campus');
 
-        $groupsQuery = StudyGroup::with(['university', 'creator'])->withCount('members')->where('is_public', true);
+        $groupsQuery = StudyGroup::with(['university', 'creator'])
+            ->withCount('members')
+            ->with(['members' => fn ($q) => $q->where('users.id', $user->id)])
+            ->where('is_public', true);
         if ($scope === 'campus' && $user->university_id) {
             $groupsQuery->where('university_id', $user->university_id);
         }
@@ -71,6 +74,7 @@ class StudyController extends Controller
             'subject' => 'nullable|string|max:120',
             'university_id' => 'required|exists:universities,id',
             'is_public' => 'nullable|boolean',
+            'next_meeting_at' => 'nullable|date',
         ]);
         if ($request->hasFile('cover_image')) {
             $data['cover_image'] = $request->file('cover_image')->store('study-groups', 'public');
@@ -97,6 +101,20 @@ class StudyController extends Controller
         auth()->user() && $group->members()->detach(auth()->id());
 
         return back();
+    }
+
+    public function updateMeetingTime(Request $request, StudyGroup $group)
+    {
+        $user = $request->user();
+        abort_unless($group->created_by === $user->id || $group->members()->wherePivot('role', 'admin')->where('users.id', $user->id)->exists(), 403);
+
+        $data = $request->validate([
+            'next_meeting_at' => 'nullable|date',
+        ]);
+
+        $group->update(['next_meeting_at' => $data['next_meeting_at'] ?? null]);
+
+        return back()->with('status', 'Meeting time updated!');
     }
 
     public function storeQuestion(Request $request)

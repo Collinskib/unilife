@@ -13,22 +13,45 @@
             <div class="md:col-span-2 space-y-3">
                 <form method="GET" class="flex gap-2"><input type="hidden" name="tab" value="groups"><input name="q" value="{{ $filters['search'] }}" placeholder="Search groups…" class="flex-1 min-w-0 bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0"><input name="course" value="{{ $filters['course'] }}" placeholder="Course" class="w-24 sm:w-36 shrink-0 bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0"><button class="shrink-0 bg-uni-gold text-uni-tealdeep font-bold px-4 rounded-full text-sm">Go</button></form>
                 @forelse($groups as $g)
-                    <div class="bg-uni-cream text-uni-ink rounded-2xl p-4 flex items-start gap-3">
-                        @if($g->cover_image)
-                            <img src="{{ $g->coverUrl() }}" alt="" class="w-16 h-16 rounded-xl object-cover shrink-0">
-                        @else
-                            <div class="w-16 h-16 rounded-xl bg-uni-teal text-uni-gold flex items-center justify-center font-bold shrink-0 text-xl">{{ mb_substr($g->name, 0, 1) }}</div>
-                        @endif
-                        <div class="flex-1 min-w-0">
-                            <div class="font-extrabold">{{ $g->name }}</div>
-                            <div class="text-xs text-uni-ink/60">{{ $g->course }} · {{ $g->university?->displayName() }} · {{ $g->members_count }} members</div>
-                            @if($g->description)<p class="text-sm text-uni-ink/75 mt-1">{{ Str::limit($g->description, 120) }}</p>@endif
+                    @php($myMembership = $g->members->first())
+                    @php($isGroupAdmin = $g->created_by === auth()->id() || $myMembership?->pivot?->role === 'admin')
+                    <div class="bg-uni-cream text-uni-ink rounded-2xl p-4">
+                        <div class="flex items-start gap-3">
+                            @if($g->cover_image)
+                                <img src="{{ $g->coverUrl() }}" alt="" class="w-16 h-16 rounded-xl object-cover shrink-0">
+                            @else
+                                <div class="w-16 h-16 rounded-xl bg-uni-teal text-uni-gold flex items-center justify-center font-bold shrink-0 text-xl">{{ mb_substr($g->name, 0, 1) }}</div>
+                            @endif
+                            <div class="flex-1 min-w-0">
+                                <div class="font-extrabold">{{ $g->name }}</div>
+                                <div class="text-xs text-uni-ink/60">{{ $g->course }} · {{ $g->university?->displayName() }} · {{ $g->members_count }} members</div>
+                                @if($g->description)<p class="text-sm text-uni-ink/75 mt-1">{{ Str::limit($g->description, 120) }}</p>@endif
+                            </div>
+                            <div class="shrink-0">
+                                @if($myGroupIds->has($g->id))
+                                    <form method="POST" action="{{ route('study.groups.leave', $g) }}">@csrf<button class="px-4 py-1.5 rounded-full text-sm font-semibold border border-uni-ink/20 text-uni-ink/60">Leave</button></form>
+                                @else
+                                    <form method="POST" action="{{ route('study.groups.join', $g) }}">@csrf<button class="px-4 py-1.5 rounded-full text-sm font-bold bg-uni-gold text-uni-tealdeep">Join</button></form>
+                                @endif
+                            </div>
                         </div>
-                        @if($myGroupIds->has($g->id))
-                            <form method="POST" action="{{ route('study.groups.leave', $g) }}">@csrf<button class="px-4 py-1.5 rounded-full text-sm font-semibold border border-uni-ink/20 text-uni-ink/60">Leave</button></form>
-                        @else
-                            <form method="POST" action="{{ route('study.groups.join', $g) }}">@csrf<button class="px-4 py-1.5 rounded-full text-sm font-bold bg-uni-gold text-uni-tealdeep">Join</button></form>
-                        @endif
+
+                        <div class="mt-3 pt-3 border-t border-uni-ink/10 flex flex-wrap items-center gap-2 text-xs">
+                            @if($g->next_meeting_at)
+                                <span class="text-uni-ink/60">📅 Next meeting: <strong>{{ $g->next_meeting_at->format('D, j M · g:i A') }}</strong></span>
+                                <a href="{{ $g->calendarUrl() }}" target="_blank" rel="noopener" class="px-3 py-1 rounded-full font-semibold bg-uni-teal text-uni-gold hover:bg-uni-tealdeep">Add to Calendar</a>
+                            @else
+                                <span class="text-uni-ink/40">No meeting scheduled yet</span>
+                            @endif
+
+                            @if($isGroupAdmin)
+                                <form method="POST" action="{{ route('study.groups.meeting-time', $g) }}" class="flex items-center gap-1.5 ml-auto">
+                                    @csrf
+                                    <input type="datetime-local" name="next_meeting_at" value="{{ $g->next_meeting_at?->format('Y-m-d\TH:i') }}" class="rounded-lg border-uni-ink/15 text-[11px] px-2 py-1">
+                                    <button class="px-2.5 py-1 rounded-full font-semibold bg-uni-ink/5 text-uni-ink/70 hover:bg-uni-ink/10">Set</button>
+                                </form>
+                            @endif
+                        </div>
                     </div>
                 @empty
                     <div class="bg-uni-cream text-uni-ink rounded-2xl p-8 text-center text-uni-ink/50">No public study groups yet — create one!</div>
@@ -45,6 +68,9 @@
                         <input name="course" placeholder="Course (e.g. BSc CS)" class="w-full rounded-xl border-uni-ink/15 text-sm">
                         <input name="subject" placeholder="Subject" class="w-full rounded-xl border-uni-ink/15 text-sm">
                         <textarea name="description" rows="2" placeholder="What do you study together?" class="w-full rounded-xl border-uni-ink/15 text-sm"></textarea>
+                        <label class="block text-xs font-semibold text-uni-ink/60">Next meeting (optional)
+                            <input type="datetime-local" name="next_meeting_at" class="mt-1 w-full rounded-xl border-uni-ink/15 text-sm">
+                        </label>
                         <select name="university_id" class="w-full rounded-xl border-uni-ink/15 text-sm">@foreach($universities as $u)<option value="{{ $u->id }}" @selected(auth()->user()->university_id===$u->id)>{{ $u->short_name ?: $u->name }}</option>@endforeach</select>
                         <label class="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="is_public" value="1" checked class="rounded text-uni-teal"> Public (anyone can join)</label>
                         <button class="w-full bg-uni-gold text-uni-tealdeep font-bold py-2 rounded-full text-sm">Create group</button>

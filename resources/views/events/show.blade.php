@@ -46,6 +46,7 @@
                             <button class="px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">{{ $saved ? '★ Saved' : '☆ Save for later' }}</button>
                         </form>
                         <a href="{{ route('messages.to', $event->organizer->username ?: $event->organizer->id) }}" class="px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">Message organizer</a>
+                        <a href="{{ $event->calendarUrl() }}" target="_blank" rel="noopener" class="px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">📅 Add to Google Calendar</a>
                     </div>
                 @endif
 

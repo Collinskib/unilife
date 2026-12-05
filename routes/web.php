@@ -104,6 +104,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/study/groups', [StudyController::class, 'storeGroup'])->name('study.groups.store');
     Route::post('/study/groups/{group}/join', [StudyController::class, 'join'])->name('study.groups.join');
     Route::post('/study/groups/{group}/leave', [StudyController::class, 'leave'])->name('study.groups.leave');
+    Route::post('/study/groups/{group}/meeting-time', [StudyController::class, 'updateMeetingTime'])->name('study.groups.meeting-time');
     Route::post('/study/questions', [StudyController::class, 'storeQuestion'])->name('study.questions.store');
     Route::get('/study/questions/{question}', [StudyController::class, 'showQuestion'])->name('study.questions.show');
     Route::post('/study/questions/{question}/answers', [StudyController::class, 'storeAnswer'])->name('study.answers.store');

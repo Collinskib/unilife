@@ -59,6 +59,7 @@ return array(
     'App\\Notifications\\UniLifeNotification' => $baseDir . '/app/Notifications/UniLifeNotification.php',
     'App\\Notifications\\VerifyAppEmail' => $baseDir . '/app/Notifications/VerifyAppEmail.php',
     'App\\Providers\\AppServiceProvider' => $baseDir . '/app/Providers/AppServiceProvider.php',
+    'App\\Support\\GoogleCalendar' => $baseDir . '/app/Support/GoogleCalendar.php',
     'App\\View\\Components\\AppLayout' => $baseDir . '/app/View/Components/AppLayout.php',
     'App\\View\\Components\\GuestLayout' => $baseDir . '/app/View/Components/GuestLayout.php',
     'Attribute' => $vendorDir . '/symfony/polyfill-php80/Resources/stubs/Attribute.php',
