@@ -37,6 +37,19 @@ class Story extends Model
         return $query->where('created_at', '>=', now()->subHours(self::TTL_HOURS));
     }
 
+    /**
+     * Active stories from me + people I follow, privacy-filtered — the
+     * WhatsApp/FB "status rail" feed. Latest first, capped for the rail.
+     */
+    public static function feedFor(User $user)
+    {
+        $ids = $user->following()->pluck('followed_id')->push($user->id);
+
+        return static::active()->with('user')->withCount('views')
+            ->whereIn('user_id', $ids)->latest()->limit(40)->get()
+            ->filter(fn ($s) => $s->canBeViewedBy($user))->values();
+    }
+
     public function canBeViewedBy(User $viewer): bool
     {
         if ($viewer->id === $this->user_id || $viewer->role === 'admin') {
