@@ -14,6 +14,7 @@ use App\Models\Post;
 use App\Models\PostComment;
 use App\Models\Report;
 use App\Models\Story;
+use App\Models\StoryView;
 use App\Models\StudyAnswer;
 use App\Models\StudyGroup;
 use App\Models\StudyQuestion;
@@ -124,6 +125,7 @@ class ApiController extends Controller
             'fun_fact' => 'nullable|string|max:200',
             'interests' => 'nullable|string|max:300',
             'profile_visibility' => 'nullable|in:public,students,private',
+            'story_privacy' => 'nullable|in:everyone,followers',
         ]);
         $user->update($data);
 
@@ -462,7 +464,10 @@ HTML);
             'listings' => $user->listings()->where('status', 'active')->latest()->limit(6)->get()->map(fn ($l) => $this->listingJson($l)),
             'posts' => $user->posts()->with(['user', 'comments.user'])->withCount('likes')->latest()->limit(10)->get()
                 ->map(fn ($p) => $this->postJson($p, $me)),
-            'stories' => $user->stories()->active()->latest()->get()->map(fn ($s) => $this->storyJson($s)),
+            'stories' => $user->stories()->active()->withCount('views')->latest()->get()
+                ->load('user')
+                ->filter(fn ($s) => $s->canBeViewedBy($me))->values()
+                ->map(fn ($s) => $this->storyJson($s)),
         ]);
     }
 
@@ -472,8 +477,8 @@ HTML);
     {
         $data = $request->validate([
             'body' => 'required_without:images,video|nullable|string|max:5000',
-            'images.*' => 'nullable|image|max:10240',
-            'video' => 'nullable|file|mimes:mp4,mov,webm|max:102400',
+            'images.*' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:20480',
+            'video' => 'nullable|file|mimes:mp4,mov,webm,m4v,3gp|max:102400',
         ]);
         $images = [];
         if ($request->hasFile('images')) {
@@ -537,14 +542,40 @@ HTML);
             'media' => 'required|file',
             'media_type' => 'required|in:image,video',
         ]);
-        $request->validate(['media' => $data['media_type'] === 'video' ? 'mimes:mp4,mov,webm|max:102400' : 'image|max:10240']);
+        $request->validate(['media' => $data['media_type'] === 'video' ? 'file|mimes:mp4,mov,webm,m4v,3gp|max:102400' : 'file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:20480']);
         $story = Story::create([
             'user_id' => $request->user()->id,
             'media' => $request->file('media')->store('stories', 'public'),
             'media_type' => $data['media_type'],
         ]);
 
-        return response()->json(['ok' => true, 'story' => $this->storyJson($story)], 201);
+        return response()->json(['ok' => true, 'story' => $this->storyJson($story->load('user'))], 201);
+    }
+
+    public function viewStory(Request $request, Story $story)
+    {
+        $user = $request->user();
+        abort_unless($story->created_at >= now()->subHours(Story::TTL_HOURS), 404);
+        abort_unless($story->canBeViewedBy($user), 403);
+
+        StoryView::updateOrCreate(
+            ['story_id' => $story->id, 'user_id' => $user->id],
+            ['viewed_at' => now()]
+        );
+
+        return response()->json(['ok' => true, 'views_count' => $story->views()->count()]);
+    }
+
+    public function storyViewers(Request $request, Story $story)
+    {
+        $user = $request->user();
+        abort_unless($story->user_id === $user->id || $user->role === 'admin', 403);
+
+        return response()->json([
+            'viewers' => $story->viewers()->get()->map(fn ($v) => $this->personJson($v) + [
+                'viewed_at' => $v->pivot->viewed_at,
+            ])->values(),
+        ]);
     }
 
     public function destroyStory(Request $request, Story $story)
@@ -1352,6 +1383,7 @@ HTML);
             'year_of_study' => $u->year_of_study,
             'gender' => $u->gender,
             'profile_visibility' => $u->profile_visibility,
+            'story_privacy' => $u->story_privacy ?? 'everyone',
             'university' => $u->university ? ['id' => $u->university->id, 'name' => $u->university->name, 'short_name' => $u->university->short_name] : null,
             'campus' => $u->campus ? ['id' => $u->campus->id, 'name' => $u->campus->name] : null,
             'county' => $u->county ? ['id' => $u->county->id, 'name' => $u->county->name] : null,
@@ -1383,11 +1415,19 @@ HTML);
 
     private function storyJson(Story $s): array
     {
+        $me = request()->user();
+        $mine = $me && $s->user_id === $me->id;
+
         return [
             'id' => $s->id,
             'media' => $s->mediaUrl(),
             'media_type' => $s->media_type,
-            'is_mine' => $s->user_id === request()->user()?->id,
+            'is_mine' => (bool) $mine,
+            'views_count' => $s->views_count ?? $s->views()->count(),
+            'viewed' => $me ? $s->views()->where('user_id', $me->id)->exists() : false,
+            'viewers' => $mine ? $s->viewers()->get()->map(fn ($v) => $this->personJson($v) + [
+                'viewed_at' => $v->pivot->viewed_at,
+            ])->values() : null,
             'time' => $s->created_at?->diffForHumans(short: true),
             'user' => $s->user ? $this->personJson($s->user) : null,
         ];

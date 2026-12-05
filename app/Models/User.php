@@ -19,7 +19,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'name', 'username', 'email', 'phone', 'password', 'google_id', 'email_verified_at',
         'university_id', 'campus_id', 'county_id', 'course', 'year_of_study',
         'gender', 'bio', 'fun_fact', 'interests', 'avatar', 'cover_photo',
-        'role', 'is_verified', 'profile_visibility',
+        'role', 'is_verified', 'profile_visibility', 'story_privacy',
     ];
 
     protected $hidden = ['password', 'remember_token'];

@@ -50,6 +50,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/posts/{post}/comments/{comment}', [ApiController::class, 'destroyPostComment']);
     Route::delete('/posts/{post}', [ApiController::class, 'destroyPost']);
     Route::post('/stories', [ApiController::class, 'createStory']);
+    Route::post('/stories/{story}/view', [ApiController::class, 'viewStory']);
+    Route::get('/stories/{story}/viewers', [ApiController::class, 'storyViewers']);
     Route::delete('/stories/{story}', [ApiController::class, 'destroyStory']);
 
     Route::get('/listings', [ApiController::class, 'listings']);
