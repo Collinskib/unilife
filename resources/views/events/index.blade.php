@@ -38,7 +38,7 @@
             <div class="bg-uni-cream text-uni-ink rounded-2xl overflow-hidden shadow-lg">
                 <a href="{{ route('events.show', $event) }}" class="block h-40 bg-uni-teallight relative overflow-hidden">
                     @if($event->cover_image)
-                        <img src="{{ Storage::url($event->cover_image) }}" class="w-full h-full object-cover">
+                        <img src="{{ $event->coverUrl() }}" class="w-full h-full object-cover">
                     @else
                         <div class="w-full h-full flex items-center justify-center text-uni-gold/60">
                             <svg class="w-14 h-14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>
@@ -66,7 +66,7 @@
                             @csrf
                             <input type="hidden" name="type" value="going">
                             <button class="px-5 py-1.5 rounded-full text-sm font-bold transition {{ $st === 'going' ? 'bg-uni-teal text-uni-gold border border-uni-gold/40' : 'bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark' }}">
-                                {{ $st === 'going' ? '✓ Going' : 'RSVP →' }}
+                                {{ $st === 'going' ? '✓ Joined' : 'Join' }}
                             </button>
                         </form>
                         <form method="POST" action="{{ route('events.rsvp', $event) }}">

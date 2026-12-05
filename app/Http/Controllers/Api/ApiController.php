@@ -365,6 +365,111 @@ HTML);
         return response()->json(['saved' => ! $exists]);
     }
 
+    public function createListing(Request $request)
+    {
+        $data = $request->validate([
+            'title' => 'required|string|max:160',
+            'description' => 'nullable|string|max:4000',
+            'price' => 'required|numeric|min:0',
+            'negotiable' => 'nullable|boolean',
+            'category' => 'required|string',
+            'condition' => 'required|in:new,used',
+            'pickup_location' => 'nullable|string|max:160',
+            'university_id' => 'required|exists:universities,id',
+            'images.*' => 'nullable|image|max:5120',
+        ]);
+
+        $user = $request->user();
+        $data['user_id'] = $user->id;
+        $data['negotiable'] = $request->boolean('negotiable');
+        $paths = [];
+        if ($request->hasFile('images')) {
+            foreach (array_slice($request->file('images'), 0, 5) as $img) {
+                $paths[] = $img->store('listings', 'public');
+            }
+        }
+        $data['images'] = $paths ?: null;
+
+        $listing = Listing::create($data);
+        return response()->json(['ok' => true, 'listing' => $this->listingJson($listing->load(['seller', 'university']))], 201);
+    }
+
+    // ---------- events ----------
+
+    public function createEvent(Request $request)
+    {
+        $data = $request->validate([
+            'title' => 'required|string|max:160',
+            'description' => 'nullable|string|max:4000',
+            'category' => 'required|string',
+            'starts_at' => 'required|date',
+            'ends_at' => 'nullable|date|after_or_equal:starts_at',
+            'venue' => 'required|string|max:160',
+            'location' => 'nullable|string|max:160',
+            'university_id' => 'required|exists:universities,id',
+            'max_participants' => 'nullable|integer|min:1',
+            'is_paid' => 'nullable|boolean',
+            'price' => 'nullable|numeric|min:0|required_if:is_paid,1',
+            'eligibility' => 'required|in:own_university,all',
+            'cover_image' => 'nullable|image|max:5120',
+        ]);
+
+        $user = $request->user();
+        $data['user_id'] = $user->id;
+        $data['is_paid'] = $request->boolean('is_paid');
+        if ($request->hasFile('cover_image')) {
+            $data['cover_image'] = $request->file('cover_image')->store('events', 'public');
+        }
+
+        $event = Event::create($data);
+        DB::table('event_user')->insert(['event_id' => $event->id, 'user_id' => $event->user_id, 'type' => 'going', 'created_at' => now(), 'updated_at' => now()]);
+        return response()->json(['ok' => true, 'event' => $this->eventJson($event->load(['organizer', 'university'])->loadCount('attendees'), $user)], 201);
+    }
+
+    public function updateEvent(Request $request, Event $event)
+    {
+        $user = $request->user();
+        abort_unless($event->user_id === $user->id || $user->role === 'admin', 403);
+
+        $data = $request->validate([
+            'title' => 'required|string|max:160',
+            'description' => 'nullable|string|max:4000',
+            'category' => 'required|string',
+            'starts_at' => 'required|date',
+            'ends_at' => 'nullable|date|after_or_equal:starts_at',
+            'venue' => 'required|string|max:160',
+            'location' => 'nullable|string|max:160',
+            'university_id' => 'required|exists:universities,id',
+            'max_participants' => 'nullable|integer|min:1',
+            'is_paid' => 'nullable|boolean',
+            'price' => 'nullable|numeric|min:0',
+            'eligibility' => 'required|in:own_university,all',
+            'cover_image' => 'nullable|image|max:5120',
+            'remove_cover' => 'nullable|boolean',
+        ]);
+
+        $data['is_paid'] = $request->boolean('is_paid');
+        if ($request->hasFile('cover_image')) {
+            $data['cover_image'] = $request->file('cover_image')->store('events', 'public');
+        } elseif ($request->boolean('remove_cover')) {
+            $data['cover_image'] = null;
+        } else {
+            unset($data['cover_image']);
+        }
+        unset($data['remove_cover']);
+
+        $event->update($data);
+
+        foreach ($event->attendees()->where('users.id', '!=', $event->user_id)->get() as $attendee) {
+            $attendee->notify(new UniLifeNotification(
+                'Event updated', "{$event->title} details changed — check the latest info.",
+                route('events.show', $event), 'calendar'
+            ));
+        }
+
+        return response()->json(['ok' => true, 'event' => $this->eventJson($event->fresh(['organizer', 'university'])->loadCount('attendees'), $user, true)]);
+    }
+
     // ---------- chats ----------
 
     public function conversations(Request $request)
@@ -705,7 +810,6 @@ HTML);
 
     private function eventJson(Event $e, ?User $user = null, bool $full = false): array
     {
-        $cover = $e->cover_image;
         $out = [
             'id' => $e->id,
             'title' => $e->title,
@@ -716,12 +820,21 @@ HTML);
             'university' => $e->university?->short_name ?? $e->university?->name,
             'organizer' => $e->organizer?->name,
             'attendees_count' => $e->attendees_count ?? $e->attendees()->count(),
-            'cover' => $this->mediaUrl($cover),
+            'cover' => $e->coverUrl(),
             'is_free' => ! (bool) $e->is_paid,
             'price' => $e->price,
         ];
         if ($user) { $out['status'] = $e->userStatus($user); }
-        if ($full) { $out['description'] = $e->description; $out['is_mine'] = $user ? $e->user_id === $user->id : false; }
+        if ($full) {
+            $out['description'] = $e->description;
+            $out['is_mine'] = $user ? $e->user_id === $user->id : false;
+            $out['ends_at'] = $e->ends_at?->toIso8601String();
+            $out['location'] = $e->location;
+            $out['max_participants'] = $e->max_participants;
+            $out['eligibility'] = $e->eligibility;
+            $out['is_paid'] = (bool) $e->is_paid;
+            $out['university_id'] = $e->university_id;
+        }
         return $out;
     }
 

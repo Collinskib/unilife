@@ -24,7 +24,9 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware('throttle:6,1');
 
     Route::get('/events', [ApiController::class, 'events']);
+    Route::post('/events', [ApiController::class, 'createEvent']);
     Route::get('/events/{event}', [ApiController::class, 'eventShow']);
+    Route::patch('/events/{event}', [ApiController::class, 'updateEvent']);
     Route::post('/events/{event}/rsvp', [ApiController::class, 'rsvp']);
     Route::post('/events/{event}/save', [ApiController::class, 'saveEvent']);
     // event group chat — same controllers as the web endpoints
@@ -37,6 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/people/{user}/dm', [ApiController::class, 'dmTo']);
 
     Route::get('/listings', [ApiController::class, 'listings']);
+    Route::post('/listings', [ApiController::class, 'createListing']);
     Route::get('/listings/{listing}', [ApiController::class, 'listingShow']);
     Route::post('/listings/{listing}/save', [ApiController::class, 'saveListing']);
 

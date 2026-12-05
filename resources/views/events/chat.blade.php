@@ -82,8 +82,23 @@
         var txt=r.deleted?'🚫 deleted':(r.body||'…');
         return '<span class="msg-quote" data-rid="'+r.id+'"><b>'+esc(nm)+'</b><i>'+esc(txt)+'</i></span>';
     }
+    function dayLabel(iso){
+        if(!iso)return '';
+        var d=new Date(iso),t=new Date(),y=new Date(Date.now()-864e5);
+        if(d.toDateString()===t.toDateString())return 'Today';
+        if(d.toDateString()===y.toDateString())return 'Yesterday';
+        return d.toLocaleDateString([],{day:'numeric',month:'long',year:d.getFullYear()!==t.getFullYear()?'numeric':undefined});
+    }
+    var lastDay='';
+    function maybeDayChip(iso){
+        var dl=dayLabel(iso);if(!dl||dl===lastDay)return;
+        lastDay=dl;
+        var ch=document.createElement('div');ch.className='datechip';ch.textContent=dl;
+        box.appendChild(ch);
+    }
     function add(m){
         var e=box.querySelector('.chat-empty');if(e)e.remove();
+        maybeDayChip(m.at);
         var b=document.createElement('div');var mine=m.sender_id===UID;
         b.className='bubble '+(mine?'me':'them')+(m.pinned?' pinned':'')+(m.deleted?' deleted':'');
         b.dataset.mid=m.id;

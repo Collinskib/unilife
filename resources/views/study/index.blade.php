@@ -11,7 +11,7 @@
     @if($tab === 'groups')
         <div class="grid md:grid-cols-3 gap-4">
             <div class="md:col-span-2 space-y-3">
-                <form method="GET" class="flex gap-2"><input type="hidden" name="tab" value="groups"><input name="q" value="{{ $filters['search'] }}" placeholder="Search groups…" class="flex-1 bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0"><input name="course" value="{{ $filters['course'] }}" placeholder="Course" class="w-36 bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0"><button class="bg-uni-gold text-uni-tealdeep font-bold px-4 rounded-full text-sm">Go</button></form>
+                <form method="GET" class="flex gap-2"><input type="hidden" name="tab" value="groups"><input name="q" value="{{ $filters['search'] }}" placeholder="Search groups…" class="flex-1 min-w-0 bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0"><input name="course" value="{{ $filters['course'] }}" placeholder="Course" class="w-24 sm:w-36 shrink-0 bg-uni-cream text-uni-ink rounded-full px-4 py-2 text-sm border-0"><button class="shrink-0 bg-uni-gold text-uni-tealdeep font-bold px-4 rounded-full text-sm">Go</button></form>
                 @forelse($groups as $g)
                     <div class="bg-uni-cream text-uni-ink rounded-2xl p-4 flex items-start gap-3">
                         <div class="w-11 h-11 rounded-xl bg-uni-teal text-uni-gold flex items-center justify-center font-bold shrink-0">{{ mb_substr($g->name, 0, 1) }}</div>

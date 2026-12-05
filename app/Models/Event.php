@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Event extends Model
 {
@@ -31,6 +32,16 @@ class Event extends Model
 
     public function organizer() { return $this->belongsTo(User::class, 'user_id'); }
     public function university() { return $this->belongsTo(University::class); }
+
+    // Seed/demo covers live in public/images (committed); user uploads live in
+    // the public storage disk. coverUrl() resolves either.
+    public function coverUrl(): ?string
+    {
+        if (! $this->cover_image) return null;
+        return str_starts_with($this->cover_image, 'images/')
+            ? asset($this->cover_image)
+            : Storage::url($this->cover_image);
+    }
 
     public function attendees()
     {

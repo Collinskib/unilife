@@ -30,9 +30,22 @@
                         <span class="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-uni-gold"></span>
                     @endif
                 </a>
-                <a href="{{ route('profile.edit') }}" class="w-8 h-8 rounded-full bg-uni-gold/20 border border-uni-gold/60 flex items-center justify-center text-uni-gold text-xs font-bold overflow-hidden">
-                    @if($navUser?->avatar)<img src="{{ Storage::url($navUser->avatar) }}" class="w-full h-full object-cover">@else{{ $navUser?->initials() }}@endif
-                </a>
+                <div class="relative" x-data="{open:false}" @click.outside="open=false">
+                    <button type="button" @click="open=!open" class="w-8 h-8 rounded-full bg-uni-gold/20 border border-uni-gold/60 flex items-center justify-center text-uni-gold text-xs font-bold overflow-hidden">
+                        @if($navUser?->avatar)<img src="{{ Storage::url($navUser->avatar) }}" class="w-full h-full object-cover">@else{{ $navUser?->initials() }}@endif
+                    </button>
+                    <div x-show="open" x-transition.opacity.duration.150ms x-cloak
+                         class="absolute right-0 top-full mt-2 w-44 rounded-2xl bg-uni-tealdeep border border-white/10 shadow-2xl overflow-hidden py-1.5 z-50">
+                        <a href="{{ route('people.show', $navUser->username ?: $navUser->id) }}" @click="open=false" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-white/85 hover:bg-white/10 hover:text-white transition">
+                            <svg class="w-4 h-4 text-uni-gold" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
+                            View profile
+                        </a>
+                        <a href="{{ route('profile.edit') }}" @click="open=false" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-white/85 hover:bg-white/10 hover:text-white transition">
+                            <svg class="w-4 h-4 text-uni-gold" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Z"/></svg>
+                            Edit profile
+                        </a>
+                    </div>
+                </div>
             </div>
 
             {{-- University selector --}}
