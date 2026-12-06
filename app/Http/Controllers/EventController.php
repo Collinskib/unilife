@@ -56,7 +56,10 @@ class EventController extends Controller
         $playIds = $events->getCollection()->filter(fn ($e) => $e->inPlay($user))->keys();
 
         $filtered = (bool) ($category || $search || $monthDate || $picksOnly);
-        $picks = $weekendEvents = collect();
+        $picks = $weekendEvents = $suggestions = $marketListings = $universities = collect();
+        $followingIds = collect();
+        $planCounts = ['going' => 0, 'saved' => 0, 'groups' => 0, 'savedListings' => 0];
+
         if (! $filtered) {
             $picks = Event::with(['organizer', 'university'])->withCount('attendees')
                 ->where('status', 'active')->where('is_editors_pick', true)
@@ -67,6 +70,39 @@ class EventController extends Controller
                 ->where('status', 'active')
                 ->whereBetween('starts_at', [$ws, $we])
                 ->orderBy('starts_at')->limit(10)->get();
+
+            // Dashboard rails: people you may know, marketplace picks, plan counts
+            $blockedIds = DB::table('blocks')->where('blocker_id', $user->id)->pluck('blocked_id')
+                ->merge(DB::table('blocks')->where('blocked_id', $user->id)->pluck('blocker_id'));
+            $followingIds = $user->following()->pluck('followed_id')->flip();
+            $suggestions = \App\Models\User::with('university')->withCount('followers')
+                ->where('users.id', '!=', $user->id)
+                ->whereNotIn('users.id', $blockedIds)
+                ->whereNotIn('users.id', $user->following()->pluck('followed_id'))
+                ->where('profile_visibility', '!=', 'private')
+                ->when($user->university_id, fn ($q) => $q->where('university_id', $user->university_id))
+                ->orderByDesc('is_verified')->orderByDesc('followers_count')->orderBy('name')
+                ->limit(8)->get();
+
+            $marketListings = \App\Models\Listing::with('seller')->where('status', 'active')
+                ->when($user->university_id, fn ($q) => $q->orderByRaw('CASE WHEN university_id = ? THEN 0 ELSE 1 END', [$user->university_id]))
+                ->latest()->limit(3)->get();
+
+            $universities = University::orderBy('name')->get(['id', 'name', 'short_name']);
+
+            $planCounts = [
+                'going' => $user->goingEvents()->where('starts_at', '>=', now()->subDay())->count(),
+                'saved' => $user->savedEvents()->where('starts_at', '>=', now()->subDay())->count(),
+                'groups' => $user->studyGroups()->count(),
+                'savedListings' => $user->savedListings()->where('status', 'active')->count(),
+            ];
+
+            $pulseWeek = Event::where('status', 'active')
+                ->whereBetween('starts_at', [now(), now()->addWeek()])->count();
+            $pulseActive = \App\Models\User::where('last_seen_at', '>=', now()->subDay())->count();
+            $pulseCats = Event::where('status', 'active')->where('starts_at', '>=', now())
+                ->selectRaw('category, count(*) as c')->groupBy('category')
+                ->orderByDesc('c')->limit(3)->pluck('category');
         }
 
         return view('events.index', [
@@ -76,6 +112,15 @@ class EventController extends Controller
             'playIds' => $playIds,
             'picks' => $picks,
             'weekendEvents' => $weekendEvents,
+            'dashboard' => ! $filtered,
+            'suggestions' => $suggestions,
+            'followingIds' => $followingIds,
+            'marketListings' => $marketListings,
+            'universities' => $universities,
+            'planCounts' => $planCounts,
+            'pulseWeek' => $pulseWeek ?? 0,
+            'pulseActive' => $pulseActive ?? 0,
+            'pulseCats' => $pulseCats ?? collect(),
             'categories' => Event::CATEGORIES,
             'scope' => $scope,
             'category' => $category,
@@ -232,7 +277,9 @@ class EventController extends Controller
             DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id, 'type' => $type])->delete();
         } else {
             if ($type === 'going' && $event->isFull()) {
-                return back()->with('error', 'This event is full.');
+                return $request->expectsJson()
+                    ? response()->json(['ok' => false, 'error' => 'This event is full.'], 422)
+                    : back()->with('error', 'This event is full.');
             }
             DB::table('event_user')->updateOrInsert(
                 ['event_id' => $event->id, 'user_id' => $user->id, 'type' => $type],
@@ -246,7 +293,9 @@ class EventController extends Controller
             }
         }
 
-        return back();
+        return $request->expectsJson()
+            ? response()->json(['ok' => true, 'active' => ! $exists])
+            : back();
     }
 
     public function save(Event $event)
@@ -257,7 +306,9 @@ class EventController extends Controller
             ? DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'saved'])->delete()
             : DB::table('event_user')->insert(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'saved', 'created_at' => now(), 'updated_at' => now()]);
 
-        return back();
+        return request()->expectsJson()
+            ? response()->json(['ok' => true, 'active' => ! $exists])
+            : back();
     }
 
     public function play(Request $request, Event $event)
@@ -266,8 +317,12 @@ class EventController extends Controller
         $exists = DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'play'])->exists();
         $exists
             ? DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'play'])->delete()
-            : DB::table('event_user')->insert(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'play', 'created_at' => now(), 'updated_at' => now()]);
+            : DB::table('event_user')->insert(['event_id' => $event->id, 'user_id' => $user->id, 'type' => 'play',
+                'sort_order' => ((int) (DB::table('event_user')->where(['user_id' => $user->id, 'type' => 'play'])->max('sort_order') ?? -1)) + 1,
+                'created_at' => now(), 'updated_at' => now()]);
 
-        return back();
+        return $request->expectsJson()
+            ? response()->json(['ok' => true, 'active' => ! $exists])
+            : back();
     }
 }

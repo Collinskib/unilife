@@ -1,8 +1,8 @@
 <x-app-layout>
     <x-slot:title>{{ $event->title }}</x-slot:title>
     <div class="max-w-3xl">
-        <div class="bg-uni-cream text-uni-ink rounded-2xl overflow-hidden shadow-lg">
-            <div class="h-56 md:h-72 bg-uni-teallight relative">
+        <div class="uni-card overflow-hidden">
+            <div class="h-56 md:h-72 bg-uni-teallight relative overflow-hidden uni-kenburns-cover">
                 @if($event->cover_image)
                     <img src="{{ $event->coverUrl() }}" class="w-full h-full object-cover">
                 @else
@@ -21,6 +21,10 @@
                     <span class="text-xs text-uni-ink/50">{{ $event->eligibility === 'all' ? 'Open to all universities' : ($event->university?->name.' only') }}</span>
                     @if($event->is_editors_pick)<span class="bg-uni-gold text-uni-tealdeep text-xs font-bold px-3 py-1 rounded-full">★ Editor's pick</span>@endif
                 </div>
+                @if($event->starts_at->isFuture())
+                    @php $hoursLeft = now()->diffInHours($event->starts_at, false); @endphp
+                    <div class="mb-3"><span class="uni-count inline-block bg-uni-gold/15 border border-uni-gold/50 text-uni-gold px-3 py-1 rounded-full text-xs font-bold {{ $hoursLeft < 24 ? 'animate-pulse' : '' }}">⏱ {{ $event->starts_at->isToday() ? 'Today' : ($event->starts_at->isTomorrow() ? 'Tomorrow' : $event->starts_at->format('D j M')) }} · {{ $event->starts_at->format('g:i A') }}@if($hoursLeft < 24 && $hoursLeft > 0) · in {{ $hoursLeft }}h @endif</span></div>
+                @endif
                 <h1 class="text-2xl md:text-3xl font-extrabold">{{ $event->title }}</h1>
                 <div class="mt-3 grid sm:grid-cols-2 gap-2 text-sm text-uni-ink/75">
                     <div>📅 {{ $event->starts_at->format('l, j F Y · g:i A') }}</div>
@@ -74,18 +78,21 @@
             </div>
         </div>
 
-        @include('events.chat')
+        @if($canChat)<div class="mt-6 rounded-[20px] bg-gradient-to-br from-uni-gold/15 via-transparent to-uni-teal/20 p-[1.5px]"><div class="rounded-[19px] overflow-hidden">@include('events.chat')</div></div>@endif
 
         @if($going->count())
-            <div class="mt-6 bg-uni-cream text-uni-ink rounded-2xl p-5">
+            <div class="mt-6 uni-card p-5">
                 <h2 class="font-extrabold mb-3">Who's going</h2>
-                <div class="flex flex-wrap gap-3">
-                    @foreach($going as $g)
-                        <a href="{{ route('people.show', $g->username ?: $g->id) }}" class="flex items-center gap-2 bg-white rounded-full pr-3 pl-1 py-1 text-sm hover:shadow">
-                            <span class="w-7 h-7 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-[10px] font-bold overflow-hidden">@if($g->avatar)<img src="{{ Storage::url($g->avatar) }}" class="w-full h-full object-cover">@else{{ $g->initials() }}@endif</span>
-                            {{ $g->name }}
-                        </a>
-                    @endforeach
+                <div class="flex flex-wrap items-center">
+                    <div class="flex -space-x-3 group/stack">
+                        @foreach($going->take(10) as $g)
+                            <a href="{{ route('people.show', $g->username ?: $g->id) }}" title="{{ $g->name }}" class="flex items-center bg-uni-cream rounded-full pr-3 pl-1 py-1 text-sm ring-2 ring-uni-cream transition-all duration-300 group-hover/stack:translate-x-0 hover:z-10 hover:scale-110">
+                                <span class="w-8 h-8 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-[10px] font-bold overflow-hidden">@if($g->avatar)<img src="{{ Storage::url($g->avatar) }}" class="w-full h-full object-cover">@else{{ $g->initials() }}@endif</span>
+                                <span class="max-w-0 overflow-hidden group-hover/stack:max-w-[140px] transition-all duration-300">{{ $g->name }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                    @if($going->count() > 10)<span class="ml-3 text-sm font-bold text-uni-ink/50">+{{ $going->count() - 10 }} more</span>@endif
                 </div>
             </div>
         @endif

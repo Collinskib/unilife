@@ -23,6 +23,7 @@ use App\Models\User;
 use App\Models\Venue;
 use App\Notifications\UniLifeNotification;
 use App\Notifications\VerifyAppEmail;
+use App\Support\ImageUploads;
 use Carbon\Carbon;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\Request;
@@ -134,7 +135,7 @@ class ApiController extends Controller
         foreach (['avatar' => 'avatars', 'cover_photo' => 'covers'] as $field => $dir) {
             $stored = null;
             if ($request->hasFile($field)) {
-                $stored = $request->file($field)->store($dir, 'public');
+                $stored = ImageUploads::normalize($request->file($field))->store($dir, 'public');
             } elseif ($request->filled("{$field}_b64")) {
                 $stored = $this->storeBase64Image((string) $request->input("{$field}_b64"), $dir);
                 if ($stored === false) {
@@ -422,6 +423,50 @@ HTML);
         }
 
         $followingIds = $user->following()->pluck('followed_id')->flip();
+
+        // ?suggest=1 — "People you may know": same campus or shared events.
+        if ($request->boolean('suggest')) {
+            $sharedCounts = DB::table('event_user')
+                ->whereIn('type', ['going', 'interested', 'play'])
+                ->whereIn('event_id', DB::table('event_user')
+                    ->where('user_id', $user->id)->whereIn('type', ['going', 'interested', 'play'])
+                    ->select('event_id'))
+                ->where('user_id', '!=', $user->id)
+                ->select('user_id', DB::raw('COUNT(DISTINCT event_id) as shared'))
+                ->groupBy('user_id')->pluck('shared', 'user_id');
+
+            $candidates = User::with('university')->withCount('followers')
+                ->where('users.id', '!=', $user->id)->whereNotIn('users.id', $blockedIds)
+                ->whereNotIn('users.id', $user->following()->pluck('followed_id'))
+                ->where('profile_visibility', '!=', 'private')
+                ->where(function ($q) use ($user, $sharedCounts) {
+                    $q->when($user->university_id, fn ($x) => $x->where('university_id', $user->university_id))
+                        ->orWhereIn('users.id', $sharedCounts->keys()->all());
+                })
+                ->limit(40)->get();
+
+            $suggestions = $candidates
+                ->sortByDesc(fn ($u) => ($sharedCounts[$u->id] ?? 0) * 100
+                    + ($u->university_id === $user->university_id ? 10 : 0)
+                    + min($u->followers_count ?? 0, 50) / 50)
+                ->take(8)->values();
+
+            if ($suggestions->isEmpty()) {
+                $suggestions = User::with('university')->withCount('followers')
+                    ->where('users.id', '!=', $user->id)->whereNotIn('users.id', $blockedIds)
+                    ->whereNotIn('users.id', $user->following()->pluck('followed_id'))
+                    ->where('profile_visibility', '!=', 'private')
+                    ->orderByDesc('followers_count')->limit(8)->get();
+                $sharedCounts = collect();
+            }
+
+            return response()->json($suggestions->map(fn ($p) => $this->personJson($p) + [
+                'following' => false,
+                'shared_events' => $sharedCounts[$p->id] ?? 0,
+                'same_campus' => (bool) ($user->university_id && $p->university_id === $user->university_id),
+            ])->values());
+        }
+
         // Discovery hides people you already follow (they live under /me/following);
         // pass include_followed=1 for pickers that must reach everyone (e.g. new chat).
         if (! $request->boolean('include_followed')) {
@@ -483,7 +528,7 @@ HTML);
         $images = [];
         if ($request->hasFile('images')) {
             foreach (array_slice($request->file('images'), 0, 4) as $img) {
-                $images[] = $img->store('posts', 'public');
+                $images[] = ImageUploads::normalize($img)->store('posts', 'public');
             }
         }
         $video = $request->hasFile('video') ? $request->file('video')->store('posts', 'public') : null;
@@ -726,7 +771,7 @@ HTML);
             'price_unit' => $type === 'product' ? 'nullable' : 'required|in:'.implode(',', $priceUnits),
             'pickup_location' => 'nullable|string|max:160',
             'university_id' => 'required|exists:universities,id',
-            'images.*' => 'nullable|image|max:5120',
+            'images.*' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:5120',
         ]);
         $data['type'] = $type;
         if ($type === 'product') {
@@ -739,7 +784,7 @@ HTML);
         $paths = [];
         if ($request->hasFile('images')) {
             foreach (array_slice($request->file('images'), 0, 5) as $img) {
-                $paths[] = $img->store('listings', 'public');
+                $paths[] = ImageUploads::normalize($img)->store('listings', 'public');
             }
         }
         $data['images'] = $paths ?: null;
@@ -766,7 +811,7 @@ HTML);
             'price_unit' => $type === 'product' ? 'nullable' : 'required|in:'.implode(',', $priceUnits),
             'pickup_location' => 'nullable|string|max:160',
             'university_id' => 'required|exists:universities,id',
-            'images.*' => 'nullable|image|max:5120',
+            'images.*' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:5120',
         ]);
         $data['negotiable'] = $request->boolean('negotiable');
         if ($type === 'product') {
@@ -776,7 +821,7 @@ HTML);
         if ($request->hasFile('images')) {
             $paths = [];
             foreach (array_slice($request->file('images'), 0, 5) as $img) {
-                $paths[] = $img->store('listings', 'public');
+                $paths[] = ImageUploads::normalize($img)->store('listings', 'public');
             }
             $data['images'] = $paths;
         }

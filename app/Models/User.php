@@ -16,7 +16,7 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
-        'name', 'username', 'email', 'phone', 'password', 'google_id', 'email_verified_at',
+        'name', 'username', 'email', 'phone', 'password', 'google_id', 'apple_id', 'email_verified_at',
         'university_id', 'campus_id', 'county_id', 'course', 'year_of_study',
         'gender', 'bio', 'fun_fact', 'interests', 'avatar', 'cover_photo',
         'role', 'is_verified', 'profile_visibility', 'story_privacy',
@@ -30,6 +30,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_verified' => 'boolean',
+            'last_seen_at' => 'datetime',
         ];
     }
 

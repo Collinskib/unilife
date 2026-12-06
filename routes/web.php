@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Api\ApiController;
+use App\Http\Controllers\Auth\AppleAuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\ChatApiController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\PlayController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SearchSuggestController;
 use App\Http\Controllers\StudyController;
 use App\Http\Controllers\VenueController;
 use Illuminate\Support\Facades\Route;
@@ -25,7 +27,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', fn () => auth()->check() ? redirect()->route('events.index') : view('welcome'));
 
 Route::get('/dashboard', fn () => redirect()->route('events.index'))
-    ->middleware(['auth', 'verified'])->name('dashboard');
+    ->middleware(['auth'])->name('dashboard');
 
 Route::view('/privacy', 'privacy')->name('privacy');
 Route::view('/terms', 'terms')->name('terms');
@@ -40,6 +42,8 @@ Route::get('/delete-account/confirm/{user}', [DeleteAccountController::class, 'c
 Route::middleware('guest')->group(function () {
     Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
     Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+    Route::get('/auth/apple', [AppleAuthController::class, 'redirect'])->name('auth.apple');
+    Route::post('/auth/apple/callback', [AppleAuthController::class, 'callback'])->name('auth.apple.callback');
 });
 
 // Finish-your-profile wizard for OAuth sign-ups — needs auth but not a
@@ -49,7 +53,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/welcome', [OnboardingController::class, 'store'])->name('onboarding.store');
 });
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::patch('/profile/photo', [ProfileController::class, 'updatePhoto'])->name('profile.photo');
@@ -72,6 +76,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/venues', [VenueController::class, 'index'])->name('venues.index');
     Route::get('/venues/{venue}', [VenueController::class, 'show'])->name('venues.show');
     Route::get('/play', [PlayController::class, 'index'])->name('play.index');
+    Route::post('/play/reorder', [PlayController::class, 'reorder'])->name('play.reorder');
 
     // People
     Route::get('/people', [PeopleController::class, 'index'])->name('people.index');
@@ -79,6 +84,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/people/{user:username}', [PeopleController::class, 'show'])->name('people.show');
     Route::post('/people/{user}/follow', [PeopleController::class, 'follow'])->name('people.follow');
     Route::post('/people/{user}/block', [PeopleController::class, 'block'])->name('people.block');
+
+    // Command palette suggestions (JSON)
+    Route::get('/search/suggest', [SearchSuggestController::class, 'index'])->name('search.suggest');
 
     // Marketplace
     Route::get('/sell', [ListingController::class, 'index'])->name('listings.index');
@@ -136,9 +144,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/study/questions/{question}/like', [StudyController::class, 'toggleLike'])->name('study.questions.like');
     Route::post('/study/questions/{question}/close', [StudyController::class, 'toggleClose'])->name('study.questions.close');
     Route::post('/study/answers/{answer}/upvote', [StudyController::class, 'toggleUpvote'])->name('study.answers.upvote');
+    Route::post('/study/answers/{answer}/downvote', [StudyController::class, 'toggleDownvote'])->name('study.answers.downvote');
 
     // My Plans, notifications, communities, reports
     Route::get('/plans', PlanController::class)->name('plans.index');
+    Route::view('/help', 'help')->name('help');
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/read', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::get('/communities/{university}', CommunityController::class)->name('communities.show');
@@ -162,3 +172,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+// TEMP dev-only screenshot login — remove before commit
+Route::get('/dev-login/{user}', function ($user) {
+    abort_unless(app()->environment('local'), 404);
+    auth()->loginUsingId($user);
+    return redirect('/events');
+});

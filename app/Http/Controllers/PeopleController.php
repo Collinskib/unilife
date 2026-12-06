@@ -56,17 +56,55 @@ class PeopleController extends Controller
             ->orderByRaw('CASE WHEN university_id = ? THEN 0 ELSE 1 END', [$user->university_id ?? 0])
             ->orderByDesc('is_verified')->orderBy('name')->paginate(12)->withQueryString();
 
-        // People You May Know: same course or university, most-followed first
-        $suggestions = User::with('university')
+        // People You May Know: same campus or shared events, shared context first
+        $sharedCounts = DB::table('event_user')
+            ->whereIn('type', ['going', 'interested', 'play'])
+            ->whereIn('event_id', DB::table('event_user')
+                ->where('user_id', $user->id)->whereIn('type', ['going', 'interested', 'play'])
+                ->select('event_id'))
+            ->where('user_id', '!=', $user->id)
+            ->select('user_id', DB::raw('COUNT(DISTINCT event_id) as shared'))
+            ->groupBy('user_id')->pluck('shared', 'user_id');
+
+        $following = $user->following()->pluck('followed_id');
+        $candidates = User::with('university')->withCount('followers')
             ->where('users.id', '!=', $user->id)
             ->whereNotIn('users.id', $blockedIds)
-            ->whereNotIn('users.id', $user->following()->pluck('followed_id'))
+            ->whereNotIn('users.id', $following)
             ->where('profile_visibility', '!=', 'private')
-            ->when($user->university_id, fn ($q) => $q->where('university_id', $user->university_id))
-            ->withCount('followers')
-            ->orderByDesc('followers_count')
-            ->limit(6)
-            ->get();
+            ->where(function ($q) use ($user, $sharedCounts) {
+                $q->when($user->university_id, fn ($x) => $x->where('university_id', $user->university_id))
+                    ->orWhereIn('users.id', $sharedCounts->keys()->all());
+            })
+            ->limit(40)->get();
+
+        $suggestions = $candidates
+            ->sortByDesc(fn ($u) => ($sharedCounts[$u->id] ?? 0) * 100
+                + ($u->university_id === $user->university_id ? 10 : 0)
+                + min($u->followers_count ?? 0, 50) / 50)
+            ->take(6)->values()
+            ->each(function ($u) use ($sharedCounts, $user) {
+                $u->shared_events = $sharedCounts[$u->id] ?? 0;
+                $u->same_campus = $user->university_id && $u->university_id === $user->university_id;
+            });
+
+        if ($suggestions->isEmpty()) {
+            $suggestions = User::with('university')->withCount('followers')
+                ->where('users.id', '!=', $user->id)
+                ->whereNotIn('users.id', $blockedIds)
+                ->whereNotIn('users.id', $following)
+                ->where('profile_visibility', '!=', 'private')
+                ->orderByDesc('followers_count')->limit(6)->get()
+                ->each(function ($u) use ($user) {
+                    $u->shared_events = 0;
+                    $u->same_campus = $user->university_id && $u->university_id === $user->university_id;
+                });
+        }
+
+        $people->getCollection()->each(function ($u) use ($sharedCounts, $user) {
+            $u->shared_events = $sharedCounts[$u->id] ?? 0;
+            $u->same_campus = $user->university_id && $u->university_id === $user->university_id;
+        });
 
         return view('people.index', [
             'people' => $people,
@@ -127,7 +165,8 @@ class PeopleController extends Controller
         $me = auth()->user();
         abort_if($user->id === $me->id, 422);
 
-        if ($me->isFollowing($user)) {
+        $was = $me->isFollowing($user);
+        if ($was) {
             $me->following()->detach($user->id);
         } else {
             $me->following()->attach($user->id);
@@ -137,7 +176,9 @@ class PeopleController extends Controller
             ));
         }
 
-        return back();
+        return request()->expectsJson()
+            ? response()->json(['ok' => true, 'active' => ! $was])
+            : back();
     }
 
     public function block(User $user)

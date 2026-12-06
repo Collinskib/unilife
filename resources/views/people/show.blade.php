@@ -1,9 +1,10 @@
 <x-app-layout>
     <x-slot:title>{{ $person->name }}</x-slot:title>
     <div class="max-w-3xl">
-        <div class="bg-uni-cream text-uni-ink rounded-2xl overflow-hidden shadow-lg">
-            <div class="h-32 md:h-44 bg-gradient-to-r from-uni-teallight to-uni-teal relative group">
-                @if($person->cover_photo)<img src="{{ Storage::url($person->cover_photo) }}" class="w-full h-full object-cover">@endif
+        <div class="uni-card overflow-hidden">
+            <div class="h-32 md:h-44 bg-gradient-to-r from-uni-teallight to-uni-teal relative group overflow-hidden" id="pcover">
+                @if($person->cover_photo)<img src="{{ Storage::url($person->cover_photo) }}" class="w-full h-full object-cover will-change-transform" id="pcoverimg">@endif
+                <div class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/45 to-transparent pointer-events-none"></div>
                 @if($person->id === auth()->id())
                     <form method="POST" action="{{ route('profile.photo') }}" enctype="multipart/form-data" id="coverform" class="absolute bottom-2 right-2">
                         @csrf @method('PATCH')
@@ -17,7 +18,7 @@
             </div>
             <div class="px-5 pb-5 -mt-10 relative">
                 <div class="flex items-end gap-4">
-                    <div class="w-24 h-24 rounded-2xl bg-uni-teal text-uni-gold border-4 border-uni-cream flex items-center justify-center text-2xl font-extrabold overflow-hidden shrink-0">
+                    <div class="w-24 h-24 rounded-2xl bg-uni-teal text-uni-gold border-4 border-uni-cream flex items-center justify-center text-2xl font-extrabold overflow-hidden shrink-0 shadow-xl ring-4 ring-uni-cream transition-all duration-300 hover:shadow-[0_0_24px_rgba(245,184,0,0.45)]">
                         @if($person->avatar)<img src="{{ Storage::url($person->avatar) }}" class="w-full h-full object-cover">@else{{ $person->initials() }}@endif
                     </div>
                     <div class="pb-1 flex-1">
@@ -33,10 +34,11 @@
                     @if($person->fun_fact)<div class="pt-1 italic">✨ Fun fact: {{ $person->fun_fact }}</div>@endif
                     @if($person->interests)<div class="pt-1">💛 {{ $person->interests }}</div>@endif
                 </div>
-                <div class="mt-4 flex items-center gap-5 text-sm">
-                    <span><strong>{{ $person->followers_count }}</strong> followers</span>
-                    <span><strong>{{ $person->following_count }}</strong> following</span>
-                    @if($mutual)<span class="text-uni-ink/50">{{ $mutual }} mutual</span>@endif
+                <div class="mt-4 inline-flex items-center gap-5 text-sm bg-uni-ink/[0.06] rounded-full px-4 py-1.5">
+                    <span><strong class="text-uni-golddark">{{ $person->followers_count }}</strong> <span class="text-xs text-uni-ink/60">followers</span></span>
+                    <span class="w-px h-4 bg-uni-ink/15"></span>
+                    <span><strong class="text-uni-golddark">{{ $person->following_count }}</strong> <span class="text-xs text-uni-ink/60">following</span></span>
+                    @if($mutual)<span class="w-px h-4 bg-uni-ink/15"></span><span class="text-xs text-uni-ink/50">{{ $mutual }} mutual</span>@endif
                 </div>
                 @if($person->id !== auth()->id())
                     <div class="mt-4 flex flex-wrap gap-2">
@@ -65,7 +67,7 @@
         @if($stories->isNotEmpty() || $person->id === auth()->id())
             <div class="mt-6">
                 <div class="flex items-center justify-between mb-2">
-                    <h2 class="font-extrabold">Stories <span class="text-xs font-normal text-uni-ink/50">(disappear after 24h)</span></h2>
+                    <h2 class="font-extrabold">Stories <span class="block w-10 h-1.5 bg-uni-gold rounded-full mt-1 uni-draw"></span> <span class="text-xs font-normal text-uni-ink/50">(disappear after 24h)</span></h2>
                     @if($person->id === auth()->id())
                         <form method="POST" action="{{ route('stories.privacy') }}" class="flex items-center gap-1.5 text-xs font-semibold text-uni-ink/60">
                             @csrf
@@ -126,9 +128,9 @@
             @if($errors->any())
                 <div class="mt-4 bg-red-500/90 text-white rounded-xl px-4 py-2.5 text-sm font-semibold">{{ $errors->first() }}</div>
             @endif
-            <form method="POST" action="{{ route('posts.store') }}" enctype="multipart/form-data" class="mt-6 bg-uni-cream text-uni-ink rounded-2xl p-4 shadow-lg">
+            <form method="POST" action="{{ route('posts.store') }}" enctype="multipart/form-data" class="mt-6 uni-card p-4 md:p-5">
                 @csrf
-                <textarea name="body" rows="3" maxlength="5000" placeholder="What's on your mind, {{ explode(' ', $person->name)[0] }}?" class="w-full rounded-xl border-uni-ink/15 text-sm"></textarea>
+                <textarea name="body" id="postbody" rows="3" maxlength="5000" placeholder="What's on your mind, {{ explode(' ', $person->name)[0] }}?" class="uni-input w-full rounded-2xl border-none text-sm resize-none"></textarea>
                 <div id="attachpreview" class="mt-3 flex-wrap gap-2" style="display:none"></div>
                 <div class="mt-3 flex flex-wrap items-center gap-3">
                     <label class="text-sm font-bold text-uni-teal cursor-pointer hover:underline">📷 Photos
@@ -137,7 +139,7 @@
                     <label class="text-sm font-bold text-uni-teal cursor-pointer hover:underline">🎬 Video
                         <input type="file" name="video" accept="video/*" class="hidden" id="postvid">
                     </label>
-                    <button class="ml-auto bg-uni-gold text-uni-tealdeep font-bold px-5 py-2 rounded-full text-sm">Post</button>
+                    <button id="postbtn" class="ml-auto bg-uni-gold text-uni-tealdeep font-bold px-5 py-2 rounded-full text-sm transition hover:bg-uni-golddark active:scale-95">Post</button>
                 </div>
             </form>
         @endif
@@ -145,7 +147,7 @@
         {{-- Posts --}}
         <div class="mt-6 space-y-4">
             @forelse($posts as $post)
-                <article class="bg-uni-cream text-uni-ink rounded-2xl p-4 md:p-5 shadow-lg" x-data="{ editing: false }">
+                <article class="uni-reveal uni-card p-4 md:p-5 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(0,43,37,0.5)] transition-all duration-300" style="--i:{{ $loop->index % 10 }}" x-data="{ editing: false }">
                     <div class="flex items-center gap-3">
                         <a href="{{ route('people.show', $post->user->username ?: $post->user->id) }}" class="w-10 h-10 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-xs font-bold overflow-hidden shrink-0">@if($post->user->avatar)<img src="{{ Storage::url($post->user->avatar) }}" class="w-full h-full object-cover">@else{{ $post->user->initials() }}@endif</a>
                         <div class="flex-1 min-w-0">
@@ -206,25 +208,19 @@
         </div>
 
         @if($events->count())
-            <h2 class="font-extrabold mt-6 mb-3">Their events</h2>
+            <h2 class="font-extrabold mt-6 mb-3">Their events <span class="block w-10 h-1.5 bg-uni-gold rounded-full mt-1 uni-draw"></span></h2>
             <div class="grid sm:grid-cols-2 gap-3">
                 @foreach($events as $e)
-                    <a href="{{ route('events.show', $e) }}" class="bg-uni-cream text-uni-ink rounded-2xl p-4 hover:shadow-lg transition">
-                        <div class="font-bold">{{ $e->title }}</div>
-                        <div class="text-xs text-uni-ink/60 mt-1">{{ $e->starts_at->format('D, j M · g:i A') }} · {{ $e->venue }}</div>
-                    </a>
+                    <a href="{{ route('events.show', $e) }}" class="uni-card p-4 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(0,43,37,0.5)] transition-all duration-300"><div class="font-bold">{{ $e->title }}</div><div class="text-xs text-uni-ink/60 mt-1">{{ $e->starts_at->format('D, j M · g:i A') }} · {{ $e->venue }}</div></a>
                 @endforeach
             </div>
         @endif
 
         @if($listings->count())
-            <h2 class="font-extrabold mt-6 mb-3">Selling</h2>
+            <h2 class="font-extrabold mt-6 mb-3">Selling <span class="block w-10 h-1.5 bg-uni-gold rounded-full mt-1 uni-draw"></span></h2>
             <div class="grid sm:grid-cols-2 gap-3">
                 @foreach($listings as $l)
-                    <a href="{{ route('listings.show', $l) }}" class="bg-uni-cream text-uni-ink rounded-2xl p-4 hover:shadow-lg transition">
-                        <div class="font-bold">{{ $l->title }}</div>
-                        <div class="text-sm text-uni-golddark font-bold mt-1">KSh {{ number_format($l->price) }}</div>
-                    </a>
+                    <a href="{{ route('listings.show', $l) }}" class="uni-card p-4 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(0,43,37,0.5)] transition-all duration-300"><div class="font-bold">{{ $l->title }}</div><div class="text-sm text-uni-golddark font-bold mt-1">KSh {{ number_format($l->price) }}</div></a>
                 @endforeach
             </div>
         @endif
@@ -294,6 +290,31 @@
             }
             imgs.addEventListener('change', render);
             vid.addEventListener('change', render);
+        })();
+    </script>
+    <script>
+        // Cover parallax + composer post-button emphasis
+        (function () {
+            var img = document.getElementById('pcoverimg'), cover = document.getElementById('pcover');
+            if (img && cover && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                var ticking = false;
+                function upd() {
+                    ticking = false;
+                    var r = cover.getBoundingClientRect();
+                    if (r.bottom < 0 || r.top > innerHeight) return;
+                    var p = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
+                    img.style.transform = 'translateY(' + (p * -18).toFixed(1) + 'px) scale(1.04)';
+                }
+                addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
+                upd();
+            }
+            var body = document.getElementById('postbody'), btn = document.getElementById('postbtn');
+            if (body && btn) {
+                body.addEventListener('input', function () {
+                    btn.classList.toggle('opacity-40', !body.value.trim());
+                    btn.classList.toggle('scale-95', !!body.value.trim());
+                });
+            }
         })();
     </script>
     <script>

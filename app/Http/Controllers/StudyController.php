@@ -9,6 +9,7 @@ use App\Models\University;
 use App\Models\User;
 use App\Notifications\UniLifeNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class StudyController extends Controller
 {
@@ -172,10 +173,35 @@ class StudyController extends Controller
 
     public function toggleUpvote(Request $request, StudyAnswer $answer)
     {
+        return $this->toggleVote($request, $answer, 1);
+    }
+
+    public function toggleDownvote(Request $request, StudyAnswer $answer)
+    {
+        return $this->toggleVote($request, $answer, -1);
+    }
+
+    private function toggleVote(Request $request, StudyAnswer $answer, int $direction)
+    {
         $user = $request->user();
-        $voted = $answer->votes()->where('users.id', $user->id)->exists();
-        $voted ? $answer->votes()->detach($user->id) : $answer->votes()->attach($user->id);
-        $answer->update(['upvote_count' => $answer->votes()->count()]);
+        $existing = DB::table('study_answer_votes')
+            ->where(['study_answer_id' => $answer->id, 'user_id' => $user->id])->first();
+
+        if ($existing) {
+            (int) $existing->direction === $direction
+                ? DB::table('study_answer_votes')->where('id', $existing->id)->delete()
+                : DB::table('study_answer_votes')->where('id', $existing->id)->update(['direction' => $direction]);
+        } else {
+            DB::table('study_answer_votes')->insert([
+                'study_answer_id' => $answer->id, 'user_id' => $user->id,
+                'direction' => $direction, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+
+        $answer->update([
+            'upvote_count' => DB::table('study_answer_votes')->where(['study_answer_id' => $answer->id, 'direction' => 1])->count(),
+            'downvote_count' => DB::table('study_answer_votes')->where(['study_answer_id' => $answer->id, 'direction' => -1])->count(),
+        ]);
 
         return back();
     }

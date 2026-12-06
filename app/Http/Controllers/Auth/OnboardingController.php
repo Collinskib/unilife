@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\County;
 use App\Models\University;
+use App\Support\ImageUploads;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -43,10 +44,14 @@ class OnboardingController extends Controller
             'course' => ['required', 'string', 'max:120'],
             'year_of_study' => ['required', 'integer', 'min:1', 'max:7'],
             'gender' => ['nullable', 'string', 'max:30'],
+            'avatar' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif,heic,heif', 'max:5120'],
         ]);
 
         $user->fill($data);
         $user->gender = $user->gender ?: 'prefer not to say';
+        if ($request->hasFile('avatar')) {
+            $user->avatar = ImageUploads::normalize($request->file('avatar'))->store('avatars', 'public');
+        }
         $user->save();
 
         $next = $request->session()->pull('oauth_next', route('events.index', absolute: false));

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Notifications\UniLifeNotification;
+use App\Support\ImageUploads;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -192,7 +193,7 @@ class ChatApiController extends Controller
     private function storeAttachment(Request $request, bool $private): array
     {
         if (! $request->hasFile('attach')) return [null, null];
-        $f = $request->file('attach');
+        $f = ImageUploads::normalize($request->file('attach'));
         if (! $f->isValid()) return [null, 'Upload failed — try a smaller file.'];
 
         $mime = $f->getMimeType() ?: 'application/octet-stream';

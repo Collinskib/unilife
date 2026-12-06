@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\County;
 use App\Models\University;
 use App\Models\User;
+use App\Support\ImageUploads;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
 
@@ -28,7 +30,7 @@ class RegisteredUserController extends Controller
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'alpha_dash', 'min:3', 'max:30', 'unique:'.User::class],
+            'username' => ['nullable', 'string', 'alpha_dash', 'min:3', 'max:30', 'unique:'.User::class],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'phone' => ['nullable', 'string', 'max:20'],
             'university_id' => ['required', 'exists:universities,id'],
@@ -37,13 +39,17 @@ class RegisteredUserController extends Controller
             'course' => ['required', 'string', 'max:120'],
             'year_of_study' => ['required', 'integer', 'min:1', 'max:7'],
             'gender' => ['nullable', 'string', 'max:30'],
+            'bio' => ['nullable', 'string', 'max:500'],
+            'avatar' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif,heic,heif', 'max:5120'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'terms' => ['accepted'],
         ]);
 
+        $username = $request->username ?: $this->generateUsername($request->name, $request->email);
+
         $user = User::create([
             'name' => $request->name,
-            'username' => $request->username,
+            'username' => $username,
             'email' => $request->email,
             'phone' => $request->phone,
             'university_id' => $request->university_id,
@@ -52,13 +58,32 @@ class RegisteredUserController extends Controller
             'course' => $request->course,
             'year_of_study' => $request->year_of_study,
             'gender' => $request->gender ?: 'prefer not to say',
+            'bio' => $request->bio,
             'password' => Hash::make($request->password),
         ]);
+
+        if ($request->hasFile('avatar')) {
+            $user->avatar = ImageUploads::normalize($request->file('avatar'))->store('avatars', 'public');
+            $user->save();
+        }
 
         event(new Registered($user));
 
         Auth::login($user, remember: true);
 
         return redirect(route('events.index', absolute: false));
+    }
+
+    private function generateUsername(string $name, string $email): string
+    {
+        $base = Str::slug($name) ?: Str::before($email, '@');
+        $base = substr(preg_replace('/[^a-z0-9]/', '', strtolower($base)) ?: 'student', 0, 20);
+        $username = $base;
+        $i = 1;
+        while (User::where('username', $username)->exists()) {
+            $username = $base.$i++;
+        }
+
+        return $username;
     }
 }
