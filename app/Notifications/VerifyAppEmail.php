@@ -13,9 +13,7 @@ class VerifyAppEmail extends VerifyEmail
      * Route used to build the signed link: api.email.verify for the mobile
      * app, verification.verify for the web flow.
      */
-    public function __construct(protected string $route = 'api.email.verify')
-    {
-    }
+    public function __construct(protected string $route = 'api.email.verify') {}
 
     public function toMail($notifiable): Mailable
     {

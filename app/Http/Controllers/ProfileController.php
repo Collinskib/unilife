@@ -66,6 +66,7 @@ class ProfileController extends Controller
             $user->cover_photo = ImageUploads::normalize($request->file('cover_photo'))->store('covers', 'public');
         }
         $user->save();
+
         return back()->with('status', 'photo-updated');
     }
 

@@ -9,6 +9,7 @@ class CommunityController extends Controller
     public function __invoke(University $university)
     {
         $university->load('county')->loadCount(['students', 'events', 'listings', 'studyGroups']);
+
         return view('communities.show', [
             'university' => $university,
             'students' => $university->students()->where('profile_visibility', '!=', 'private')->limit(12)->get(),

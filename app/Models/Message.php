@@ -22,22 +22,43 @@ class Message extends Model
         ];
     }
 
-    public function conversation() { return $this->belongsTo(Conversation::class); }
-    public function sender() { return $this->belongsTo(User::class, 'user_id'); }
-    public function replyTo() { return $this->belongsTo(Message::class, 'reply_to'); }
+    public function conversation()
+    {
+        return $this->belongsTo(Conversation::class);
+    }
+
+    public function sender()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function replyTo()
+    {
+        return $this->belongsTo(Message::class, 'reply_to');
+    }
 
     public function attachmentUrl(): ?string
     {
-        if (! $this->attachment) return null;
+        if (! $this->attachment) {
+            return null;
+        }
         // view-once media is private — gated stream route instead
-        if ($this->view_once) return route('chat.media', $this->id);
+        if ($this->view_once) {
+            return route('chat.media', $this->id);
+        }
+
         return Storage::url($this->attachment);
     }
 
     public function status(): string
     {
-        if ($this->read_at) return 'read';
-        if ($this->delivered_at) return 'delivered';
+        if ($this->read_at) {
+            return 'read';
+        }
+        if ($this->delivered_at) {
+            return 'delivered';
+        }
+
         return 'sent';
     }
 
@@ -73,8 +94,11 @@ class Message extends Model
 
     public function reply_out(User $me): ?array
     {
-        if (! $this->reply_to || ! $this->replyTo) return null;
+        if (! $this->reply_to || ! $this->replyTo) {
+            return null;
+        }
         $r = $this->replyTo;
+
         return [
             'id' => $r->id,
             'mine' => $r->user_id === $me->id,

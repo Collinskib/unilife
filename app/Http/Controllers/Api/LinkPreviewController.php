@@ -42,7 +42,9 @@ class LinkPreviewController extends Controller
             $ips[] = $host;
         } else {
             $resolved = @gethostbynamel($host);
-            if ($resolved === false) return false;
+            if ($resolved === false) {
+                return false;
+            }
             $ips = $resolved;
         }
         foreach ($ips as $ip) {
@@ -50,6 +52,7 @@ class LinkPreviewController extends Controller
                 return false;
             }
         }
+
         return true;
     }
 
@@ -62,11 +65,15 @@ class LinkPreviewController extends Controller
         ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
 
         $html = @file_get_contents($url, false, $ctx, 0, 512 * 1024);
-        if ($html === false || strlen($html) < 50) return null;
+        if ($html === false || strlen($html) < 50) {
+            return null;
+        }
 
         $meta = $this->parseMeta($html);
         $title = $meta['og:title'] ?? $this->titleTag($html) ?? parse_url($url, PHP_URL_HOST);
-        if (! $title) return null;
+        if (! $title) {
+            return null;
+        }
 
         $image = $meta['og:image'] ?? null;
         if ($image && ! str_starts_with($image, 'http')) {
@@ -99,7 +106,9 @@ class LinkPreviewController extends Controller
         }
         // twitter:* fall back to og:*
         foreach (['title' => 'twitter:title', 'description' => 'twitter:description', 'image' => 'twitter:image'] as $og => $tw) {
-            if (! isset($out["og:$og"]) && isset($out[$tw])) $out["og:$og"] = $out[$tw];
+            if (! isset($out["og:$og"]) && isset($out[$tw])) {
+                $out["og:$og"] = $out[$tw];
+            }
         }
 
         return $out;

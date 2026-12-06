@@ -3,31 +3,37 @@
 namespace App\Http\Controllers;
 
 use App\Models\Conversation;
+use App\Models\Event;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class MessageController extends Controller
 {
     private function convList(Request $request)
     {
         $user = $request->user();
+
         return $user->conversations()
             ->with(['participants', 'latestMessage.sender'])
             ->get()
             ->reject(function ($c) use ($user) {
                 // "Delete chat" hides the thread until a newer message lands
                 $raw = $c->participants->firstWhere('id', $user->id)?->pivot?->chat_deleted_at;
-                $del = $raw ? \Carbon\Carbon::parse($raw) : null;
+                $del = $raw ? Carbon::parse($raw) : null;
                 if (! $del) {
                     return false;
                 }
                 $latest = $c->latestMessage?->created_at;
+
                 return ! $latest || $latest->lte($del);
             })
             ->map(function ($c) use ($user) {
                 $c->unread = $c->unreadCountFor($user);
                 $c->other = $c->is_group ? null : $c->otherParticipant($user);
                 $c->muted = $c->mutedFor($user);
+
                 return $c;
             })
             ->sortByDesc(fn ($c) => $c->latestMessage?->created_at ?? $c->created_at)
@@ -39,7 +45,8 @@ class MessageController extends Controller
     {
         $user = $request->user();
         $going = \DB::table('event_user')->where('user_id', $user->id)->where('type', 'going')->pluck('event_id');
-        return \App\Models\Event::query()
+
+        return Event::query()
             ->where(fn ($q) => $q->where('user_id', $user->id)->orWhereIn('id', $going))
             ->where('status', 'active')->where('starts_at', '>', now()->subDays(7))
             ->get()
@@ -51,8 +58,9 @@ class MessageController extends Controller
                 $e->unread = $e->chatMessages()->where('id', '>', $state?->last_read_id ?? 0)->count();
                 $e->muted = (bool) ($state?->muted);
                 // "Delete chat" on a group hides it until a newer message lands
-                $hiddenAt = $state?->hidden_at ? \Carbon\Carbon::parse($state->hidden_at) : null;
+                $hiddenAt = $state?->hidden_at ? Carbon::parse($state->hidden_at) : null;
                 $e->chat_hidden = $hiddenAt && (! $last || $last->created_at->lte($hiddenAt));
+
                 return $e;
             })
             ->reject(fn ($e) => $e->chat_hidden)
@@ -118,6 +126,7 @@ class MessageController extends Controller
         abort_unless($conversation->hasParticipant($user), 403);
         $muted = $request->input('do') === 'mute';
         $conversation->setMutedFor($user, $muted);
+
         return back()->with('status', $muted ? 'Conversation muted.' : 'Conversation unmuted.');
     }
 
@@ -132,13 +141,14 @@ class MessageController extends Controller
                 'id' => $c->id,
                 'title' => $c->is_group ? ($c->name ?: 'Group chat') : ($c->other?->name ?? 'Conversation'),
                 'sub' => $c->latestMessage?->body
-                    ? \Illuminate\Support\Str::limit($c->latestMessage->body, 60)
+                    ? Str::limit($c->latestMessage->body, 60)
                     : ($c->latestMessage ? '📎 attachment' : null),
             ];
         }
         foreach ($this->eventChats($request) as $e) {
             $targets[] = ['type' => 'event', 'id' => $e->id, 'title' => $e->title, 'sub' => 'Group chat'];
         }
+
         return response()->json(['targets' => $targets]);
     }
 }

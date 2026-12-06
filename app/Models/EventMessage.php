@@ -15,9 +15,20 @@ class EventMessage extends Model
         return ['pinned' => 'boolean', 'deleted_at' => 'datetime', 'edited_at' => 'datetime'];
     }
 
-    public function event() { return $this->belongsTo(Event::class); }
-    public function sender() { return $this->belongsTo(User::class, 'user_id'); }
-    public function replyTo() { return $this->belongsTo(EventMessage::class, 'reply_to'); }
+    public function event()
+    {
+        return $this->belongsTo(Event::class);
+    }
+
+    public function sender()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function replyTo()
+    {
+        return $this->belongsTo(EventMessage::class, 'reply_to');
+    }
 
     public function attachmentUrl(): ?string
     {
@@ -31,8 +42,11 @@ class EventMessage extends Model
 
     public function reply_out(User $me): ?array
     {
-        if (! $this->reply_to || ! $this->replyTo) return null;
+        if (! $this->reply_to || ! $this->replyTo) {
+            return null;
+        }
         $r = $this->replyTo;
+
         return [
             'id' => $r->id,
             'mine' => $r->user_id === $me->id,

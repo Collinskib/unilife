@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\Listing;
 use App\Models\Story;
 use App\Models\University;
+use App\Models\User;
 use App\Models\Venue;
 use App\Notifications\UniLifeNotification;
 use Illuminate\Http\Request;
@@ -75,7 +77,7 @@ class EventController extends Controller
             $blockedIds = DB::table('blocks')->where('blocker_id', $user->id)->pluck('blocked_id')
                 ->merge(DB::table('blocks')->where('blocked_id', $user->id)->pluck('blocker_id'));
             $followingIds = $user->following()->pluck('followed_id')->flip();
-            $suggestions = \App\Models\User::with('university')->withCount('followers')
+            $suggestions = User::with('university')->withCount('followers')
                 ->where('users.id', '!=', $user->id)
                 ->whereNotIn('users.id', $blockedIds)
                 ->whereNotIn('users.id', $user->following()->pluck('followed_id'))
@@ -84,7 +86,7 @@ class EventController extends Controller
                 ->orderByDesc('is_verified')->orderByDesc('followers_count')->orderBy('name')
                 ->limit(8)->get();
 
-            $marketListings = \App\Models\Listing::with('seller')->where('status', 'active')
+            $marketListings = Listing::with('seller')->where('status', 'active')
                 ->when($user->university_id, fn ($q) => $q->orderByRaw('CASE WHEN university_id = ? THEN 0 ELSE 1 END', [$user->university_id]))
                 ->latest()->limit(3)->get();
 
@@ -99,7 +101,7 @@ class EventController extends Controller
 
             $pulseWeek = Event::where('status', 'active')
                 ->whereBetween('starts_at', [now(), now()->addWeek()])->count();
-            $pulseActive = \App\Models\User::where('last_seen_at', '>=', now()->subDay())->count();
+            $pulseActive = User::where('last_seen_at', '>=', now()->subDay())->count();
             $pulseCats = Event::where('status', 'active')->where('starts_at', '>=', now())
                 ->selectRaw('category, count(*) as c')->groupBy('category')
                 ->orderByDesc('c')->limit(3)->pluck('category');

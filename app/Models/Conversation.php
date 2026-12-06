@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 class Conversation extends Model
@@ -19,9 +20,20 @@ class Conversation extends Model
             ->withPivot('last_read_at', 'muted', 'typing_at', 'chat_deleted_at')->withTimestamps();
     }
 
-    public function messages() { return $this->hasMany(Message::class)->orderBy('id'); }
-    public function latestMessage() { return $this->hasOne(Message::class)->latestOfMany(); }
-    public function creator() { return $this->belongsTo(User::class, 'created_by'); }
+    public function messages()
+    {
+        return $this->hasMany(Message::class)->orderBy('id');
+    }
+
+    public function latestMessage()
+    {
+        return $this->hasOne(Message::class)->latestOfMany();
+    }
+
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
 
     public function hasParticipant(User $user): bool
     {
@@ -38,7 +50,10 @@ class Conversation extends Model
         $pivot = $this->participants()->where('users.id', $user->id)->first()?->pivot;
         $since = $pivot?->last_read_at;
         $muted = (bool) ($pivot?->muted);
-        if ($muted) return 0;
+        if ($muted) {
+            return 0;
+        }
+
         return $this->messages()
             ->where('user_id', '!=', $user->id)
             ->whereNull('read_at')
@@ -73,7 +88,8 @@ class Conversation extends Model
     {
         $peer = $this->participants()->where('users.id', '!=', $user->id)->first();
         $t = $peer?->pivot?->typing_at;
-        return $t && \Carbon\Carbon::parse($t)->gt(now()->subSeconds(6));
+
+        return $t && Carbon::parse($t)->gt(now()->subSeconds(6));
     }
 
     public function markReadFor(User $user): void
