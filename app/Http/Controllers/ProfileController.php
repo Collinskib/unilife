@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\County;
 use App\Models\University;
+use App\Support\ImageUploads;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -54,15 +55,15 @@ class ProfileController extends Controller
     public function updatePhoto(Request $request): RedirectResponse
     {
         $request->validate([
-            'avatar' => 'nullable|image|max:5120',
-            'cover_photo' => 'nullable|image|max:8192',
+            'avatar' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:5120',
+            'cover_photo' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:8192',
         ]);
         $user = $request->user();
         if ($request->hasFile('avatar')) {
-            $user->avatar = $request->file('avatar')->store('avatars', 'public');
+            $user->avatar = ImageUploads::normalize($request->file('avatar'))->store('avatars', 'public');
         }
         if ($request->hasFile('cover_photo')) {
-            $user->cover_photo = $request->file('cover_photo')->store('covers', 'public');
+            $user->cover_photo = ImageUploads::normalize($request->file('cover_photo'))->store('covers', 'public');
         }
         $user->save();
         return back()->with('status', 'photo-updated');

@@ -6,6 +6,7 @@ use App\Models\Post;
 use App\Models\PostComment;
 use App\Models\Story;
 use App\Models\StoryView;
+use App\Support\ImageUploads;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -22,7 +23,7 @@ class PostController extends Controller
         $images = [];
         if ($request->hasFile('images')) {
             foreach (array_slice($request->file('images'), 0, 4) as $img) {
-                $images[] = $img->store('posts', 'public');
+                $images[] = ImageUploads::normalize($img)->store('posts', 'public');
             }
         }
         $video = $request->hasFile('video') ? $request->file('video')->store('posts', 'public') : null;
@@ -96,6 +97,9 @@ class PostController extends Controller
             'media_type' => 'required|in:image,video',
         ]);
         $file = $request->file('media');
+        if ($data['media_type'] === 'image') {
+            $file = ImageUploads::normalize($file);
+        }
         $rules = $data['media_type'] === 'video'
             ? 'file|mimes:mp4,mov,webm,m4v,3gp|max:102400'
             : 'file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:20480';

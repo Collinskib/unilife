@@ -1,5 +1,5 @@
 @if($canChat)
-<section class="echat mt-6 bg-uni-cream rounded-2xl overflow-hidden" id="chat">
+<section class="echat mt-6 bg-uni-cream rounded-[20px] ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)] overflow-hidden" id="chat">
     <div class="chat-head flex items-center gap-3 px-5 py-3.5 border-b border-uni-ink/10 text-uni-ink" id="ehead">
         <h3 class="font-extrabold">Group chat</h3>
         <small class="text-uni-ink/50">host + everyone going</small>
@@ -328,6 +328,14 @@
         if(selSet[tb.dataset.mid])delete selSet[tb.dataset.mid];else selSet[tb.dataset.mid]=1;
         updateSel();
     });
+    var emsgInp=document.getElementById('emsg'),edraftKey='echatdraft_{{ $event->id }}';
+    if(emsgInp){
+        try{var _edv=localStorage.getItem(edraftKey);if(_edv&&_edv.trim()&&!emsgInp.value)emsgInp.value=_edv;}catch(e){}
+        emsgInp.addEventListener('input',function(){
+            if(editId)return;
+            try{emsgInp.value.trim()?localStorage.setItem(edraftKey,emsgInp.value):localStorage.removeItem(edraftKey);}catch(e){}
+        });
+    }
     var ecomposer=document.getElementById('ecomposer');
     if(ecomposer)ecomposer.addEventListener('submit',function(ev){
         ev.preventDefault();
@@ -339,7 +347,7 @@
             var bub=box.querySelector('.bubble[data-mid="'+editId+'"]'),eb=body;
             fetch(apiUrl,{method:'POST',body:efd})
                 .then(function(r){return r.json()})
-                .then(function(j){if(j.ok){if(bub)applyEdit(bub,eb);clearEdit();inp.value='';inp.focus();}});
+                .then(function(j){if(j.ok){if(bub)applyEdit(bub,eb);clearEdit();inp.value='';try{localStorage.removeItem(edraftKey);}catch(e){}inp.focus();}});
             return;
         }
         if(!body)return;
@@ -349,7 +357,7 @@
         fetch(apiUrl,{method:'POST',body:sfd})
             .then(function(r){return r.json()})
             .then(function(j){
-                if(j.ok&&j.message){add(j.message);last=Math.max(last,+j.message.id);inp.value='';clearReply();box.scrollTop=box.scrollHeight;inp.focus();}
+                if(j.ok&&j.message){add(j.message);last=Math.max(last,+j.message.id);inp.value='';try{localStorage.removeItem(edraftKey);}catch(e){}clearReply();box.scrollTop=box.scrollHeight;inp.focus();}
             });
     });
     document.addEventListener('click',function(ev){
@@ -359,7 +367,7 @@
             if(!ev.target.closest('.pickpop'))p.hidden=true;
         });
         var eb=ev.target.closest('[data-e]');
-        if(eb){var inp=document.getElementById('emsg');inp.value+=eb.getAttribute('data-e');inp.focus();}
+        if(eb){var inp=document.getElementById('emsg');inp.value+=eb.getAttribute('data-e');inp.dispatchEvent(new Event('input'));inp.focus();}
     });
 })();
 </script>

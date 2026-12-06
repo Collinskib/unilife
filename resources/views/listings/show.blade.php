@@ -1,16 +1,16 @@
 <x-app-layout>
     <x-slot:title>{{ $listing->title }}</x-slot:title>
     <div class="max-w-3xl">
-        <div class="bg-uni-cream text-uni-ink rounded-2xl overflow-hidden shadow-lg">
+        <div class="bg-uni-cream text-uni-ink rounded-[20px] overflow-hidden ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)]">
             <div class="h-56 md:h-72 bg-uni-teallight relative">
-                @if($listing->firstImage())<img src="{{ $listing->imageUrl($listing->firstImage()) }}" class="w-full h-full object-cover">@else
+                @if($listing->firstImage())<img id="listing-main-img" src="{{ $listing->imageUrl($listing->firstImage()) }}" class="w-full h-full object-cover cursor-zoom-in transition-opacity duration-300" onclick="document.getElementById('listing-lightbox-img').src=this.src;document.getElementById('listing-lightbox').classList.remove('hidden')">@else
                     <div class="w-full h-full flex items-center justify-center text-uni-gold/60"><svg class="w-20 h-20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Z"/></svg></div>
                 @endif
                 @if($listing->status === 'sold')<span class="absolute inset-0 bg-black/60 flex items-center justify-center text-uni-gold font-extrabold text-3xl">SOLD</span>@endif
             </div>
             @if($listing->images && count($listing->images) > 1)
                 <div class="flex gap-2 px-5 pt-3 overflow-x-auto">
-                    @foreach($listing->images as $img)<img src="{{ $listing->imageUrl($img) }}" class="h-16 w-16 rounded-lg object-cover shrink-0">@endforeach
+                    @foreach($listing->images as $img)<button type="button" onclick="var m=document.getElementById('listing-main-img');m.style.opacity=0;setTimeout(function(){m.src='{{ $listing->imageUrl($img) }}';m.style.opacity=1},150)" class="h-16 w-16 rounded-lg overflow-hidden shrink-0 ring-2 ring-transparent hover:ring-uni-gold transition-all"><img src="{{ $listing->imageUrl($img) }}" class="w-full h-full object-cover"></button>@endforeach
                 </div>
             @endif
             <div class="p-5 md:p-7">
@@ -65,7 +65,7 @@
         </div>
 
         {{-- Reviews --}}
-        <div class="mt-6 bg-uni-cream text-uni-ink rounded-2xl p-5 md:p-6 shadow-lg">
+        <div class="mt-6 uni-reveal bg-uni-cream text-uni-ink rounded-[20px] p-5 md:p-6 ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)]">
             <h2 class="font-extrabold mb-4">Reviews <span class="text-xs font-normal text-uni-ink/50">({{ $reviews->count() }})</span></h2>
 
             @forelse($reviews as $r)
@@ -85,7 +85,7 @@
                     </div>
                     @if($r->body)<p class="mt-2 text-sm text-uni-ink/80 whitespace-pre-line">{{ $r->body }}</p>@endif
                     @if($r->seller_reply)
-                        <div class="mt-3 ml-4 pl-3 border-l-2 border-uni-gold/60 bg-uni-gold/10 rounded-r-xl px-3 py-2">
+                        <div class="mt-3 ml-4 pl-3 border-l-4 border-uni-gold bg-uni-gold/10 rounded-r-xl px-3 py-2">
                             <div class="text-[11px] font-bold text-uni-tealdeep">Seller response · {{ $r->seller_reply_at?->diffForHumans() }}</div>
                             <p class="text-sm text-uni-ink/80 mt-0.5 whitespace-pre-line">{{ $r->seller_reply }}</p>
                         </div>
@@ -108,7 +108,7 @@
                     <div class="text-sm font-bold mb-2">{{ $myReview ? 'Update your review' : 'Write a review' }}</div>
                     <div x-data="{ r: {{ $myReview?->rating ?? 0 }} }" class="flex items-center gap-1 mb-2">
                         <template x-for="i in 5" :key="i">
-                            <button type="button" @click="r = i" class="text-2xl leading-none transition" :class="i <= r ? 'text-uni-golddark' : 'text-uni-ink/20 hover:text-uni-ink/40'">★</button>
+                            <button type="button" @click="r = i; $el.classList.remove('uni-btn-pop'); void $el.offsetWidth; $el.classList.add('uni-btn-pop')" class="text-2xl leading-none transition" :class="i <= r ? 'text-uni-golddark' : 'text-uni-ink/20 hover:text-uni-ink/40'">★</button>
                         </template>
                         <span class="text-xs text-uni-ink/50 ml-2" x-text="r ? r + ' / 5' : 'Tap to rate'"></span>
                         <input type="hidden" name="rating" :value="r">
@@ -120,12 +120,17 @@
         </div>
 
         @if($sellerListings->count())
-            <h2 class="font-extrabold mt-6 mb-3">More from {{ $listing->seller->name }}</h2>
+            <h2 class="font-extrabold mt-6 mb-3 text-white tracking-tight">More from {{ $listing->seller->name }} <span class="block w-10 h-1 bg-uni-gold rounded-full mt-1"></span></h2>
             <div class="grid sm:grid-cols-2 gap-3">
                 @foreach($sellerListings as $sl)
-                    <a href="{{ route('listings.show', $sl) }}" class="bg-uni-cream text-uni-ink rounded-2xl p-4 hover:shadow-lg transition"><div class="font-bold">{{ $sl->title }}</div><div class="text-sm text-uni-golddark font-bold mt-1">KSh {{ number_format($sl->price) }}{{ $sl->priceSuffix() }}</div></a>
+                    <a href="{{ route('listings.show', $sl) }}" class="uni-reveal bg-uni-cream text-uni-ink rounded-[20px] p-4 ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)] hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(0,43,37,0.45)] transition-all duration-300" style="--i:{{ $loop->index }}"><div class="font-bold">{{ $sl->title }}</div><div class="text-sm text-uni-golddark font-bold mt-1">KSh {{ number_format($sl->price) }}{{ $sl->priceSuffix() }}</div></a>
                 @endforeach
             </div>
         @endif
+    </div>
+
+    {{-- Lightbox --}}
+    <div id="listing-lightbox" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-6 cursor-zoom-out" onclick="this.classList.add('hidden')">
+        <img id="listing-lightbox-img" src="" class="max-w-full max-h-full rounded-xl shadow-2xl object-contain" alt="{{ $listing->title }}">
     </div>
 </x-app-layout>

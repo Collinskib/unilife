@@ -3,14 +3,14 @@
 
     <div class="flex items-center justify-between mb-3">
         <h1 class="text-2xl font-extrabold">Messages <span class="block w-10 h-1 bg-uni-gold rounded-full mt-1"></span></h1>
-        <div class="flex gap-2">
-            <a href="{{ route('messages.index') }}" class="px-4 py-1.5 rounded-full text-sm font-semibold {{ $tab === 'chats' ? 'bg-uni-gold text-uni-tealdeep' : 'bg-white/5 text-white/80 border border-white/10' }}">Chats</a>
-            <a href="{{ route('messages.index', ['tab' => 'groups']) }}" class="px-4 py-1.5 rounded-full text-sm font-semibold {{ $tab === 'groups' ? 'bg-uni-gold text-uni-tealdeep' : 'bg-white/5 text-white/80 border border-white/10' }}">Groups</a>
+        <div class="inline-flex items-center gap-1 bg-white/5 border border-white/10 rounded-full p-1">
+            <a href="{{ route('messages.index') }}" class="px-5 py-1.5 rounded-full text-sm font-bold {{ $tab === 'chats' ? 'bg-uni-gold text-uni-tealdeep shadow-sm' : 'text-white/60 hover:text-white transition' }}">Chats</a>
+            <a href="{{ route('messages.index', ['tab' => 'groups']) }}" class="px-5 py-1.5 rounded-full text-sm font-bold {{ $tab === 'groups' ? 'bg-uni-gold text-uni-tealdeep shadow-sm' : 'text-white/60 hover:text-white transition' }}">Groups</a>
         </div>
     </div>
 
     @if($tab === 'groups' && ! $conversation)
-        <div class="bg-uni-cream text-uni-ink rounded-2xl overflow-hidden">
+        <div class="bg-uni-cream text-uni-ink rounded-[20px] ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)] overflow-hidden">
             @forelse($eventChats as $g)
                 <a href="{{ route('events.show', $g) }}#chat" class="flex items-center gap-3 p-4 border-b border-uni-ink/10 last:border-0 hover:bg-white transition">
                     <span class="w-12 h-12 rounded-2xl bg-uni-teal text-uni-gold flex items-center justify-center text-xl shrink-0">🎉</span>
@@ -129,6 +129,7 @@
                 @endif
                 <div class="bubble them typing-bubble" id="tind" hidden aria-label="{{ $other->name }} is typing"><span class="td"></span><span class="td"></span><span class="td"></span></div>
             </div>
+            <button type="button" class="scrollfab" id="scrollfab" aria-label="Scroll to latest messages">↓<span class="fabcount" id="fabcount" hidden></span></button>
             <form class="composer" id="composer" action="{{ route('chat.post', $conversation) }}" method="post" enctype="multipart/form-data">
                 @csrf
                 <input type="file" name="attach" id="attach" hidden
@@ -207,6 +208,11 @@
       var pollUrl = '{{ route('chat.poll', $conversation) }}';
       var postUrl = '{{ route('chat.post', $conversation) }}';
       var mediaBase = '{{ url('/chat/media') }}/';
+      var fab=document.getElementById('scrollfab'),fabcount=document.getElementById('fabcount'),pending=0;
+      function nearBottom(){return box.scrollHeight-box.scrollTop-box.clientHeight<80;}
+      function refreshFab(){fab.classList.toggle('on',!nearBottom());fabcount.hidden=!pending;fabcount.textContent=pending;}
+      box.addEventListener('scroll',refreshFab);
+      fab.addEventListener('click',function(){pending=0;refreshFab();box.scrollTop=box.scrollHeight;});
       box.scrollTop = box.scrollHeight;
 
       function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML.replace(/\n/g,'<br>');}
@@ -280,7 +286,7 @@
         b.style.opacity='0';b.style.transform='translateY(6px)';
         box.insertBefore(b, tind);
         requestAnimationFrame(function(){b.style.transition='opacity .2s ease-out,transform .2s ease-out';b.style.opacity='1';b.style.transform='none';});
-        box.scrollTop=box.scrollHeight;
+        if(nearBottom()){box.scrollTop=box.scrollHeight;}else{pending++;refreshFab();}
       }
       function applyEdit(bub,body){
         var t=bub.querySelector('.msg-text');if(t)t.innerHTML=esc(body);
@@ -339,9 +345,13 @@
 
       var _tp = 0, csrf = document.querySelector('#composer input[name=_token]').value;
       var msgInp=document.getElementById('msgbody'),micBtn=document.getElementById('micbtn'),sendBtn=document.getElementById('sendbtn');
+      var draftKey='chatdraft_'+conv;
+      try{var _dv=localStorage.getItem(draftKey);if(_dv&&_dv.trim()&&!msgInp.value)msgInp.value=_dv;}catch(e){}
       function syncSend(){
         var has=!!(msgInp.value.trim()||(document.getElementById('attach').files||[]).length);
         micBtn.hidden=has;sendBtn.hidden=!has;
+        if(editId)return;
+        try{msgInp.value.trim()?localStorage.setItem(draftKey,msgInp.value):localStorage.removeItem(draftKey);}catch(e){}
       }
       msgInp.addEventListener('input', function(){
         syncSend();

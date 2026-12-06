@@ -43,4 +43,14 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', env('APP_URL') . '/auth/google/callback'),
     ],
 
+    // Sign in with Apple (web Services ID + .p8 key). APPLE_PRIVATE_KEY is the
+    // contents of the AuthKey_XXXX.p8 file, with \n escapes for newlines.
+    'apple' => [
+        'team_id' => env('APPLE_TEAM_ID'),
+        'key_id' => env('APPLE_KEY_ID'),
+        'client_id' => env('APPLE_CLIENT_ID'),
+        'private_key' => env('APPLE_PRIVATE_KEY'),
+        'redirect' => env('APPLE_REDIRECT_URI', env('APP_URL') . '/auth/apple/callback'),
+    ],
+
 ];

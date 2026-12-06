@@ -22,4 +22,5 @@
         <p class="text-center text-sm text-uni-ink/60">New here? <a href="{{ route('register') }}" class="font-bold text-uni-teal hover:underline">Create an account</a></p>
     </form>
     <x-google-button />
+    <x-apple-button />
 </x-guest-layout>

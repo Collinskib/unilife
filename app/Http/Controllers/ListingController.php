@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Listing;
 use App\Models\ListingReview;
 use App\Models\University;
+use App\Support\ImageUploads;
 use Illuminate\Http\Request;
 
 class ListingController extends Controller
@@ -86,7 +87,7 @@ class ListingController extends Controller
             'price_unit' => $type === 'product' ? 'nullable' : 'required|in:'.implode(',', $this->priceUnitsFor($type)),
             'pickup_location' => 'nullable|string|max:160',
             'university_id' => 'required|exists:universities,id',
-            'images.*' => 'nullable|image|max:5120',
+            'images.*' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:5120',
         ];
         $data = $request->validate($rules);
         $data['type'] = $type;
@@ -100,7 +101,7 @@ class ListingController extends Controller
         $paths = [];
         if ($request->hasFile('images')) {
             foreach (array_slice($request->file('images'), 0, 5) as $img) {
-                $paths[] = $img->store('listings', 'public');
+                $paths[] = ImageUploads::normalize($img)->store('listings', 'public');
             }
         }
         $data['images'] = $paths ?: null;
@@ -193,7 +194,7 @@ class ListingController extends Controller
             'price_unit' => $type === 'product' ? 'nullable' : 'required|in:'.implode(',', $this->priceUnitsFor($type)),
             'pickup_location' => 'nullable|string|max:160',
             'university_id' => 'required|exists:universities,id',
-            'images.*' => 'nullable|image|max:5120',
+            'images.*' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:5120',
         ]);
         $data['negotiable'] = $request->boolean('negotiable');
         if ($type === 'product') {
@@ -203,7 +204,7 @@ class ListingController extends Controller
         if ($request->hasFile('images')) {
             $paths = [];
             foreach (array_slice($request->file('images'), 0, 5) as $img) {
-                $paths[] = $img->store('listings', 'public');
+                $paths[] = ImageUploads::normalize($img)->store('listings', 'public');
             }
             $data['images'] = $paths;
         }
@@ -223,11 +224,14 @@ class ListingController extends Controller
     public function save(Listing $listing)
     {
         $user = auth()->user();
-        $user->savedListings()->where('listing_id', $listing->id)->exists()
+        $was = $user->savedListings()->where('listing_id', $listing->id)->exists();
+        $was
             ? $user->savedListings()->detach($listing->id)
             : $user->savedListings()->attach($listing->id);
 
-        return back();
+        return request()->expectsJson()
+            ? response()->json(['ok' => true, 'active' => ! $was])
+            : back();
     }
 
     public function sold(Listing $listing)

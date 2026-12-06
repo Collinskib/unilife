@@ -116,7 +116,7 @@
 </section>
 
 {{-- ================= FEATURES ================= --}}
-<section class="lp-section" id="features" style="background:rgba(255,255,255,.03)">
+<section class="lp-section uni-reveal" id="features" style="background:rgba(255,255,255,.03)">
     <div class="lp-container lp-center">
         <p class="lp-kicker">What you can do</p>
         <h2 class="lp-h2">Everything happening on campus, in one place.</h2>
@@ -157,7 +157,7 @@
 </section>
 
 {{-- ================= APP SHOWCASE ================= --}}
-<section class="lp-section" id="app">
+<section class="lp-section uni-reveal" id="app">
     <div class="lp-container lp-center">
         <p class="lp-kicker">Inside UniLife</p>
         <h2 class="lp-h2">Your university. Your community. Your UniLife.</h2>
@@ -186,7 +186,7 @@
 </section>
 
 {{-- ================= STORY ================= --}}
-<section class="lp-story" id="stories">
+<section class="lp-story uni-reveal" id="stories">
     <div class="bg"><img src="{{ asset('images/landing/campus.jpg') }}" alt="Students walking together across campus" width="1600" height="2400" loading="lazy"></div>
     <div class="lp-container inner">
         <p class="lp-kicker">Why UniLife</p>
@@ -199,7 +199,7 @@
 </section>
 
 {{-- ================= HOW IT WORKS ================= --}}
-<section class="lp-section" id="how" style="background:rgba(255,255,255,.03)">
+<section class="lp-section uni-reveal" id="how" style="background:rgba(255,255,255,.03)">
     <div class="lp-container lp-center">
         <p class="lp-kicker">Getting started</p>
         <h2 class="lp-h2">Getting started is easy.</h2>
@@ -227,7 +227,7 @@
 </section>
 
 {{-- ================= COMMUNITY / TRUST ================= --}}
-<section class="lp-section lp-community" id="community">
+<section class="lp-section lp-community uni-reveal" id="community">
     <div class="lp-container">
         <div class="lp-center">
             <p class="lp-kicker">Trust &amp; safety</p>
@@ -264,7 +264,7 @@
 </section>
 
 {{-- ================= FAQ ================= --}}
-<section class="lp-section" id="faq">
+<section class="lp-section uni-reveal" id="faq">
     <div class="lp-container lp-center">
         <p class="lp-kicker">Questions</p>
         <h2 class="lp-h2">Frequently asked questions</h2>
@@ -297,7 +297,7 @@
 </section>
 
 {{-- ================= FINAL CTA ================= --}}
-<section class="lp-section lp-final" id="join" style="padding-top:0">
+<section class="lp-section lp-final uni-reveal" id="join" style="padding-top:0">
     <div class="lp-container">
         <div class="panel">
             <p class="lp-kicker" style="color:#08302E">Ready when you are</p>
@@ -347,6 +347,8 @@
         </div>
     </div>
 </footer>
+
+@include('partials.ui-extras')
 
 </body>
 </html>

@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventMessage;
 use App\Models\User;
 use App\Notifications\UniLifeNotification;
+use App\Support\ImageUploads;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -199,7 +200,7 @@ class EventChatController extends Controller
     private function storeAttachment(Request $request): array
     {
         if (! $request->hasFile('attach')) return [null, null];
-        $f = $request->file('attach');
+        $f = ImageUploads::normalize($request->file('attach'));
         if (! $f->isValid()) return [null, 'Upload failed — try a smaller file.'];
         $mime = $f->getMimeType() ?: 'application/octet-stream';
         $sniffed = str_starts_with($mime, 'image/') ? 'image'

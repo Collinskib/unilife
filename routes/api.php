@@ -13,7 +13,7 @@ Route::get('/meta', [ApiController::class, 'meta']);
 Route::get('/email/verify/{user}/{hash}', [ApiController::class, 'verifyEmail'])
     ->middleware('signed')->name('api.email.verify');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', \App\Http\Middleware\UpdateLastSeen::class])->group(function () {
     Route::get('/me', [ApiController::class, 'me']);
     Route::get('/me/following', [ApiController::class, 'following']);
     Route::patch('/me', [ApiController::class, 'updateMe']);

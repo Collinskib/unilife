@@ -20,6 +20,6 @@ class StudyAnswer extends Model
 
     public function votes()
     {
-        return $this->belongsToMany(User::class, 'study_answer_votes')->withTimestamps();
+        return $this->belongsToMany(User::class, 'study_answer_votes')->withPivot('direction')->withTimestamps();
     }
 }
