@@ -12,7 +12,7 @@ Route::post('/login', [ApiController::class, 'login']);
 Route::get('/meta', [ApiController::class, 'meta']);
 // public signed link from the verification email (works without login)
 Route::get('/email/verify/{user}/{hash}', [ApiController::class, 'verifyEmail'])
-    ->middleware('signed')->name('api.email.verify');
+    ->name('api.email.verify');
 
 Route::middleware(['auth:sanctum', UpdateLastSeen::class])->group(function () {
     Route::get('/me', [ApiController::class, 'me']);
