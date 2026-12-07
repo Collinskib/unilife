@@ -104,7 +104,8 @@ class GoogleAuthController extends Controller
             $token = $user->createToken('app')->plainTextToken;
             $needsProfile = $newUser || ! $user->university_id;
             $sep = str_contains($return, '?') ? '&' : '?';
-            return redirect($return . $sep . 'token=' . urlencode($token) . ($needsProfile ? '&new=1' : ''));
+
+            return redirect($return.$sep.'token='.urlencode($token).($needsProfile ? '&new=1' : ''));
         }
 
         Auth::login($user, remember: true);
@@ -131,8 +132,9 @@ class GoogleAuthController extends Controller
         $base = Str::limit($base, 20, '');
         $candidate = $base;
         while (User::where('username', $candidate)->exists()) {
-            $candidate = $base . Str::lower(Str::random(4));
+            $candidate = $base.Str::lower(Str::random(4));
         }
+
         return $candidate;
     }
 
@@ -156,8 +158,9 @@ class GoogleAuthController extends Controller
         if (! $ext) {
             return null;
         }
-        $path = 'avatars/' . bin2hex(random_bytes(10)) . '.' . $ext;
+        $path = 'avatars/'.bin2hex(random_bytes(10)).'.'.$ext;
         Storage::disk('public')->put($path, $raw);
+
         return $path;
     }
 }

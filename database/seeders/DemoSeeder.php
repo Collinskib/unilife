@@ -55,7 +55,7 @@ class DemoSeeder extends Seeder
         }
 
         // follows
-        foreach ([[0,7],[0,1],[1,7],[1,0],[2,7],[3,7],[4,0],[5,3],[6,7],[7,0],[7,2]] as [$a,$b]) {
+        foreach ([[0, 7], [0, 1], [1, 7], [1, 0], [2, 7], [3, 7], [4, 0], [5, 3], [6, 7], [7, 0], [7, 2]] as [$a,$b]) {
             DB::table('follows')->insertOrIgnore(['follower_id' => $users[$a]->id, 'followed_id' => $users[$b]->id, 'created_at' => now(), 'updated_at' => now()]);
         }
 

@@ -35,7 +35,7 @@ class DeleteAccountController extends Controller
                 ."We received a request to delete your UniLife account.\n\n"
                 ."Confirm the deletion here (link expires in 24 hours):\n{$url}\n\n"
                 ."If you didn't request this, you can ignore this email — your account stays active.\n\n"
-                ."— UniLife"
+                .'— UniLife'
             ));
         }
 

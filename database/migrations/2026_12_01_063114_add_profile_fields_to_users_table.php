@@ -34,7 +34,7 @@ return new class extends Migration
             $table->dropConstrainedForeignId('university_id');
             $table->dropConstrainedForeignId('campus_id');
             $table->dropConstrainedForeignId('county_id');
-            $table->dropColumn(['username','phone','course','year_of_study','gender','bio','fun_fact','interests','avatar','cover_photo','role','is_verified','profile_visibility']);
+            $table->dropColumn(['username', 'phone', 'course', 'year_of_study', 'gender', 'bio', 'fun_fact', 'interests', 'avatar', 'cover_photo', 'role', 'is_verified', 'profile_visibility']);
         });
     }
 };

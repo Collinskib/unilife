@@ -197,6 +197,21 @@ class ApiController extends Controller
     // Verifies the user then shows a page that deep-links back into the app.
     public function verifyEmail(Request $request, User $user, string $hash)
     {
+        // Manual signature check (instead of the `signed` middleware) so an
+        // expired or broken link gets a friendly page — not a JSON 403.
+        if (! $request->hasValidSignature()) {
+            $expired = (int) $request->query('expires', 0) !== 0
+                && now()->getTimestamp() > (int) $request->query('expires');
+
+            return response()->make($this->verifyResultPage(
+                $expired ? '⏳' : '🔗',
+                $expired ? 'This link has expired' : 'This link didn&rsquo;t work',
+                $expired
+                    ? 'Verification links expire after 24 hours. Open the UniLife app and tap <b>Resend verification email</b> on the gold banner — then use the new link straight away.'
+                    : 'The link may have been broken when copied out of the email. Open the verification email on this device and tap the link directly — or resend it from the UniLife app.'
+            ), 403);
+        }
+
         abort_unless(hash_equals($hash, sha1($user->getEmailForVerification())), 403);
 
         if (! $user->hasVerifiedEmail()) {
@@ -204,9 +219,21 @@ class ApiController extends Controller
             event(new Verified($user));
         }
 
-        return response()->make(<<<'HTML'
+        return response()->make($this->verifyResultPage(
+            '🎓✅',
+            'Email verified!',
+            'Your UniLife account is confirmed. You can go back to the app now.',
+            true
+        ));
+    }
+
+    private function verifyResultPage(string $emoji, string $title, string $message, bool $autoOpen = false): string
+    {
+        $script = $autoOpen ? "<script>setTimeout(function(){location='unilife://verified'},400);</script>" : '';
+
+        return <<<HTML
 <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Email verified — UniLife</title>
+<title>{$title} — UniLife</title>
 <style>
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B3D3A;font-family:system-ui,sans-serif}
   .card{background:#F7F4E8;border-radius:20px;padding:36px 28px;text-align:center;max-width:340px;margin:20px}
@@ -214,12 +241,12 @@ class ApiController extends Controller
   a{display:inline-block;background:#F5B800;color:#08302E;text-decoration:none;font-weight:800;font-size:15px;padding:13px 28px;border-radius:999px}
   .big{font-size:44px;margin:0}
 </style></head><body>
-<div class="card"><div class="big">🎓✅</div><h1>Email verified!</h1>
-<p>Your UniLife account is confirmed. You can go back to the app now.</p>
+<div class="card"><div class="big">{$emoji}</div><h1>{$title}</h1>
+<p>{$message}</p>
 <a id="open" href="unilife://verified">Open UniLife</a></div>
-<script>setTimeout(function(){location='unilife://verified'},400);</script>
+{$script}
 </body></html>
-HTML);
+HTML;
     }
 
     // ---------- meta ----------

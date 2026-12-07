@@ -13,13 +13,13 @@ class KenyaDataSeeder extends Seeder
     public function run(): void
     {
         $counties = [
-            'Mombasa','Kwale','Kilifi','Tana River','Lamu','Taita-Taveta','Garissa',
-            'Wajir','Mandera','Marsabit','Isiolo','Meru','Tharaka-Nithi','Embu',
-            'Kitui','Machakos','Makueni','Nyandarua','Nyeri','Kirinyaga','Murang\'a',
-            'Kiambu','Turkana','West Pokot','Samburu','Trans-Nzoia','Uasin Gishu',
-            'Elgeyo-Marakwet','Nandi','Baringo','Laikipia','Nakuru','Narok',
-            'Kajiado','Kericho','Bomet','Kakamega','Vihiga','Bungoma','Busia',
-            'Siaya','Kisumu','Homa Bay','Migori','Kisii','Nyamira','Nairobi',
+            'Mombasa', 'Kwale', 'Kilifi', 'Tana River', 'Lamu', 'Taita-Taveta', 'Garissa',
+            'Wajir', 'Mandera', 'Marsabit', 'Isiolo', 'Meru', 'Tharaka-Nithi', 'Embu',
+            'Kitui', 'Machakos', 'Makueni', 'Nyandarua', 'Nyeri', 'Kirinyaga', 'Murang\'a',
+            'Kiambu', 'Turkana', 'West Pokot', 'Samburu', 'Trans-Nzoia', 'Uasin Gishu',
+            'Elgeyo-Marakwet', 'Nandi', 'Baringo', 'Laikipia', 'Nakuru', 'Narok',
+            'Kajiado', 'Kericho', 'Bomet', 'Kakamega', 'Vihiga', 'Bungoma', 'Busia',
+            'Siaya', 'Kisumu', 'Homa Bay', 'Migori', 'Kisii', 'Nyamira', 'Nairobi',
         ];
         foreach ($counties as $i => $name) {
             County::firstOrCreate(['name' => $name], ['code' => $i + 1]);
@@ -85,14 +85,14 @@ class KenyaDataSeeder extends Seeder
         }
 
         $courses = [
-            'BSc Computer Science','BSc Information Technology','BCom Finance','BCom Accounting',
-            'BA Business Management','BSc Civil Engineering','BSc Electrical Engineering',
-            'BSc Mechanical Engineering','BEd Arts','BEd Science','LLB Law','MBChB Medicine',
-            'BSc Nursing','BPharm Pharmacy','BA Journalism','BA Economics','BSc Statistics',
-            'BSc Mathematics','BA Psychology','BSc Agriculture','BSc Actuarial Science',
-            'BA Political Science','BSc Public Health','Diploma in ICT','Diploma in Business',
-            'BSc Software Engineering','BA Sociology','BSc Biochemistry','BSc Biotechnology',
-            'BSc Quantity Surveying','BA Communication Studies','BSc Environmental Science',
+            'BSc Computer Science', 'BSc Information Technology', 'BCom Finance', 'BCom Accounting',
+            'BA Business Management', 'BSc Civil Engineering', 'BSc Electrical Engineering',
+            'BSc Mechanical Engineering', 'BEd Arts', 'BEd Science', 'LLB Law', 'MBChB Medicine',
+            'BSc Nursing', 'BPharm Pharmacy', 'BA Journalism', 'BA Economics', 'BSc Statistics',
+            'BSc Mathematics', 'BA Psychology', 'BSc Agriculture', 'BSc Actuarial Science',
+            'BA Political Science', 'BSc Public Health', 'Diploma in ICT', 'Diploma in Business',
+            'BSc Software Engineering', 'BA Sociology', 'BSc Biochemistry', 'BSc Biotechnology',
+            'BSc Quantity Surveying', 'BA Communication Studies', 'BSc Environmental Science',
         ];
         foreach ($courses as $c) {
             Course::firstOrCreate(['name' => $c]);

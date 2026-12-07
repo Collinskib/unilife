@@ -43,7 +43,7 @@ class ChatApiController extends Controller
             'other' => $other ? [
                 'id' => $other->id,
                 'name' => $other->name,
-                'avatar' => $other->avatar ? url(\Illuminate\Support\Facades\Storage::url($other->avatar)) : null,
+                'avatar' => $other->avatar ? url(Storage::url($other->avatar)) : null,
             ] : null,
             'updates' => $conversation->updatesMap(),
             'messages' => $rows->map(fn ($m) => $m->toChatArray($me))->all(),
@@ -63,11 +63,13 @@ class ChatApiController extends Controller
         switch ($request->input('do')) {
             case 'typing':
                 $conversation->setTypingFor($me, true);
+
                 return response()->json(['ok' => true]);
 
             case 'mute':
             case 'unmute':
                 $conversation->setMutedFor($me, $request->input('do') === 'mute');
+
                 return response()->json(['ok' => true, 'muted' => $request->input('do') === 'mute']);
 
             case 'clear':
@@ -82,21 +84,29 @@ class ChatApiController extends Controller
                         }
                     }
                 });
+
                 return response()->json(['ok' => true]);
 
             case 'edit':
                 $body = trim((string) $request->input('body'));
-                if ($body === '') return response()->json(['error' => 'Say something.'], 422);
+                if ($body === '') {
+                    return response()->json(['error' => 'Say something.'], 422);
+                }
                 $msg = Message::where('id', $request->input('id'))
                     ->where('user_id', $me->id)->whereNull('deleted_at')->first();
-                if (! $msg) return response()->json(['error' => 'Cannot edit that message.'], 403);
+                if (! $msg) {
+                    return response()->json(['error' => 'Cannot edit that message.'], 403);
+                }
                 $msg->update(['body' => Str::limit($body, 1000, ''), 'edited_at' => now()]);
+
                 return response()->json(['ok' => true]);
 
             case 'delete':
                 $ids = collect(explode(',', (string) ($request->input('ids') ?: $request->input('id'))))
                     ->map(fn ($i) => (int) trim($i))->filter()->unique()->values();
-                if ($ids->isEmpty()) return response()->json(['error' => 'Nothing selected.'], 422);
+                if ($ids->isEmpty()) {
+                    return response()->json(['error' => 'Nothing selected.'], 422);
+                }
 
                 if ($request->input('for') === 'everyone') {
                     $done = $conversation->messages()
@@ -105,7 +115,10 @@ class ChatApiController extends Controller
                             'attachment_name' => null, 'attachment_kind' => null, 'view_once' => false]);
                     $deleted = $conversation->messages()->whereIn('id', $ids)
                         ->where('user_id', $me->id)->whereNotNull('deleted_at')->pluck('id');
-                    if ($deleted->isEmpty()) return response()->json(['error' => 'Cannot delete those messages.'], 403);
+                    if ($deleted->isEmpty()) {
+                        return response()->json(['error' => 'Cannot delete those messages.'], 403);
+                    }
+
                     return response()->json(['ok' => true, 'deleted' => $deleted]);
                 }
 
@@ -118,6 +131,7 @@ class ChatApiController extends Controller
                     }
                     $hidden[] = $m->id;
                 }
+
                 return response()->json(['ok' => true, 'hidden' => $hidden]);
         }
 
@@ -126,18 +140,28 @@ class ChatApiController extends Controller
         $viewOnce = (bool) $request->input('view_once');
 
         [$att, $err] = $this->storeAttachment($request, $viewOnce);
-        if ($err) return response()->json(['error' => $err], 422);
-        if ($body === '' && ! $att) return response()->json(['error' => 'empty'], 422);
-        if (! $att) $viewOnce = false;
+        if ($err) {
+            return response()->json(['error' => $err], 422);
+        }
+        if ($body === '' && ! $att) {
+            return response()->json(['error' => 'empty'], 422);
+        }
+        if (! $att) {
+            $viewOnce = false;
+        }
 
         $replyTo = (int) $request->input('reply_to');
-        if ($replyTo && ! $conversation->messages()->where('id', $replyTo)->exists()) $replyTo = null;
+        if ($replyTo && ! $conversation->messages()->where('id', $replyTo)->exists()) {
+            $replyTo = null;
+        }
 
         // video trim range (seconds) — only meaningful for video attachments
         $isVideo = ($att[2] ?? null) === 'video';
         $trimStart = $isVideo && $request->filled('trim_start') ? (float) $request->input('trim_start') : null;
         $trimEnd = $isVideo && $request->filled('trim_end') ? (float) $request->input('trim_end') : null;
-        if ($trimStart !== null && $trimEnd !== null && $trimEnd <= $trimStart) { $trimStart = $trimEnd = null; }
+        if ($trimStart !== null && $trimEnd !== null && $trimEnd <= $trimStart) {
+            $trimStart = $trimEnd = null;
+        }
 
         $message = $conversation->messages()->create([
             'user_id' => $me->id,
@@ -169,6 +193,7 @@ class ChatApiController extends Controller
         }
 
         $message->load(['sender', 'replyTo.sender']);
+
         return response()->json(['ok' => true, 'message' => $message->toChatArray($me)]);
     }
 
@@ -183,6 +208,7 @@ class ChatApiController extends Controller
         abort_unless(Storage::disk('local')->exists($message->attachment), 410);
 
         $message->update(['consumed_at' => now()]);
+
         return Storage::disk('local')->response($message->attachment, $message->attachment_name ?? 'media', [
             'Cache-Control' => 'no-store',
             'Content-Disposition' => 'inline; filename="'.basename($message->attachment).'"',
@@ -192,9 +218,13 @@ class ChatApiController extends Controller
     // Ported from nipange's upload_attachment(): kind sniffing, size caps, ext allowlist
     private function storeAttachment(Request $request, bool $private): array
     {
-        if (! $request->hasFile('attach')) return [null, null];
+        if (! $request->hasFile('attach')) {
+            return [null, null];
+        }
         $f = ImageUploads::normalize($request->file('attach'));
-        if (! $f->isValid()) return [null, 'Upload failed — try a smaller file.'];
+        if (! $f->isValid()) {
+            return [null, 'Upload failed — try a smaller file.'];
+        }
 
         $mime = $f->getMimeType() ?: 'application/octet-stream';
         $sniffed = str_starts_with($mime, 'image/') ? 'image'
@@ -206,7 +236,9 @@ class ChatApiController extends Controller
         $kind = in_array($declared, ['audio', 'video'], true)
             && in_array($sniffed, ['audio', 'video'], true) ? $declared : $sniffed;
         $cap = ['image' => 10, 'audio' => 15, 'video' => 60, 'file' => 10][$kind] * 1024 * 1024;
-        if ($f->getSize() > $cap) return [null, 'File must be under '.intdiv($cap, 1048576).' MB.'];
+        if ($f->getSize() > $cap) {
+            return [null, 'File must be under '.intdiv($cap, 1048576).' MB.'];
+        }
 
         if ($kind === 'file') {
             $allowed = ['pdf', 'txt', 'csv', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip'];
@@ -219,7 +251,10 @@ class ChatApiController extends Controller
         $dir = $private ? 'chat-private' : 'chat';
         $disk = $private ? 'local' : 'public';
         $path = $f->store($dir, $disk);
-        if (! $path) return [null, 'Could not store the file.'];
+        if (! $path) {
+            return [null, 'Could not store the file.'];
+        }
+
         return [[$path, Str::limit(basename($f->getClientOriginalName()), 180, ''), $kind], null];
     }
 }

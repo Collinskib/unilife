@@ -114,4 +114,18 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Email Verification Link Expiry
+    |--------------------------------------------------------------------------
+    |
+    | How long the signed verification link in the welcome email stays valid,
+    | in minutes. 1440 = 24 hours — campus users often verify hours later.
+    |
+    */
+
+    'verification' => [
+        'expire' => 1440,
+    ],
+
 ];

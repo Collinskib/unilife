@@ -15,6 +15,7 @@ class UpdateLastSeen
             $user->last_seen_at = now();
             $user->saveQuietly();
         }
+
         return $next($request);
     }
 }

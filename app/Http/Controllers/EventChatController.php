@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
-use App\Models\EventMessage;
 use App\Models\User;
 use App\Notifications\UniLifeNotification;
 use App\Support\ImageUploads;
@@ -50,27 +49,39 @@ class EventChatController extends Controller
         switch ($request->input('do')) {
             case 'edit':
                 $body = trim((string) $request->input('body'));
-                if ($body === '') return response()->json(['error' => 'Say something.'], 422);
+                if ($body === '') {
+                    return response()->json(['error' => 'Say something.'], 422);
+                }
                 $msg = $event->chatMessages()->where('id', $request->input('mid'))
                     ->where('user_id', $me->id)->whereNull('deleted_at')->first();
-                if (! $msg) return response()->json(['error' => 'Cannot edit that message.'], 403);
+                if (! $msg) {
+                    return response()->json(['error' => 'Cannot edit that message.'], 403);
+                }
                 $msg->update(['body' => Str::limit($body, 1000, ''), 'edited_at' => now()]);
+
                 return response()->json(['ok' => true]);
 
             case 'delete':
                 $ids = collect(explode(',', (string) $request->input('ids')))
                     ->map(fn ($i) => (int) trim($i))->filter()->unique()->values();
-                if ($ids->isEmpty()) return response()->json(['error' => 'Nothing selected.'], 422);
+                if ($ids->isEmpty()) {
+                    return response()->json(['error' => 'Nothing selected.'], 422);
+                }
 
                 if ($request->input('for') === 'everyone') {
                     // own messages; host may delete anyone's
                     $q = $event->chatMessages()->whereIn('id', $ids)->whereNull('deleted_at');
-                    if (! $isHost) $q->where('user_id', $me->id);
+                    if (! $isHost) {
+                        $q->where('user_id', $me->id);
+                    }
                     $q->update(['deleted_at' => now(), 'body' => '', 'attachment' => null,
                         'attachment_name' => null, 'attachment_kind' => null, 'pinned' => false]);
                     $deleted = $event->chatMessages()->whereIn('id', $ids)->whereNotNull('deleted_at')
                         ->when(! $isHost, fn ($q) => $q->where('user_id', $me->id))->pluck('id');
-                    if ($deleted->isEmpty()) return response()->json(['error' => 'Cannot delete those messages.'], 403);
+                    if ($deleted->isEmpty()) {
+                        return response()->json(['error' => 'Cannot delete those messages.'], 403);
+                    }
+
                     return response()->json(['ok' => true, 'deleted' => $deleted]);
                 }
 
@@ -82,6 +93,7 @@ class EventChatController extends Controller
                     }
                     $hidden[] = $m->id;
                 }
+
                 return response()->json(['ok' => true, 'hidden' => $hidden]);
 
             case 'pin':
@@ -89,7 +101,9 @@ class EventChatController extends Controller
                 abort_unless($isHost, 403);
                 $mid = (int) $request->input('mid');
                 $msg = $event->chatMessages()->where('id', $mid)->first();
-                if (! $msg) return response()->json(['error' => 'no message'], 404);
+                if (! $msg) {
+                    return response()->json(['error' => 'no message'], 404);
+                }
                 if ($request->input('do') === 'pin') {
                     $event->chatMessages()->update(['pinned' => false]);
                     $msg->update(['pinned' => true]);
@@ -101,6 +115,7 @@ class EventChatController extends Controller
                 } else {
                     $msg->update(['pinned' => false]);
                 }
+
                 return response()->json(['ok' => true]);
 
             case 'mute':
@@ -109,6 +124,7 @@ class EventChatController extends Controller
                     ['event_id' => $event->id, 'user_id' => $me->id],
                     ['muted' => $request->input('do') === 'mute']
                 );
+
                 return response()->json(['ok' => true]);
 
             case 'hide':
@@ -127,6 +143,7 @@ class EventChatController extends Controller
                         }
                     }
                 });
+
                 return response()->json(['ok' => true]);
         }
 
@@ -134,17 +151,25 @@ class EventChatController extends Controller
         abort_if($event->status === 'cancelled', 409);
         $body = trim((string) $request->input('body', ''));
         [$att, $err] = $this->storeAttachment($request);
-        if ($err) return response()->json(['error' => $err], 422);
-        if ($body === '' && ! $att) return response()->json(['error' => 'empty'], 422);
+        if ($err) {
+            return response()->json(['error' => $err], 422);
+        }
+        if ($body === '' && ! $att) {
+            return response()->json(['error' => 'empty'], 422);
+        }
 
         $replyTo = (int) $request->input('reply_to');
-        if ($replyTo && ! $event->chatMessages()->where('id', $replyTo)->exists()) $replyTo = null;
+        if ($replyTo && ! $event->chatMessages()->where('id', $replyTo)->exists()) {
+            $replyTo = null;
+        }
 
         // video trim range (seconds) — only meaningful for video attachments
         $isVideo = ($att[2] ?? null) === 'video';
         $trimStart = $isVideo && $request->filled('trim_start') ? (float) $request->input('trim_start') : null;
         $trimEnd = $isVideo && $request->filled('trim_end') ? (float) $request->input('trim_end') : null;
-        if ($trimStart !== null && $trimEnd !== null && $trimEnd <= $trimStart) { $trimStart = $trimEnd = null; }
+        if ($trimStart !== null && $trimEnd !== null && $trimEnd <= $trimStart) {
+            $trimStart = $trimEnd = null;
+        }
 
         $message = $event->chatMessages()->create([
             'user_id' => $me->id,
@@ -167,22 +192,24 @@ class EventChatController extends Controller
         }
 
         $message->load(['sender', 'replyTo.sender']);
+
         return response()->json(['ok' => true, 'message' => $message->toChatArray($me)]);
     }
 
-    private function muted(Event $event, \App\Models\User $user): bool
+    private function muted(Event $event, User $user): bool
     {
         return (bool) \DB::table('event_chat_state')
             ->where('event_id', $event->id)->where('user_id', $user->id)->value('muted');
     }
 
     // unmuted participants except $except
-    private function audience(Event $event, \App\Models\User $except): array
+    private function audience(Event $event, User $except): array
     {
         $ids = $event->attendees()->pluck('users.id')->push($event->user_id)->unique()
             ->reject(fn ($id) => $id === $except->id);
         $muted = \DB::table('event_chat_state')->where('event_id', $event->id)
             ->where('muted', true)->pluck('user_id');
+
         return $ids->reject(fn ($id) => $muted->contains($id))->values()->all();
     }
 
@@ -199,9 +226,13 @@ class EventChatController extends Controller
 
     private function storeAttachment(Request $request): array
     {
-        if (! $request->hasFile('attach')) return [null, null];
+        if (! $request->hasFile('attach')) {
+            return [null, null];
+        }
         $f = ImageUploads::normalize($request->file('attach'));
-        if (! $f->isValid()) return [null, 'Upload failed — try a smaller file.'];
+        if (! $f->isValid()) {
+            return [null, 'Upload failed — try a smaller file.'];
+        }
         $mime = $f->getMimeType() ?: 'application/octet-stream';
         $sniffed = str_starts_with($mime, 'image/') ? 'image'
             : (str_starts_with($mime, 'audio/') ? 'audio'
@@ -210,7 +241,9 @@ class EventChatController extends Controller
         $kind = in_array($declared, ['audio', 'video'], true)
             && in_array($sniffed, ['audio', 'video'], true) ? $declared : $sniffed;
         $cap = ['image' => 10, 'audio' => 15, 'video' => 60, 'file' => 10][$kind] * 1024 * 1024;
-        if ($f->getSize() > $cap) return [null, 'File must be under '.intdiv($cap, 1048576).' MB.'];
+        if ($f->getSize() > $cap) {
+            return [null, 'File must be under '.intdiv($cap, 1048576).' MB.'];
+        }
         if ($kind === 'file') {
             $allowed = ['pdf', 'txt', 'csv', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip'];
             if (! in_array(strtolower($f->getClientOriginalExtension()), $allowed, true)) {
@@ -218,7 +251,10 @@ class EventChatController extends Controller
             }
         }
         $path = $f->store('event-chat', 'public');
-        if (! $path) return [null, 'Could not store the file.'];
+        if (! $path) {
+            return [null, 'Could not store the file.'];
+        }
+
         return [[$path, Str::limit(basename($f->getClientOriginalName()), 180, ''), $kind], null];
     }
 }

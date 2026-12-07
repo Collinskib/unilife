@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\ApiController;
 use App\Http\Controllers\Api\LinkPreviewController;
 use App\Http\Controllers\ChatApiController;
 use App\Http\Controllers\EventChatController;
+use App\Http\Middleware\UpdateLastSeen;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/register', [ApiController::class, 'register']);
@@ -11,9 +12,9 @@ Route::post('/login', [ApiController::class, 'login']);
 Route::get('/meta', [ApiController::class, 'meta']);
 // public signed link from the verification email (works without login)
 Route::get('/email/verify/{user}/{hash}', [ApiController::class, 'verifyEmail'])
-    ->middleware('signed')->name('api.email.verify');
+    ->name('api.email.verify');
 
-Route::middleware(['auth:sanctum', \App\Http\Middleware\UpdateLastSeen::class])->group(function () {
+Route::middleware(['auth:sanctum', UpdateLastSeen::class])->group(function () {
     Route::get('/me', [ApiController::class, 'me']);
     Route::get('/me/following', [ApiController::class, 'following']);
     Route::patch('/me', [ApiController::class, 'updateMe']);

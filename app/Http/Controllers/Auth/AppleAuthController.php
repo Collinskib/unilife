@@ -46,8 +46,10 @@ class AppleAuthController extends Controller
             // auth sheet on the web login page.
             if ($request->boolean('mobile') && $return !== '') {
                 $sep = str_contains($return, '?') ? '&' : '?';
-                return redirect($return . $sep . 'error=not_configured');
+
+                return redirect($return.$sep.'error=not_configured');
             }
+
             return redirect()->route('login')->with('status', 'Apple sign-in is not configured yet.');
         }
         Cache::put("oauth_state:{$state}", [
@@ -56,7 +58,7 @@ class AppleAuthController extends Controller
             'return' => $return,
         ], now()->addMinutes(10));
 
-        return redirect(self::APPLE_AUTH . '/authorize?' . http_build_query([
+        return redirect(self::APPLE_AUTH.'/authorize?'.http_build_query([
             'client_id' => config('services.apple.client_id'),
             'redirect_uri' => route('auth.apple.callback', absolute: true),
             'response_type' => 'code',
@@ -69,7 +71,7 @@ class AppleAuthController extends Controller
     // POST /auth/apple/callback — Apple form-posts the code here.
     public function callback(Request $request)
     {
-        $flow = Cache::pull('oauth_state:' . (string) $request->input('state'));
+        $flow = Cache::pull('oauth_state:'.(string) $request->input('state'));
         $next = $flow['next'] ?? '/events';
         $mobile = $flow['mobile'] ?? false;
         $return = $flow['return'] ?? 'unilife://auth';
@@ -90,6 +92,7 @@ class AppleAuthController extends Controller
             $identity = $this->exchange($request);
         } catch (\Throwable $e) {
             report($e);
+
             return $fail('Apple sign-in failed — please try again.');
         }
 
@@ -129,7 +132,8 @@ class AppleAuthController extends Controller
             $token = $user->createToken('app')->plainTextToken;
             $needsProfile = $newUser || ! $user->university_id;
             $sep = str_contains($return, '?') ? '&' : '?';
-            return redirect($return . $sep . 'token=' . urlencode($token) . ($needsProfile ? '&new=1' : ''));
+
+            return redirect($return.$sep.'token='.urlencode($token).($needsProfile ? '&new=1' : ''));
         }
 
         Auth::login($user, remember: true);
@@ -158,7 +162,7 @@ class AppleAuthController extends Controller
             throw new \RuntimeException('Missing Apple authorization code.');
         }
 
-        $token = Http::asForm()->post(self::APPLE_AUTH . '/token', [
+        $token = Http::asForm()->post(self::APPLE_AUTH.'/token', [
             'client_id' => config('services.apple.client_id'),
             'client_secret' => $this->clientSecret(),
             'code' => $code,
@@ -171,8 +175,7 @@ class AppleAuthController extends Controller
             throw new \RuntimeException('Apple token response had no id_token.');
         }
 
-        $jwks = Cache::remember('apple_jwks', now()->addDay(), fn () =>
-            Http::get(self::APPLE_AUTH . '/keys')->throw()->json());
+        $jwks = Cache::remember('apple_jwks', now()->addDay(), fn () => Http::get(self::APPLE_AUTH.'/keys')->throw()->json());
         $payload = JWT::decode($idToken, JWK::parseKeySet($jwks, 'ES256'));
 
         if (($payload->iss ?? null) !== self::APPLE_ISSUER
@@ -201,6 +204,7 @@ class AppleAuthController extends Controller
     private function clientSecret(): string
     {
         $now = time();
+
         return JWT::encode([
             'iss' => config('services.apple.team_id'),
             'iat' => $now,
@@ -233,8 +237,9 @@ class AppleAuthController extends Controller
         $base = Str::limit($base, 20, '');
         $candidate = $base;
         while (User::where('username', $candidate)->exists()) {
-            $candidate = $base . Str::lower(Str::random(4));
+            $candidate = $base.Str::lower(Str::random(4));
         }
+
         return $candidate;
     }
 }

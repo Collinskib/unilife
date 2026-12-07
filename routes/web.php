@@ -177,5 +177,6 @@ require __DIR__.'/auth.php';
 Route::get('/dev-login/{user}', function ($user) {
     abort_unless(app()->environment('local'), 404);
     auth()->loginUsingId($user);
+
     return redirect('/events');
 });

@@ -2,7 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Event;
+use App\Models\EventMessage;
+use App\Models\Listing;
+use App\Models\Message;
 use App\Models\Report;
+use App\Models\StudyQuestion;
+use App\Models\User;
 use Illuminate\Http\Request;
 
 class ReportController extends Controller
@@ -17,12 +23,12 @@ class ReportController extends Controller
         ]);
 
         $map = [
-            'user' => \App\Models\User::class,
-            'event' => \App\Models\Event::class,
-            'listing' => \App\Models\Listing::class,
-            'study_question' => \App\Models\StudyQuestion::class,
-            'message' => \App\Models\Message::class,
-            'event_message' => \App\Models\EventMessage::class,
+            'user' => User::class,
+            'event' => Event::class,
+            'listing' => Listing::class,
+            'study_question' => StudyQuestion::class,
+            'message' => Message::class,
+            'event_message' => EventMessage::class,
         ];
 
         Report::create([
