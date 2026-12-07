@@ -837,9 +837,12 @@ HTML;
             'condition' => $type === 'product' ? 'required|in:new,used' : 'nullable|in:new,used',
             'price_unit' => $type === 'product' ? 'nullable' : 'required|in:'.implode(',', $priceUnits),
             'pickup_location' => 'nullable|string|max:160',
-            'university_id' => 'required|exists:universities,id',
+            'university_id' => 'nullable|exists:universities,id',
             'images.*' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:5120',
         ]);
+        if (empty($data['university_id'])) {
+            unset($data['university_id']);
+        }
         $data['negotiable'] = $request->boolean('negotiable');
         if ($type === 'product') {
             $data['condition'] = $data['condition'] ?? 'used';
@@ -924,7 +927,7 @@ HTML;
             'venue' => 'required|string|max:160',
             'venue_id' => 'nullable|exists:venues,id',
             'location' => 'nullable|string|max:160',
-            'university_id' => 'required|exists:universities,id',
+            'university_id' => 'nullable|exists:universities,id',
             'max_participants' => 'nullable|integer|min:1',
             'is_paid' => 'nullable|boolean',
             'price' => 'nullable|numeric|min:0',
@@ -932,6 +935,9 @@ HTML;
             'cover_image' => 'nullable|image|max:5120',
             'remove_cover' => 'nullable|boolean',
         ]);
+        if (empty($data['university_id'])) {
+            unset($data['university_id']);
+        }
 
         $data['is_paid'] = $request->boolean('is_paid');
         if ($request->hasFile('cover_image')) {
@@ -1612,6 +1618,8 @@ HTML;
                 'university' => $l->seller->university?->short_name ?? $l->seller->university?->name,
             ] : null,
             'university' => $l->university?->short_name ?? $l->university?->name,
+            'university_id' => $l->university_id,
+            'pickup_location' => $l->pickup_location,
             'reviews_count' => $l->reviews_count ?? $l->reviews()->count(),
             'rating_avg' => $l->reviews_avg_rating !== null ? round((float) $l->reviews_avg_rating, 1) : null,
             'time' => $l->created_at?->diffForHumans(short: true),
