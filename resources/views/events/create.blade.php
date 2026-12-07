@@ -10,7 +10,7 @@
             <p class="text-[11px] font-extrabold uppercase tracking-widest text-uni-teal mb-3">✏️ Basics</p>
             <div class="space-y-4">
                 <div>
-                    <label class="text-sm font-bold">Event name *</label>
+                    <label class="text-sm font-bold">Event name <span class="font-normal text-uni-ink/50">(required)</span></label>
                     <input name="title" value="{{ old('title') }}" required class="mt-1 w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink placeholder-uni-ink/40" placeholder="e.g. Campus Open Mic">
                     <x-input-error :messages="$errors->get('title')" class="mt-1" />
                 </div>
@@ -29,11 +29,11 @@
             <p class="text-[11px] font-extrabold uppercase tracking-widest text-uni-teal mb-3">🗂️ Details</p>
             <div class="grid md:grid-cols-2 gap-4">
                 <div>
-                    <label class="text-sm font-bold">Category *</label>
+                    <label class="text-sm font-bold">Category <span class="font-normal text-uni-ink/50">(required)</span></label>
                     <select name="category" class="mt-1 w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink">@foreach($categories as $cat)<option @selected(old('category')===$cat)>{{ $cat }}</option>@endforeach</select>
                 </div>
                 <div>
-                    <label class="text-sm font-bold">Hosting university *</label>
+                    <label class="text-sm font-bold">Hosting university <span class="font-normal text-uni-ink/50">(required)</span></label>
                     <select name="university_id" class="mt-1 w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink">@foreach($universities as $u)<option value="{{ $u->id }}" @selected(old('university_id', auth()->user()->university_id)===$u->id)>{{ $u->name }}</option>@endforeach</select>
                 </div>
                 <div>
@@ -41,7 +41,7 @@
                     <input type="number" name="max_participants" value="{{ old('max_participants') }}" min="1" class="mt-1 w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink placeholder-uni-ink/40" placeholder="Unlimited">
                 </div>
                 <div>
-                    <label class="text-sm font-bold">Who can attend *</label>
+                    <label class="text-sm font-bold">Who can attend <span class="font-normal text-uni-ink/50">(required)</span></label>
                     <select name="eligibility" class="mt-1 w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink">
                         <option value="all" @selected(old('eligibility')==='all')>All universities</option>
                         <option value="own_university" @selected(old('eligibility')==='own_university')>My university only</option>
@@ -54,7 +54,7 @@
             <p class="text-[11px] font-extrabold uppercase tracking-widest text-uni-teal mb-3">📅 When & where</p>
             <div class="grid md:grid-cols-2 gap-4">
                 <div>
-                    <label class="text-sm font-bold">Starts *</label>
+                    <label class="text-sm font-bold">Starts <span class="font-normal text-uni-ink/50">(required)</span></label>
                     <input type="datetime-local" name="starts_at" value="{{ old('starts_at') }}" required class="mt-1 w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink">
                     <x-input-error :messages="$errors->get('starts_at')" class="mt-1" />
                 </div>
@@ -63,7 +63,7 @@
                     <input type="datetime-local" name="ends_at" value="{{ old('ends_at') }}" class="mt-1 w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink">
                 </div>
                 <div>
-                    <label class="text-sm font-bold">Venue *</label>
+                    <label class="text-sm font-bold">Venue <span class="font-normal text-uni-ink/50">(required)</span></label>
                     <input name="venue" value="{{ old('venue') }}" required class="mt-1 w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink placeholder-uni-ink/40" placeholder="e.g. Student Centre">
                     <x-input-error :messages="$errors->get('venue')" class="mt-1" />
                 </div>
