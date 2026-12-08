@@ -39,9 +39,10 @@ Route::post('/delete-account', [DeleteAccountController::class, 'store'])->name(
 Route::get('/delete-account/confirm/{user}', [DeleteAccountController::class, 'confirm'])
     ->middleware('signed')->name('account.delete.confirm');
 
+Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
+Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+
 Route::middleware('guest')->group(function () {
-    Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
-    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
     Route::get('/auth/apple', [AppleAuthController::class, 'redirect'])->name('auth.apple');
     Route::post('/auth/apple/callback', [AppleAuthController::class, 'callback'])->name('auth.apple.callback');
 });
