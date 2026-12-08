@@ -28,4 +28,18 @@ class GoogleMobileAuthTest extends TestCase
         $this->assertStringContainsString('&new=1', $location);
         $this->assertStringNotContainsString('/events', $location);
     }
+
+    public function test_mobile_start_deep_links_when_browser_session_is_already_signed_in(): void
+    {
+        $user = User::factory()->create(['university_id' => null]);
+
+        $response = $this->actingAs($user)
+            ->get('/auth/google?mobile=1&return='.urlencode('unilife://auth'));
+
+        $response->assertRedirect();
+        $location = $response->headers->get('Location');
+        $this->assertStringStartsWith('unilife://auth?token=', $location);
+        $this->assertStringContainsString('&new=1', $location);
+        $this->assertStringNotContainsString('/events', $location);
+    }
 }

@@ -21,17 +21,28 @@ class GoogleAuthController extends Controller
         if (! Str::startsWith($next, '/') || Str::startsWith($next, '//')) {
             $next = '/events';
         }
+        $mobile = $request->boolean('mobile');
+        $return = '';
+        if ($mobile) {
+            $candidate = (string) $request->query('return', '');
+            if (in_array(Str::before($candidate, ':'), ['unilife', 'exp', 'exps'], true)) {
+                $return = $candidate;
+            }
+        }
         if ($request->user()) {
+            if ($mobile && $return !== '') {
+                return $this->redirectToMobile($request->user(), $return);
+            }
+
             return redirect($next);
         }
         $request->session()->put('oauth_next', $next);
         // mobile=1 → after sign-in, deep-link back into the app with a token.
         // The app sends its own return URL: exp://… inside Expo Go (which can't
         // own the unilife:// scheme) and unilife:// in a real build.
-        if ($request->boolean('mobile')) {
+        if ($mobile) {
             $request->session()->put('oauth_mobile', true);
-            $return = (string) $request->query('return', '');
-            if (in_array(Str::before($return, ':'), ['unilife', 'exp', 'exps'], true)) {
+            if ($return !== '') {
                 $request->session()->put('oauth_return', $return);
             }
         }
