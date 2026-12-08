@@ -2,17 +2,15 @@
     <x-slot:title>{{ $listing->title }}</x-slot:title>
     <div class="max-w-3xl">
         <div class="bg-uni-cream text-uni-ink rounded-[20px] overflow-hidden ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)]">
-            <div class="h-56 md:h-72 bg-uni-teallight relative">
-                @if($listing->firstImage())<img id="listing-main-img" src="{{ $listing->imageUrl($listing->firstImage()) }}" class="w-full h-full object-cover cursor-zoom-in transition-opacity duration-300" onclick="document.getElementById('listing-lightbox-img').src=this.src;document.getElementById('listing-lightbox').classList.remove('hidden')">@else
-                    <div class="w-full h-full flex items-center justify-center text-uni-gold/60"><svg class="w-20 h-20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Z"/></svg></div>
-                @endif
-                @if($listing->status === 'sold')<span class="absolute inset-0 bg-black/60 flex items-center justify-center text-uni-gold font-extrabold text-3xl">SOLD</span>@endif
+            <div class="p-3 md:p-4 pb-0">
+                @include('partials.image-carousel', [
+                    'video' => $listing->coverVideoUrl(),
+                    'poster' => $listing->imageUrl($listing->firstImage()),
+                    'images' => $listing->imageUrls(),
+                    'title' => $listing->title,
+                    'statusLabel' => $listing->status === 'sold' ? 'Sold' : null,
+                ])
             </div>
-            @if($listing->images && count($listing->images) > 1)
-                <div class="flex gap-2 px-5 pt-3 overflow-x-auto">
-                    @foreach($listing->images as $img)<button type="button" onclick="var m=document.getElementById('listing-main-img');m.style.opacity=0;setTimeout(function(){m.src='{{ $listing->imageUrl($img) }}';m.style.opacity=1},150)" class="h-16 w-16 rounded-lg overflow-hidden shrink-0 ring-2 ring-transparent hover:ring-uni-gold transition-all"><img src="{{ $listing->imageUrl($img) }}" class="w-full h-full object-cover"></button>@endforeach
-                </div>
-            @endif
             <div class="p-5 md:p-7">
                 <div class="flex flex-wrap items-center gap-2 mb-2">
                     <span class="bg-uni-teal text-uni-gold text-xs font-bold px-3 py-1 rounded-full">{{ $listing->category }}</span>
@@ -36,17 +34,17 @@
                 @if($listing->description)<p class="mt-4 text-uni-ink/80 whitespace-pre-line leading-relaxed">{{ $listing->description }}</p>@endif
                 <div class="mt-5 flex flex-wrap items-center gap-2">
                     @if(! $isOwner)
-                        <a href="{{ route('messages.to', $listing->seller->username ?: $listing->seller->id) }}" class="px-6 py-2.5 rounded-full font-bold text-sm bg-uni-gold text-uni-tealdeep">Message seller</a>
+                        <a href="{{ route('messages.to', $listing->seller->username ?: $listing->seller->id) }}" class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-6 py-2.5 rounded-full font-bold text-sm bg-uni-gold text-uni-tealdeep">Message seller</a>
                         <form method="POST" action="{{ route('listings.save', $listing) }}">@csrf
-                            <button class="px-5 py-2.5 rounded-full font-semibold text-sm border border-uni-ink/20">{{ $saved ? '★ Saved' : '☆ Save' }}</button>
+                            <button class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-5 py-2.5 rounded-full font-semibold text-sm border border-uni-ink/20">{{ $saved ? '★ Saved' : '☆ Save' }}</button>
                         </form>
                     @else
-                        <a href="{{ route('listings.edit', $listing) }}" class="px-5 py-2 rounded-full text-sm font-semibold bg-uni-teal text-white">Edit listing</a>
+                        <a href="{{ route('listings.edit', $listing) }}" class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-5 py-2 rounded-full text-sm font-semibold bg-uni-teal text-white">Edit listing</a>
                         <form method="POST" action="{{ route('listings.sold', $listing) }}">@csrf
-                            <button class="px-5 py-2 rounded-full text-sm font-semibold border border-uni-ink/20">{{ $listing->status==='sold' ? 'Relist item' : 'Mark as sold' }}</button>
+                            <button class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-5 py-2 rounded-full text-sm font-semibold border border-uni-ink/20">{{ $listing->status==='sold' ? 'Relist item' : 'Mark as sold' }}</button>
                         </form>
                         <form method="POST" action="{{ route('listings.destroy', $listing) }}" onsubmit="return confirm('Delete this listing?')">@csrf @method('DELETE')
-                            <button class="px-5 py-2 rounded-full text-sm font-semibold text-red-600 border border-red-200">Delete</button>
+                            <button class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-5 py-2 rounded-full text-sm font-semibold text-red-600 border border-red-200">Delete</button>
                         </form>
                     @endif
                 </div>
@@ -127,10 +125,5 @@
                 @endforeach
             </div>
         @endif
-    </div>
-
-    {{-- Lightbox --}}
-    <div id="listing-lightbox" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-6 cursor-zoom-out" onclick="this.classList.add('hidden')">
-        <img id="listing-lightbox-img" src="" class="max-w-full max-h-full rounded-xl shadow-2xl object-contain" alt="{{ $listing->title }}">
     </div>
 </x-app-layout>

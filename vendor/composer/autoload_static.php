@@ -587,6 +587,8 @@ class ComposerStaticInitf16a31178a3c24abaea8512db1000295
         'App\\Notifications\\UniLifeNotification' => __DIR__ . '/../..' . '/app/Notifications/UniLifeNotification.php',
         'App\\Notifications\\VerifyAppEmail' => __DIR__ . '/../..' . '/app/Notifications/VerifyAppEmail.php',
         'App\\Providers\\AppServiceProvider' => __DIR__ . '/../..' . '/app/Providers/AppServiceProvider.php',
+        'App\\Support\\CoverVideos' => __DIR__ . '/../..' . '/app/Support/CoverVideos.php',
+        'App\\Support\\GalleryImages' => __DIR__ . '/../..' . '/app/Support/GalleryImages.php',
         'App\\Support\\GoogleCalendar' => __DIR__ . '/../..' . '/app/Support/GoogleCalendar.php',
         'App\\Support\\ImageUploads' => __DIR__ . '/../..' . '/app/Support/ImageUploads.php',
         'App\\View\\Components\\AppLayout' => __DIR__ . '/../..' . '/app/View/Components/AppLayout.php',

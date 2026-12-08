@@ -40,41 +40,6 @@
                 </div>
             @endif
 
-            {{-- Stories --}}
-            @if($stories->isNotEmpty())
-                <div class="bg-white/5 border border-white/10 rounded-[20px] px-4 py-3">
-                    <div class="flex items-center gap-3 overflow-x-auto pb-1">
-                        @foreach($stories as $st)
-                            @php $mine = $st->user_id === auth()->id(); @endphp
-                            <button type="button" class="storyopen shrink-0 flex flex-col items-center gap-1 transition-transform duration-200 hover:scale-105"
-                                data-id="{{ $st->id }}"
-                                data-media="{{ $st->mediaUrl() }}"
-                                data-type="{{ $st->media_type }}"
-                                data-views="{{ $st->views_count }}"
-                                data-mine="{{ $mine ? 1 : 0 }}"
-                                data-name="{{ $st->user?->name ?? '' }}"
-                                data-viewurl="{{ route('stories.view', $st) }}"
-                                data-viewersurl="{{ route('stories.viewers', $st) }}"
-                                data-deleteurl="{{ route('stories.destroy', $st) }}">
-                                <span class="w-14 h-14 rounded-full p-[3px] bg-gradient-to-tr from-uni-golddark via-uni-gold to-uni-teal">
-                                    <span class="block w-full h-full rounded-full bg-uni-cream p-[2px] overflow-hidden relative ring-2 ring-white/5">
-                                        @if($st->media_type === 'image')
-                                            <img src="{{ $st->mediaUrl() }}" class="w-full h-full rounded-full object-cover" alt="">
-                                        @elseif($st->user?->avatar)
-                                            <img src="{{ Storage::url($st->user->avatar) }}" class="w-full h-full rounded-full object-cover" alt="">
-                                        @else
-                                            <span class="w-full h-full rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-[10px] font-bold">{{ $st->user?->initials() }}</span>
-                                        @endif
-                                        @if($st->media_type === 'video')<span class="absolute inset-0 flex items-center justify-center text-white text-sm drop-shadow">▶</span>@endif
-                                    </span>
-                                </span>
-                                <span class="text-xs font-semibold text-white/80 tracking-wide">{{ $mine ? 'You' : explode(' ', $st->user?->name ?? '')[0] }}</span>
-                            </button>
-                        @endforeach
-                    </div>
-                </div>
-            @endif
-
             {{-- Campus pulse --}}
             <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] font-semibold text-white/70">
                 <span>🔥 <b class="text-uni-gold uni-count-num" data-count="{{ $pulseWeek }}">0</b> events this week</span>
@@ -164,7 +129,7 @@
                         @foreach($picks as $pick)
                             <a href="{{ route('events.show', $pick) }}" class="uni-reveal group shrink-0 w-56 bg-uni-cream text-uni-ink rounded-[18px] overflow-hidden ring-1 ring-black/5 shadow-[0_4px_14px_rgba(0,43,37,0.3)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 ease-out" style="--i:{{ $loop->index }}">
                                 <div class="h-24 relative overflow-hidden">
-                                    @if($pick->cover_image)<img src="{{ $pick->coverUrl() }}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">@else<div class="w-full h-full bg-uni-teallight"></div>@endif
+                                    @if($pick->cover_image || $pick->cover_video)@include('partials.card-media-slideshow', ['images' => $pick->galleryImageUrls(), 'video' => $pick->coverVideoUrl()])@else<div class="w-full h-full bg-uni-teallight"></div>@endif
                                     <span class="absolute top-1.5 left-1.5 bg-uni-gold text-uni-tealdeep text-[10px] font-bold px-2 py-0.5 rounded-full backdrop-blur shadow-sm">★ Pick</span>
                                 </div>
                                 <div class="p-3">
@@ -194,7 +159,7 @@
                                     @php $inPlay = $playIds->contains($we->id); @endphp
                                     <div class="uni-reveal group shrink-0 w-72 h-[292px] bg-uni-cream text-uni-ink rounded-[18px] overflow-hidden ring-1 ring-black/5 shadow-[0_6px_18px_rgba(0,43,37,0.3)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 ease-out flex flex-col" style="--i:{{ $loop->parent->index * 4 + $loop->index }}" @if($dup) aria-hidden="true" @endif>
                                         <a href="{{ route('events.show', $we) }}" class="block h-36 relative overflow-hidden shrink-0">
-                                            @if($we->cover_image)<img src="{{ $we->coverUrl() }}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">@else<div class="w-full h-full bg-gradient-to-br from-uni-teal to-uni-tealdeep"></div>@endif
+                                            @if($we->cover_image || $we->cover_video)@include('partials.card-media-slideshow', ['images' => $we->galleryImageUrls(), 'video' => $we->coverVideoUrl()])@else<div class="w-full h-full bg-gradient-to-br from-uni-teal to-uni-tealdeep"></div>@endif
                                             <span class="absolute bottom-2 left-2 bg-uni-tealdeep/85 backdrop-blur text-uni-gold text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap">{{ $we->starts_at->format('D · g:i A') }}</span>
                                             <span class="absolute top-2 right-2 bg-uni-tealdeep/80 backdrop-blur text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">👥 {{ $we->attendees_count }}</span>
                                         </a>
@@ -229,8 +194,8 @@
                     @php $st = $statuses[$event->id] ?? null; @endphp
                     <article class="uni-reveal group bg-uni-cream text-uni-ink rounded-[18px] overflow-hidden ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35),inset_0_1px_0_rgba(255,255,255,0.4)] flex flex-row hover:shadow-[0_16px_34px_rgba(0,43,37,0.55)] hover:-translate-y-1 transition-all duration-300 ease-out min-h-[210px]" style="--i:{{ $loop->index % 12 }}">
                         <a href="{{ route('events.show', $event) }}" class="relative w-[42%] min-w-[130px] bg-gradient-to-br from-uni-teal via-uni-teallight to-uni-tealdeep overflow-hidden shrink-0">
-                            @if($event->cover_image)
-                                <img src="{{ $event->coverUrl() }}" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+                            @if($event->cover_image || $event->cover_video)
+                                @include('partials.card-media-slideshow', ['images' => $event->galleryImageUrls(), 'video' => $event->coverVideoUrl()])
                             @else
                                 <div class="absolute inset-0 flex items-center justify-center">
                                     <svg class="w-14 h-14 text-uni-gold/50" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>
@@ -432,7 +397,7 @@
                             @foreach($marketListings as $l)
                                 <a href="{{ route('listings.show', $l) }}" class="group block bg-uni-cream text-uni-ink rounded-xl overflow-hidden ring-1 ring-black/5 text-center pb-2 min-w-0 shadow hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 ease-out">
                                     <span class="relative block h-[110px] bg-gradient-to-br from-uni-teal to-uni-tealdeep overflow-hidden">
-                                        @if($l->firstImage())<img src="{{ $l->imageUrl($l->firstImage()) }}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">@endif
+                                        @if($l->firstImage() || $l->cover_video)@include('partials.card-media-slideshow', ['images' => $l->imageUrls(), 'video' => $l->coverVideoUrl()])@endif
                                         <b class="absolute left-1.5 bottom-1.5 bg-uni-gold text-uni-tealdeep text-[11px] font-extrabold px-2 py-0.5 rounded-full shadow backdrop-blur">KSh {{ number_format($l->price) }}{{ $l->priceSuffix() }}</b>
                                     </span>
                                     <strong class="block text-[13px] font-bold mt-1.5 px-1 line-clamp-2 leading-tight">{{ $l->title }}</strong>
@@ -464,5 +429,4 @@
         <a href="{{ route('play.index') }}">🗺️ My play</a>
     </div>
 
-    @include('partials.story-viewer')
 </x-app-layout>

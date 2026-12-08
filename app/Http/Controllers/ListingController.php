@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Listing;
 use App\Models\ListingReview;
 use App\Models\University;
-use App\Support\ImageUploads;
+use App\Support\CoverVideos;
+use App\Support\GalleryImages;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class ListingController extends Controller
 {
@@ -87,9 +89,15 @@ class ListingController extends Controller
             'price_unit' => $type === 'product' ? 'nullable' : 'required|in:'.implode(',', $this->priceUnitsFor($type)),
             'pickup_location' => 'nullable|string|max:160',
             'university_id' => 'required|exists:universities,id',
-            'images.*' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:5120',
-        ];
+            'images' => 'nullable|array|max:5',
+            'images.*' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'kept_images' => 'nullable|array',
+            'kept_images.*' => 'string|max:255',
+            'cover_key' => 'nullable|string|max:255',
+        ] + CoverVideos::rules();
         $data = $request->validate($rules);
+        unset($data['kept_images'], $data['cover_key'], $data['cover_video'], $data['cover_video_duration'], $data['remove_cover_video']);
+
         $data['type'] = $type;
         if ($type === 'product') {
             $data['condition'] = $data['condition'] ?? 'used';
@@ -98,13 +106,8 @@ class ListingController extends Controller
 
         $data['user_id'] = $request->user()->id;
         $data['negotiable'] = $request->boolean('negotiable');
-        $paths = [];
-        if ($request->hasFile('images')) {
-            foreach (array_slice($request->file('images'), 0, 5) as $img) {
-                $paths[] = ImageUploads::normalize($img)->store('listings', 'public');
-            }
-        }
-        $data['images'] = $paths ?: null;
+        $data['images'] = GalleryImages::store($request, 'images', 'listings');
+        $data['cover_video'] = CoverVideos::store($request, 'listings/covers');
 
         $listing = Listing::create($data);
 
@@ -194,20 +197,25 @@ class ListingController extends Controller
             'price_unit' => $type === 'product' ? 'nullable' : 'required|in:'.implode(',', $this->priceUnitsFor($type)),
             'pickup_location' => 'nullable|string|max:160',
             'university_id' => 'required|exists:universities,id',
-            'images.*' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:5120',
-        ]);
+            'images' => 'nullable|array|max:5',
+            'images.*' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'kept_images' => 'nullable|array',
+            'kept_images.*' => 'string|max:255',
+            'cover_key' => 'nullable|string|max:255',
+        ] + CoverVideos::rules());
+        unset($data['kept_images'], $data['cover_key'], $data['cover_video'], $data['cover_video_duration'], $data['remove_cover_video']);
+
         $data['negotiable'] = $request->boolean('negotiable');
         if ($type === 'product') {
             $data['condition'] = $data['condition'] ?? 'used';
             $data['price_unit'] = null;
         }
-        if ($request->hasFile('images')) {
-            $paths = [];
-            foreach (array_slice($request->file('images'), 0, 5) as $img) {
-                $paths[] = ImageUploads::normalize($img)->store('listings', 'public');
-            }
-            $data['images'] = $paths;
+        if ($this->shouldReplaceImages($request)) {
+            $data['images'] = GalleryImages::store($request, 'images', 'listings', $listing->images ?: []);
+        } else {
+            unset($data['images']);
         }
+        $data['cover_video'] = CoverVideos::store($request, 'listings/covers', $listing->cover_video);
         $listing->update($data);
 
         return redirect()->route('listings.show', $listing)->with('status', 'Listing updated.');
@@ -216,6 +224,7 @@ class ListingController extends Controller
     public function destroy(Listing $listing)
     {
         abort_unless($listing->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
+        $this->deleteListingMedia($listing);
         $listing->delete();
 
         return redirect()->route('listings.index')->with('status', 'Listing deleted.');
@@ -240,6 +249,24 @@ class ListingController extends Controller
         $listing->update(['status' => $listing->status === 'sold' ? 'active' : 'sold']);
 
         return back();
+    }
+
+    private function deleteListingMedia(Listing $listing): void
+    {
+        foreach (array_filter($listing->images ?: []) as $path) {
+            if (! str_starts_with($path, 'images/')) {
+                Storage::disk('public')->delete($path);
+            }
+        }
+        CoverVideos::delete($listing->cover_video);
+    }
+
+    private function shouldReplaceImages(Request $request): bool
+    {
+        return $request->hasFile('images')
+            || $request->request->has('kept_images')
+            || $request->request->has('cover_key')
+            || $request->boolean('gallery_touched');
     }
 
     private function categoriesFor(string $type): array

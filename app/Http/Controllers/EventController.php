@@ -4,14 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\Listing;
-use App\Models\Story;
 use App\Models\University;
 use App\Models\User;
 use App\Models\Venue;
 use App\Notifications\UniLifeNotification;
+use App\Support\CoverVideos;
+use App\Support\GalleryImages;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class EventController extends Controller
 {
@@ -109,7 +111,6 @@ class EventController extends Controller
 
         return view('events.index', [
             'events' => $events,
-            'stories' => Story::feedFor($user),
             'statuses' => $statuses,
             'playIds' => $playIds,
             'picks' => $picks,
@@ -162,14 +163,23 @@ class EventController extends Controller
             'is_paid' => 'nullable|boolean',
             'price' => 'nullable|numeric|min:0|required_if:is_paid,1',
             'eligibility' => 'required|in:own_university,all',
-            'cover_image' => 'nullable|image|max:5120',
-        ]);
+            'cover_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'gallery_images' => 'nullable|array|max:5',
+            'gallery_images.*' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'kept_images' => 'nullable|array',
+            'kept_images.*' => 'string|max:255',
+            'cover_key' => 'nullable|string|max:255',
+        ] + CoverVideos::rules());
+
+        unset($data['kept_images'], $data['cover_key'], $data['cover_video'], $data['cover_video_duration'], $data['remove_cover_video']);
 
         $data['user_id'] = $request->user()->id;
         $data['is_paid'] = $request->boolean('is_paid');
-        if ($request->hasFile('cover_image')) {
-            $data['cover_image'] = $request->file('cover_image')->store('events', 'public');
-        }
+        $this->prepareGalleryInput($request);
+        $gallery = GalleryImages::store($request, 'gallery_images', 'events');
+        $data['gallery_images'] = $gallery;
+        $data['cover_image'] = $gallery[0] ?? null;
+        $data['cover_video'] = CoverVideos::store($request, 'events/covers');
 
         $event = Event::create($data);
         DB::table('event_user')->insert(['event_id' => $event->id, 'user_id' => $event->user_id, 'type' => 'going', 'created_at' => now(), 'updated_at' => now()]);
@@ -226,14 +236,26 @@ class EventController extends Controller
             'is_paid' => 'nullable|boolean',
             'price' => 'nullable|numeric|min:0',
             'eligibility' => 'required|in:own_university,all',
-            'cover_image' => 'nullable|image|max:5120',
-        ]);
+            'cover_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'gallery_images' => 'nullable|array|max:5',
+            'gallery_images.*' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'kept_images' => 'nullable|array',
+            'kept_images.*' => 'string|max:255',
+            'cover_key' => 'nullable|string|max:255',
+        ] + CoverVideos::rules());
+
+        unset($data['kept_images'], $data['cover_key'], $data['cover_video'], $data['cover_video_duration'], $data['remove_cover_video']);
 
         $data['is_paid'] = $request->boolean('is_paid');
-        if ($request->hasFile('cover_image')) {
-            $data['cover_image'] = $request->file('cover_image')->store('events', 'public');
+        if ($this->prepareGalleryInput($request)) {
+            $gallery = GalleryImages::store($request, 'gallery_images', 'events', $event->galleryImagePaths());
+            $data['gallery_images'] = $gallery;
+            $data['cover_image'] = $gallery[0] ?? null;
+        } else {
+            unset($data['gallery_images'], $data['cover_image']);
         }
 
+        $data['cover_video'] = CoverVideos::store($request, 'events/covers', $event->cover_video);
         $event->update($data);
 
         foreach ($event->attendees()->where('users.id', '!=', $event->user_id)->get() as $attendee) {
@@ -244,6 +266,23 @@ class EventController extends Controller
         }
 
         return redirect()->route('events.show', $event)->with('status', 'Event updated.');
+    }
+
+    public function destroy(Event $event)
+    {
+        abort_unless($event->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
+
+        foreach ($event->attendees()->where('users.id', '!=', $event->user_id)->get() as $attendee) {
+            $attendee->notify(new UniLifeNotification(
+                'Event deleted', "{$event->title} was deleted by the organizer.",
+                route('events.index'), 'calendar'
+            ));
+        }
+
+        $this->deleteEventMedia($event);
+        $event->delete();
+
+        return redirect()->route('events.index')->with('status', 'Event deleted.');
     }
 
     public function cancel(Event $event)
@@ -326,5 +365,27 @@ class EventController extends Controller
         return $request->expectsJson()
             ? response()->json(['ok' => true, 'active' => ! $exists])
             : back();
+    }
+
+    private function deleteEventMedia(Event $event): void
+    {
+        foreach (array_unique(array_filter([$event->cover_image, ...$event->galleryImagePaths()])) as $path) {
+            if (! str_starts_with($path, 'images/')) {
+                Storage::disk('public')->delete($path);
+            }
+        }
+        CoverVideos::delete($event->cover_video);
+    }
+
+    private function prepareGalleryInput(Request $request): bool
+    {
+        if (! $request->hasFile('gallery_images') && $request->hasFile('cover_image')) {
+            $request->files->set('gallery_images', [$request->file('cover_image')]);
+        }
+
+        return $request->hasFile('gallery_images')
+            || $request->request->has('kept_images')
+            || $request->request->has('cover_key')
+            || $request->boolean('gallery_touched');
     }
 }

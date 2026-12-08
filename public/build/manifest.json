@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-Djnr1dRR.css",
+    "file": "assets/app-C9a6301Z.css",
     "name": "app",
     "names": [
       "app.css"
@@ -9,7 +9,7 @@
     "isEntry": true
   },
   "resources/css/landing.css": {
-    "file": "assets/landing-EGWh4rRq.css",
+    "file": "assets/landing-Cmkl4wiM.css",
     "name": "landing",
     "names": [
       "landing.css"
@@ -18,7 +18,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-B0tkdzWi.js",
+    "file": "assets/app-Dw1vZHj_.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true

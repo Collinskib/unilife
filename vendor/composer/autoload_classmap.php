@@ -70,6 +70,8 @@ return array(
     'App\\Notifications\\UniLifeNotification' => $baseDir . '/app/Notifications/UniLifeNotification.php',
     'App\\Notifications\\VerifyAppEmail' => $baseDir . '/app/Notifications/VerifyAppEmail.php',
     'App\\Providers\\AppServiceProvider' => $baseDir . '/app/Providers/AppServiceProvider.php',
+    'App\\Support\\CoverVideos' => $baseDir . '/app/Support/CoverVideos.php',
+    'App\\Support\\GalleryImages' => $baseDir . '/app/Support/GalleryImages.php',
     'App\\Support\\GoogleCalendar' => $baseDir . '/app/Support/GoogleCalendar.php',
     'App\\Support\\ImageUploads' => $baseDir . '/app/Support/ImageUploads.php',
     'App\\View\\Components\\AppLayout' => $baseDir . '/app/View/Components/AppLayout.php',

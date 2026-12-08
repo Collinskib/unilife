@@ -8,7 +8,20 @@
             <p class="text-[11px] font-extrabold uppercase tracking-widest text-uni-teal mb-3">✏️ Basics</p>
             <div class="space-y-4">
                 <div><label class="text-sm font-bold">Event name <span class="font-normal text-uni-ink/50">(required)</span></label><input name="title" value="{{ old('title', $event->title) }}" required class="mt-1 w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink placeholder-uni-ink/40"></div>
-                <div><label class="text-sm font-bold">Cover image</label><input type="file" name="cover_image" accept="image/*" class="mt-1 w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-uni-teal file:text-uni-gold file:px-4 file:py-1.5 file:text-xs file:font-bold hover:file:bg-uni-tealdeep transition">@if($event->cover_image)<img src="{{ $event->coverUrl() }}" class="mt-2 h-24 rounded-xl object-cover ring-1 ring-black/10">@endif</div>
+                @include('partials.image-uploader', [
+                    'inputName' => 'gallery_images',
+                    'label' => 'Event photos',
+                    'existingImages' => collect($event->galleryImagePaths())->map(fn ($path, $index) => [
+                        'key' => 'existing:'.$index,
+                        'path' => $path,
+                        'url' => $event->imageUrl($path),
+                        'cover' => $index === 0,
+                    ])->all(),
+                ])
+                @include('partials.cover-video-uploader', [
+                    'label' => 'Event video cover',
+                    'existingVideo' => $event->coverVideoUrl(),
+                ])
                 <div><label class="text-sm font-bold">Description</label><textarea name="description" rows="4" class="mt-1 w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink placeholder-uni-ink/40">{{ old('description', $event->description) }}</textarea></div>
             </div>
         </div>
@@ -42,8 +55,8 @@
             </div>
         </div>
 
-        <div class="pt-2 flex items-center gap-3 sticky bottom-3">
-            <button class="bg-uni-gold text-uni-tealdeep font-extrabold px-6 py-2.5 rounded-full hover:bg-uni-golddark active:scale-95 transition-all shadow-md">Save changes</button>
+        <div class="pt-2 flex items-center gap-3 sticky bottom-3 z-20 md:static">
+            <button class="bg-uni-gold text-uni-tealdeep font-extrabold px-6 py-2.5 rounded-full hover:bg-uni-golddark active:scale-95 transition-all shadow-md" data-uni-pop>Save changes</button>
             <a href="{{ route('events.show', $event) }}" class="px-6 py-2.5 rounded-full font-semibold text-uni-ink/60 hover:text-uni-ink transition">Cancel</a>
         </div>
     </form>
