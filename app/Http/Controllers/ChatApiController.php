@@ -72,6 +72,14 @@ class ChatApiController extends Controller
 
                 return response()->json(['ok' => true, 'muted' => $request->input('do') === 'mute']);
 
+            case 'read':
+                // Inline notification replies happen outside the chat screen;
+                // acknowledging them here keeps the once-per-unread-burst push
+                // logic from suppressing the next message.
+                $conversation->markReadFor($me);
+
+                return response()->json(['ok' => true]);
+
             case 'clear':
                 // "Delete chat" — hide the thread and its history for me only;
                 // it resurfaces when a newer message arrives.
@@ -188,7 +196,21 @@ class ChatApiController extends Controller
                 };
                 $other->notify(new UniLifeNotification(
                     'New message', "{$me->name}: {$preview}",
-                    route('messages.show', $conversation), 'message'));
+                    route('messages.show', $conversation), 'message',
+                    pushData: [
+                        'type' => 'chat_message',
+                        'chat_id' => $conversation->id,
+                        'sender_id' => $me->id,
+                        'sender_name' => $me->name,
+                        'message_body' => $body !== '' ? Str::limit($body, 180, '') : $preview,
+                        'sender_avatar_url' => $me->avatar ? url(Storage::url($me->avatar)) : null,
+                        'categoryIdentifier' => 'CHAT_MESSAGE',
+                    ],
+                    pushCategoryId: 'CHAT_MESSAGE',
+                    pushChannelId: 'chat_messages',
+                    pushThreadId: 'chat-'.$conversation->id,
+                    pushCollapseId: 'chat-'.$conversation->id,
+                ));
             }
         }
 

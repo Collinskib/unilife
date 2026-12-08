@@ -19,24 +19,53 @@ class ExpoPushChannel
         $data = method_exists($notification, 'toArray')
             ? $notification->toArray($notifiable)
             : [];
+        $push = method_exists($notification, 'toExpoPush')
+            ? $notification->toExpoPush()
+            : [];
 
         $title = (string) ($data['title'] ?? 'UniLife');
         $body = (string) ($data['body'] ?? '');
         $url = $data['url'] ?? null;
+        $payloadData = array_merge(
+            array_filter(['url' => $url, 'icon' => $data['icon'] ?? null], fn ($value) => $value !== null),
+            $push['data'] ?? [],
+        );
 
-        $tokens = $notifiable->pushTokens()->pluck('token')->all();
-        if ($tokens === []) {
+        $devices = $notifiable->pushTokens()->get(['token', 'platform'])->values();
+        if ($devices->isEmpty()) {
             return;
         }
 
-        $messages = array_map(fn (string $to) => array_filter([
-            'to' => $to,
-            'title' => $title,
-            'body' => Str::limit($body, 180, ''),
-            'sound' => 'default',
-            'priority' => 'high',
-            'data' => array_filter(['url' => $url, 'icon' => $data['icon'] ?? null]),
-        ]), $tokens);
+        $messages = $devices->map(function ($device) use ($title, $body, $push, $payloadData) {
+            // Android only shows notification actions when expo-notifications
+            // builds the notification itself. Send interactive chat pushes as
+            // data-only/headless messages; the app's background task presents
+            // the actionable local notification. iOS can render category
+            // actions directly from the standard APNs payload.
+            if (strtolower((string) $device->platform) === 'android' && ($push['categoryId'] ?? null)) {
+                return array_filter([
+                    'to' => $device->token,
+                    'priority' => 'high',
+                    'categoryId' => $push['categoryId'] ?? null,
+                    'collapseId' => $push['collapseId'] ?? null,
+                    'data' => $payloadData,
+                ], fn ($value) => $value !== null);
+            }
+
+            return array_filter([
+                'to' => $device->token,
+                'title' => $title,
+                'body' => Str::limit($body, 180, ''),
+                'sound' => 'default',
+                'priority' => 'high',
+                'categoryId' => $push['categoryId'] ?? null,
+                'channelId' => $push['channelId'] ?? null,
+                'threadId' => $push['threadId'] ?? null,
+                'collapseId' => $push['collapseId'] ?? null,
+                'data' => $payloadData,
+            ], fn ($value) => $value !== null);
+        })->all();
+        $tokens = $devices->pluck('token')->all();
 
         try {
             $response = Http::timeout(10)

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -50,6 +51,9 @@ class GoogleAuthController extends Controller
         // Mobile browsers replay the callback URL after a successful sign-in
         // (tab restore, back button, retry) — state is already consumed but the
         // user is signed in. Treat that as success, not an error.
+        if ($mobile && $request->user()) {
+            return $this->redirectToMobile($request->user(), $return);
+        }
         if ($request->user()) {
             return redirect($next);
         }
@@ -101,11 +105,7 @@ class GoogleAuthController extends Controller
 
         // mobile flow: hand the app a Sanctum token via its deep link
         if ($mobile) {
-            $token = $user->createToken('app')->plainTextToken;
-            $needsProfile = $newUser || ! $user->university_id;
-            $sep = str_contains($return, '?') ? '&' : '?';
-
-            return redirect($return.$sep.'token='.urlencode($token).($needsProfile ? '&new=1' : ''));
+            return $this->redirectToMobile($user, $return, $newUser);
         }
 
         Auth::login($user, remember: true);
@@ -121,6 +121,15 @@ class GoogleAuthController extends Controller
 
         return redirect($needsOnboarding ? route('onboarding') : $next)
             ->with('status', $newUser ? 'Karibu! Finish setting up your profile.' : "Karibu back, {$user->name}!");
+    }
+
+    private function redirectToMobile(User $user, string $return, bool $newUser = false): RedirectResponse
+    {
+        $token = $user->createToken('app')->plainTextToken;
+        $needsProfile = $newUser || ! $user->university_id;
+        $sep = str_contains($return, '?') ? '&' : '?';
+
+        return redirect($return.$sep.'token='.urlencode($token).($needsProfile ? '&new=1' : ''));
     }
 
     private function uniqueUsername(string $email, ?string $name): string
