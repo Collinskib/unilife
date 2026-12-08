@@ -40,6 +40,7 @@ class Listing extends Model
     protected $fillable = [
         'user_id', 'type', 'university_id', 'title', 'description', 'price',
         'price_unit', 'negotiable', 'category', 'condition', 'pickup_location', 'status', 'images',
+        'cover_video',
     ];
 
     protected function casts(): array
@@ -76,6 +77,17 @@ class Listing extends Model
         return $this->images[0] ?? null;
     }
 
+    /**
+     * @return array<int, string>
+     */
+    public function imageUrls(): array
+    {
+        return array_values(array_filter(array_map(
+            fn (string $path) => $this->imageUrl($path),
+            $this->images ?: []
+        )));
+    }
+
     // Seed/demo images live in public/images (committed); user uploads live in
     // the public storage disk. imageUrl() resolves either.
     public function imageUrl(?string $path): ?string
@@ -87,6 +99,11 @@ class Listing extends Model
         return str_starts_with($path, 'images/')
             ? asset($path)
             : Storage::url($path);
+    }
+
+    public function coverVideoUrl(): ?string
+    {
+        return $this->imageUrl($this->cover_video);
     }
 
     public function categoriesForType(): array

@@ -18,7 +18,7 @@ class Event extends Model
 
     protected $fillable = [
         'user_id', 'university_id', 'title', 'description', 'category',
-        'cover_image', 'starts_at', 'ends_at', 'venue', 'venue_id', 'location',
+        'cover_image', 'gallery_images', 'cover_video', 'starts_at', 'ends_at', 'venue', 'venue_id', 'location',
         'max_participants', 'is_paid', 'price', 'eligibility', 'status',
         'is_editors_pick',
     ];
@@ -30,6 +30,7 @@ class Event extends Model
             'ends_at' => 'datetime',
             'is_paid' => 'boolean',
             'is_editors_pick' => 'boolean',
+            'gallery_images' => 'array',
             'price' => 'decimal:2',
         ];
     }
@@ -67,16 +68,49 @@ class Event extends Model
     }
 
     // Seed/demo covers live in public/images (committed); user uploads live in
-    // the public storage disk. coverUrl() resolves either.
-    public function coverUrl(): ?string
+    // the public storage disk. imageUrl() resolves either.
+    public function imageUrl(?string $path): ?string
     {
-        if (! $this->cover_image) {
+        if (! $path) {
             return null;
         }
 
-        return str_starts_with($this->cover_image, 'images/')
-            ? asset($this->cover_image)
-            : Storage::url($this->cover_image);
+        return str_starts_with($path, 'images/')
+            ? asset($path)
+            : Storage::url($path);
+    }
+
+    public function coverUrl(): ?string
+    {
+        return $this->imageUrl($this->cover_image);
+    }
+
+    public function coverVideoUrl(): ?string
+    {
+        return $this->imageUrl($this->cover_video);
+    }
+
+    /**
+     * Gallery paths with legacy single-cover events rendered as one-image galleries.
+     *
+     * @return array<int, string>
+     */
+    public function galleryImagePaths(): array
+    {
+        $gallery = array_values(array_filter($this->gallery_images ?: []));
+
+        return $gallery ?: array_values(array_filter([$this->cover_image]));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function galleryImageUrls(): array
+    {
+        return array_values(array_filter(array_map(
+            fn (string $path) => $this->imageUrl($path),
+            $this->galleryImagePaths()
+        )));
     }
 
     public function calendarUrl(): string

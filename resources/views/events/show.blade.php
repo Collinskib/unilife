@@ -2,17 +2,14 @@
     <x-slot:title>{{ $event->title }}</x-slot:title>
     <div class="max-w-3xl">
         <div class="uni-card overflow-hidden">
-            <div class="h-56 md:h-72 bg-uni-teallight relative overflow-hidden uni-kenburns-cover">
-                @if($event->cover_image)
-                    <img src="{{ $event->coverUrl() }}" class="w-full h-full object-cover">
-                @else
-                    <div class="w-full h-full flex items-center justify-center text-uni-gold/60">
-                        <svg class="w-20 h-20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>
-                    </div>
-                @endif
-                @if($event->status === 'cancelled')
-                    <span class="absolute inset-0 bg-black/60 flex items-center justify-center text-red-300 font-extrabold text-2xl">CANCELLED</span>
-                @endif
+            <div class="p-3 md:p-4 pb-0">
+                @include('partials.image-carousel', [
+                    'video' => $event->coverVideoUrl(),
+                    'poster' => $event->coverUrl(),
+                    'images' => $event->galleryImageUrls(),
+                    'title' => $event->title,
+                    'statusLabel' => $event->status === 'cancelled' ? 'Cancelled' : null,
+                ])
             </div>
             <div class="p-5 md:p-7">
                 <div class="flex flex-wrap items-center gap-2 mb-3">
@@ -40,30 +37,33 @@
                 @if($event->status === 'active')
                     <div class="mt-6 flex flex-wrap items-center gap-2">
                         <form method="POST" action="{{ route('events.rsvp', $event) }}">@csrf<input type="hidden" name="type" value="going">
-                            <button class="px-6 py-2 rounded-full font-bold text-sm {{ $status==='going' ? 'bg-uni-teal text-uni-gold border border-uni-gold/40' : 'bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark' }}" {{ $event->isFull() && $status!=='going' ? 'disabled title=Event is full' : '' }}>
+                            <button class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-6 py-2 rounded-full font-bold text-sm {{ $status==='going' ? 'bg-uni-teal text-uni-gold border border-uni-gold/40' : 'bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark' }}" {{ $event->isFull() && $status!=='going' ? 'disabled title=Event is full' : '' }}>
                                 {{ $status==='going' ? '✓ Going' : ($event->isFull() ? 'Event full' : 'I\'m going') }}
                             </button>
                         </form>
                         <form method="POST" action="{{ route('events.rsvp', $event) }}">@csrf<input type="hidden" name="type" value="interested">
-                            <button class="px-5 py-2 rounded-full font-semibold text-sm border {{ $status==='interested' ? 'bg-uni-teal text-uni-gold border-uni-gold/40' : 'border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold' }}">{{ $status==='interested' ? '✓ Interested' : 'Interested' }}</button>
+                            <button class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-5 py-2 rounded-full font-semibold text-sm border {{ $status==='interested' ? 'bg-uni-teal text-uni-gold border-uni-gold/40' : 'border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold' }}">{{ $status==='interested' ? '✓ Interested' : 'Interested' }}</button>
                         </form>
                         <form method="POST" action="{{ route('events.save', $event) }}">@csrf
-                            <button class="px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">{{ $saved ? '★ Saved' : '☆ Save for later' }}</button>
+                            <button class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">{{ $saved ? '★ Saved' : '☆ Save for later' }}</button>
                         </form>
                         <form method="POST" action="{{ route('events.play', $event) }}">@csrf
-                            <button class="px-5 py-2 rounded-full font-semibold text-sm border {{ $inPlay ? 'bg-uni-teal text-uni-gold border-uni-gold/40' : 'border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold' }}">{{ $inPlay ? 'In my weekend' : 'Add to weekend' }}</button>
+                            <button class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-5 py-2 rounded-full font-semibold text-sm border {{ $inPlay ? 'bg-uni-teal text-uni-gold border-uni-gold/40' : 'border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold' }}">{{ $inPlay ? 'In my weekend' : 'Add to weekend' }}</button>
                         </form>
-                        <a href="{{ route('messages.to', $event->organizer->username ?: $event->organizer->id) }}" class="px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">Message organizer</a>
-                        <a href="{{ $event->calendarUrl() }}" target="_blank" rel="noopener" class="px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">📅 Add to Google Calendar</a>
+                        <a href="{{ route('messages.to', $event->organizer->username ?: $event->organizer->id) }}" class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">Message organizer</a>
+                        <a href="{{ $event->calendarUrl() }}" target="_blank" rel="noopener" class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">📅 Add to Google Calendar</a>
                     </div>
                 @endif
 
                 @if($isOrganizer)
                     <div class="mt-6 pt-5 border-t border-uni-ink/10 flex flex-wrap gap-2">
-                        <a href="{{ route('events.attendees', $event) }}" class="px-4 py-2 rounded-full text-sm font-semibold bg-uni-teal text-white">Manage attendees ({{ $event->attendees_count }})</a>
-                        <a href="{{ route('events.edit', $event) }}" class="px-4 py-2 rounded-full text-sm font-semibold border border-uni-ink/20">Edit event</a>
+                        <a href="{{ route('events.attendees', $event) }}" class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-4 py-2 rounded-full text-sm font-semibold bg-uni-teal text-white">Manage attendees ({{ $event->attendees_count }})</a>
+                        <a href="{{ route('events.edit', $event) }}" class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-4 py-2 rounded-full text-sm font-semibold border border-uni-ink/20">Edit event</a>
                         <form method="POST" action="{{ route('events.cancel', $event) }}" onsubmit="return confirm('Cancel this event? Attendees will be notified.')">@csrf
-                            <button class="px-4 py-2 rounded-full text-sm font-semibold text-red-600 border border-red-200 hover:bg-red-50">Cancel event</button>
+                            <button class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-4 py-2 rounded-full text-sm font-semibold text-red-600 border border-red-200 hover:bg-red-50">Cancel event</button>
+                        </form>
+                        <form method="POST" action="{{ route('events.destroy', $event) }}" onsubmit="return confirm('Delete this event permanently? Attendees will be notified.')">@csrf @method('DELETE')
+                            <button class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-4 py-2 rounded-full text-sm font-semibold text-white bg-red-600 hover:bg-red-700">Delete</button>
                         </form>
                     </div>
                 @endif
