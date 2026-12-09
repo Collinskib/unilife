@@ -84,6 +84,21 @@ class DiscoveryPlayTest extends TestCase
             ->assertJsonMissing(['title' => 'Regular event']);
     }
 
+    public function test_people_api_exposes_interests_and_online_presence(): void
+    {
+        $viewer = User::factory()->create();
+        $person = User::factory()->create(['interests' => 'Football, coding, amapiano']);
+        $person->forceFill(['last_seen_at' => now()])->saveQuietly();
+
+        Sanctum::actingAs($viewer);
+        $this->getJson('/api/people')->assertOk()
+            ->assertJsonFragment([
+                'id' => $person->id,
+                'interests' => 'Football, coding, amapiano',
+                'online' => true,
+            ]);
+    }
+
     public function test_weekend_endpoint_and_play_api(): void
     {
         $user = User::factory()->create();

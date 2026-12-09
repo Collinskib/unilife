@@ -1575,6 +1575,8 @@ HTML;
             'year_of_study' => $p->year_of_study,
             'bio' => $p->bio,
             'fun_fact' => $p->fun_fact,
+            'interests' => $p->interests,
+            'online' => $p->last_seen_at && $p->last_seen_at->gt(now()->subSeconds(90)),
             'university' => $p->university?->short_name ?? $p->university?->name,
             'county' => $p->county?->name,
             'is_verified' => (bool) $p->is_verified,
