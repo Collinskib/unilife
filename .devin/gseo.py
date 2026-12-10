@@ -34,7 +34,7 @@ def _ipv4_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
 socket.getaddrinfo = _ipv4_getaddrinfo
 
 DEFAULT_SITE = os.environ.get("UNILIFE_GSC_SITE", "https://unilife.co.ke/")
-DEFAULT_GA4 = os.environ.get("UNILIFE_GA4_PROPERTY", "")
+DEFAULT_GA4 = os.environ.get("UNILIFE_GA4_PROPERTY", "properties/569059942")
 CONF_PATH = os.path.expanduser(os.environ.get("CLAUDE_SEO_CONFIG", "~/.config/claude-seo/google-api.json"))
 
 
@@ -168,7 +168,7 @@ def ga4_report(days, property_id):
         json={
             "dateRanges": [{"startDate": f"{days}daysAgo", "endDate": "yesterday"}],
             "dimensions": [{"name": "landingPagePlusQueryString"}],
-            "metrics": [{"name": "sessions"}, {"name": "totalUsers"}, {"name": "signUps"}],
+            "metrics": [{"name": "sessions"}, {"name": "totalUsers"}, {"name": "newUsers"}],
             "dimensionFilter": {
                 "filter": {
                     "fieldName": "sessionDefaultChannelGroup",
@@ -192,7 +192,7 @@ def ga4(days, property_id):
         print(
             f"{row['metricValues'][0]['value']:>5} sessions "
             f"{row['metricValues'][1]['value']:>4} users "
-            f"{row['metricValues'][2]['value']:>4} signups  "
+            f"{row['metricValues'][2]['value']:>4} newusers  "
             f"{row['dimensionValues'][0]['value']}"
         )
 
