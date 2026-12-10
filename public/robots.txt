@@ -1,2 +1,31 @@
 User-agent: *
-Disallow:
+Allow: /
+Allow: /universities
+Allow: /student-guides
+Allow: /campus-events
+Allow: /marketplace
+Allow: /tools
+Disallow: /admin
+Disallow: /chat
+Disallow: /messages
+Disallow: /profile
+Disallow: /notifications
+Disallow: /people
+Disallow: /friends
+Disallow: /search/suggest
+Disallow: /dev-login
+Disallow: /welcome
+Disallow: /dashboard
+Disallow: /plans
+Disallow: /communities
+Disallow: /study
+Disallow: /sell
+Disallow: /venues
+Disallow: /play
+Disallow: /events
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+
+Sitemap: https://unilife.co.ke/sitemap.xml

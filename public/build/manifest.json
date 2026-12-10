@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-C9a6301Z.css",
+    "file": "assets/app-DWWtiKTj.css",
     "name": "app",
     "names": [
       "app.css"
@@ -9,12 +9,21 @@
     "isEntry": true
   },
   "resources/css/landing.css": {
-    "file": "assets/landing-Cmkl4wiM.css",
+    "file": "assets/landing-B9bkGsd3.css",
     "name": "landing",
     "names": [
       "landing.css"
     ],
     "src": "resources/css/landing.css",
+    "isEntry": true
+  },
+  "resources/css/public-seo.css": {
+    "file": "assets/public-seo-CZ1Qvw0X.css",
+    "name": "public-seo",
+    "names": [
+      "public-seo.css"
+    ],
+    "src": "resources/css/public-seo.css",
     "isEntry": true
   },
   "resources/js/app.js": {

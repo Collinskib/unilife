@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\County;
+use App\Models\SeoVisit;
 use App\Models\University;
 use App\Models\User;
 use App\Support\ImageUploads;
@@ -70,6 +71,9 @@ class RegisteredUserController extends Controller
         event(new Registered($user));
 
         Auth::login($user, remember: true);
+        SeoVisit::markConverted($request->session()->pull('seo_visit_id'), $user);
+        $request->session()->flash('seo_signup', true);
+        $request->session()->flash('seo_signup_method', 'email');
 
         return redirect(route('events.index', absolute: false));
     }

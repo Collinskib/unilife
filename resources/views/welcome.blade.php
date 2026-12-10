@@ -25,8 +25,23 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet">
+    <script type="application/ld+json">{!! json_encode([
+        '@'.'context' => 'https://schema.org',
+        '@type' => 'Organization',
+        'name' => 'UniLife',
+        'url' => url('/'),
+        'logo' => asset('favicon.png'),
+    ], JSON_UNESCAPED_SLASHES) !!}</script>
+    <script type="application/ld+json">{!! json_encode([
+        '@'.'context' => 'https://schema.org',
+        '@type' => 'WebSite',
+        'name' => 'UniLife',
+        'url' => url('/'),
+        'inLanguage' => 'en-KE',
+    ], JSON_UNESCAPED_SLASHES) !!}</script>
     <link rel="preload" as="image" href="{{ asset('images/landing/hero.jpg') }}">
     @vite(['resources/css/landing.css', 'resources/js/app.js'])
+    @include('partials.ga4')
 </head>
 <body class="lp antialiased">
 
@@ -39,9 +54,9 @@
         </a>
         <nav class="lp-links" aria-label="Primary">
             <a href="#features">Discover</a>
-            <a href="{{ route('events.index') }}">Events</a>
-            <a href="{{ route('listings.index') }}">Marketplace</a>
-            <a href="{{ route('study.index') }}">Study</a>
+            <a href="{{ route('public.events.index') }}">Events</a>
+            <a href="{{ route('public.marketplace.index') }}">Marketplace</a>
+            <a href="{{ route('public.guides.show', 'find-study-partners-in-university') }}">Study</a>
         </nav>
         <div class="lp-cta">
             <a href="{{ route('login') }}" class="lp-login">Log in</a>
@@ -54,9 +69,9 @@
     </div>
     <div class="lp-mobile-menu" x-show="m" x-cloak>
         <a href="#features" @click="m=false">Discover</a>
-        <a href="{{ route('events.index') }}">Events</a>
-        <a href="{{ route('listings.index') }}">Marketplace</a>
-        <a href="{{ route('study.index') }}">Study</a>
+        <a href="{{ route('public.events.index') }}">Events</a>
+        <a href="{{ route('public.marketplace.index') }}">Marketplace</a>
+        <a href="{{ route('public.guides.show', 'find-study-partners-in-university') }}">Study</a>
         <a href="{{ route('login') }}">Log in</a>
         <a href="{{ route('register') }}" class="lp-btn lp-btn-primary">Join UniLife — Free</a>
     </div>
@@ -124,28 +139,28 @@
     </div>
     <div class="lp-container">
         <div class="lp-features">
-            <a class="lp-card" id="events" href="{{ route('events.index') }}">
+            <a class="lp-card" id="events" href="{{ route('public.events.index') }}">
                 <div class="ph"><img src="{{ asset('images/landing/class.jpg') }}" alt="Students gathered on campus" width="1600" height="1082" loading="lazy"></div>
                 <div class="body">
                     <h3>Campus Events</h3>
                     <p>Discover events, meetups, seminars and activities happening around your university.</p>
                 </div>
             </a>
-            <a class="lp-card" id="people" href="{{ route('people.index') }}">
+            <a class="lp-card" id="people" href="{{ route('public.guides.show', 'making-friends-in-university') }}">
                 <div class="ph"><img src="{{ asset('images/landing/friends.jpg') }}" alt="Students laughing together outdoors" width="1600" height="1067" loading="lazy"></div>
                 <div class="body">
                     <h3>Find Your People</h3>
                     <p>Discover and connect with other students in your university community.</p>
                 </div>
             </a>
-            <a class="lp-card" id="market" href="{{ route('listings.index') }}">
+            <a class="lp-card" id="market" href="{{ route('public.marketplace.index') }}">
                 <div class="ph"><img src="{{ asset('images/landing/books.jpg') }}" alt="Textbooks and study materials" width="1200" height="1800" loading="lazy"></div>
                 <div class="body">
                     <h3>Student Marketplace</h3>
                     <p>Discover textbooks, electronics and other useful items within your student community.</p>
                 </div>
             </a>
-            <a class="lp-card" id="study" href="{{ route('study.index') }}">
+            <a class="lp-card" id="study" href="{{ route('public.guides.show', 'find-study-partners-in-university') }}">
                 <div class="ph"><img src="{{ asset('images/landing/study.jpg') }}" alt="Students studying together outdoors" width="1600" height="1067" loading="lazy"></div>
                 <div class="body">
                     <h3>Study Together</h3>
@@ -324,9 +339,9 @@
             <div>
                 <h4>Explore</h4>
                 <a href="#features">Discover</a>
-                <a href="{{ route('events.index') }}">Events</a>
-                <a href="{{ route('listings.index') }}">Marketplace</a>
-                <a href="{{ route('study.index') }}">Study</a>
+                <a href="{{ route('public.events.index') }}">Events</a>
+                <a href="{{ route('public.marketplace.index') }}">Marketplace</a>
+                <a href="{{ route('public.guides.show', 'find-study-partners-in-university') }}">Study</a>
                 <a href="#faq">FAQ</a>
             </div>
             <div>
