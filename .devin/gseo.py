@@ -7,10 +7,10 @@ property before data commands can succeed.
 
 Usage:
   python3 .devin/gseo.py sites
-  python3 .devin/gseo.py gsc [--days 28] [--site sc-domain:unilife.co.ke]
+  python3 .devin/gseo.py gsc [--days 28] [--site https://unilife.co.ke/]
   python3 .devin/gseo.py ga4 [--days 28] [--property properties/123456789]
-  python3 .devin/gseo.py inspect <url> [--site sc-domain:unilife.co.ke]
-  python3 .devin/gseo.py sitemaps [--site sc-domain:unilife.co.ke]
+  python3 .devin/gseo.py inspect <url> [--site https://unilife.co.ke/]
+  python3 .devin/gseo.py sitemaps [--site https://unilife.co.ke/]
 JSON variants: gsc-json, ga4-pages-json, inspect-json, sites-json.
 """
 import datetime
@@ -33,7 +33,7 @@ def _ipv4_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
 
 socket.getaddrinfo = _ipv4_getaddrinfo
 
-DEFAULT_SITE = os.environ.get("UNILIFE_GSC_SITE", "sc-domain:unilife.co.ke")
+DEFAULT_SITE = os.environ.get("UNILIFE_GSC_SITE", "https://unilife.co.ke/")
 DEFAULT_GA4 = os.environ.get("UNILIFE_GA4_PROPERTY", "")
 CONF_PATH = os.path.expanduser(os.environ.get("CLAUDE_SEO_CONFIG", "~/.config/claude-seo/google-api.json"))
 
