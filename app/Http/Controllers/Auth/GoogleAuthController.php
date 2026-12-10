@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\SeoVisit;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -119,8 +120,14 @@ class GoogleAuthController extends Controller
             return $this->redirectToMobile($user, $return, $newUser);
         }
 
+        $seoVisitId = $request->session()->pull('seo_visit_id');
         Auth::login($user, remember: true);
         $request->session()->regenerate();
+        if ($newUser) {
+            SeoVisit::markConverted($seoVisitId, $user);
+            $request->session()->flash('seo_signup', true);
+            $request->session()->flash('seo_signup_method', 'google');
+        }
 
         // Google sign-ups skip registration — send them through the same
         // details wizard (onboarding) before landing. Keep the originally

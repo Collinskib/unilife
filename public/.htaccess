@@ -13,6 +13,14 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
+    # Canonicalize production traffic to HTTPS on the non-www host.
+    RewriteCond %{HTTP_HOST} ^unilife\.co\.ke$ [NC]
+    RewriteCond %{HTTPS} off
+    RewriteRule ^(.*)$ https://unilife.co.ke/$1 [R=301,L]
+
+    RewriteCond %{HTTP_HOST} !^unilife\.co\.ke$ [NC]
+    RewriteRule ^(.*)$ https://unilife.co.ke/$1 [R=301,L]
+
     # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$
@@ -22,6 +30,17 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
+</IfModule>
+
+# Cache static assets (fingerprinted Vite build assets + fonts: 1yr immutable; images: 30d)
+<IfModule mod_setenvif.c>
+    SetEnvIf Request_URI "^/build/assets/" CACHE_IMMUTABLE=1
+    SetEnvIf Request_URI "^/fonts/" CACHE_IMMUTABLE=1
+    SetEnvIf Request_URI "^/images/" CACHE_LONG=1
+</IfModule>
+<IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=31536000, immutable" env=CACHE_IMMUTABLE
+    Header set Cache-Control "public, max-age=2592000" env=CACHE_LONG
 </IfModule>
 
 # php -- BEGIN cPanel-generated handler, do not edit

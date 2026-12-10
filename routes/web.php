@@ -18,13 +18,31 @@ use App\Http\Controllers\PlanController;
 use App\Http\Controllers\PlayController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicSeoController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SearchSuggestController;
 use App\Http\Controllers\StudyController;
 use App\Http\Controllers\VenueController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => auth()->check() ? redirect()->route('events.index') : view('welcome'));
+Route::get('/', fn () => auth()->check() ? redirect()->route('events.index') : view('welcome'))->middleware('seo.analytics');
+
+Route::middleware('seo.analytics')->group(function () {
+    Route::get('/sitemap.xml', [PublicSeoController::class, 'sitemap'])->name('public.sitemap');
+    Route::get('/universities', [PublicSeoController::class, 'universities'])->name('public.universities.index');
+    Route::get('/universities/{university:slug}', [PublicSeoController::class, 'university'])->name('public.universities.show');
+    Route::get('/universities/{university:slug}/events', [PublicSeoController::class, 'universityEvents'])->name('public.universities.events');
+    Route::get('/universities/{university:slug}/marketplace', [PublicSeoController::class, 'universityMarketplace'])->name('public.universities.marketplace');
+    Route::get('/campus-events', [PublicSeoController::class, 'events'])->name('public.events.index');
+    Route::get('/campus-events/{event}', [PublicSeoController::class, 'event'])->name('public.events.show');
+    Route::get('/marketplace', [PublicSeoController::class, 'marketplace'])->name('public.marketplace.index');
+    Route::get('/marketplace/category/{category}', [PublicSeoController::class, 'marketplaceCategory'])->name('public.marketplace.category');
+    Route::get('/marketplace/{listing}', [PublicSeoController::class, 'marketplaceListing'])->name('public.marketplace.show');
+    Route::get('/student-guides', [PublicSeoController::class, 'guides'])->name('public.guides.index');
+    Route::get('/student-guides/{slug}', [PublicSeoController::class, 'guide'])->name('public.guides.show');
+    Route::get('/tools', [PublicSeoController::class, 'tools'])->name('public.tools.index');
+    Route::get('/tools/{tool}', [PublicSeoController::class, 'tool'])->name('public.tools.show');
+});
 
 Route::get('/dashboard', fn () => redirect()->route('events.index'))
     ->middleware(['auth'])->name('dashboard');
@@ -174,11 +192,3 @@ Route::middleware(['auth'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
-
-// TEMP dev-only screenshot login — remove before commit
-Route::get('/dev-login/{user}', function ($user) {
-    abort_unless(app()->environment('local'), 404);
-    auth()->loginUsingId($user);
-
-    return redirect('/events');
-});
