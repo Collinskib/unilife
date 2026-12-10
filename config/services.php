@@ -36,7 +36,7 @@ return [
     ],
 
     'ga4' => [
-        'measurement_id' => env('GA4_MEASUREMENT_ID'),
+        'measurement_id' => env('GA4_MEASUREMENT_ID', 'G-YLX8LRNXXY'),
     ],
 
     'google' => [
