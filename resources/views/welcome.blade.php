@@ -54,7 +54,7 @@
         </a>
         <nav class="lp-links" aria-label="Primary">
             <a href="#features">Discover</a>
-            <a href="{{ route('events.index') }}">Events</a>
+            <a href="{{ route('public.events.index') }}">Events</a>
             <a href="{{ route('listings.index') }}">Marketplace</a>
             <a href="{{ route('study.index') }}">Study</a>
         </nav>
@@ -69,7 +69,7 @@
     </div>
     <div class="lp-mobile-menu" x-show="m" x-cloak>
         <a href="#features" @click="m=false">Discover</a>
-        <a href="{{ route('events.index') }}">Events</a>
+        <a href="{{ route('public.events.index') }}">Events</a>
         <a href="{{ route('listings.index') }}">Marketplace</a>
         <a href="{{ route('study.index') }}">Study</a>
         <a href="{{ route('login') }}">Log in</a>
@@ -133,6 +133,63 @@
     </div>
 </section>
 
+{{-- ================= PUBLIC EVENTS ================= --}}
+@if(($landingEvents ?? collect())->isNotEmpty())
+<section class="lp-section lp-events-public uni-reveal" id="campus-events">
+    <div class="lp-container lp-events-head">
+        <div>
+            <p class="lp-kicker">Live campus events</p>
+            <h2 class="lp-h2">See what's happening before you sign up.</h2>
+            <p class="lp-sub">Browse real upcoming events from Kenyan campus communities. Open the details without an account, then join free when you're ready to attend.</p>
+        </div>
+        <a class="lp-events-all" href="{{ route('public.events.index') }}">
+            Browse all events
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+        </a>
+    </div>
+    <div class="lp-container">
+        <div class="lp-event-grid">
+            @foreach($landingEvents as $event)
+                <a class="lp-event-card" href="{{ route('public.events.show', $event) }}">
+                    <div class="lp-event-media {{ $event->coverUrl() ? '' : 'is-fallback' }}">
+                        @if($event->coverUrl())
+                            <img src="{{ $event->coverUrl() }}" alt="" loading="lazy">
+                        @else
+                            <span class="lp-event-fallback-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                            </span>
+                        @endif
+                        <span class="lp-event-price">{{ $event->is_paid ? 'KSh '.number_format((float) $event->price) : 'Free' }}</span>
+                    </div>
+                    <div class="lp-event-body">
+                        <time class="lp-event-date" datetime="{{ $event->starts_at->toIso8601String() }}">
+                            <span>{{ $event->starts_at->format('D') }}</span>
+                            <b>{{ $event->starts_at->format('j M') }}</b>
+                            <small>{{ $event->starts_at->format('g:i A') }}</small>
+                        </time>
+                        <div class="lp-event-copy">
+                            <div class="lp-event-tags">
+                                <span>{{ $event->category }}</span>
+                                <span>{{ $event->attendees_count }} going</span>
+                            </div>
+                            <h3>{{ $event->title }}</h3>
+                            <p>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                {{ $event->venue }}@if($event->university) · {{ $event->university->displayName() }}@endif
+                            </p>
+                        </div>
+                    </div>
+                </a>
+            @endforeach
+        </div>
+        <div class="lp-events-note">
+            <span>Event details are open to everyone. Attending, event chat and organizer tools are inside the free app.</span>
+            <a href="{{ route('register') }}">Join free to attend</a>
+        </div>
+    </div>
+</section>
+@endif
+
 {{-- ================= FEATURES ================= --}}
 <section class="lp-section uni-reveal" id="features" style="background:rgba(255,255,255,.03)">
     <div class="lp-container lp-center">
@@ -142,7 +199,7 @@
     </div>
     <div class="lp-container">
         <div class="lp-features">
-            <a class="lp-card" id="events" href="{{ route('events.index') }}">
+            <a class="lp-card" id="events" href="{{ route('public.events.index') }}">
                 <div class="ph"><picture>
                     <source type="image/webp" srcset="{{ asset('images/landing/class-480.webp') }} 480w, {{ asset('images/landing/class-768.webp') }} 768w" sizes="(max-width: 700px) 100vw, 400px">
                     <img src="{{ asset('images/landing/class.jpg') }}" alt="Students gathered on campus" width="1600" height="1082" loading="lazy">
@@ -357,7 +414,7 @@
             <div>
                 <h4>Explore</h4>
                 <a href="#features">Discover</a>
-                <a href="{{ route('events.index') }}">Events</a>
+                <a href="{{ route('public.events.index') }}">Events</a>
                 <a href="{{ route('listings.index') }}">Marketplace</a>
                 <a href="{{ route('study.index') }}">Study</a>
                 <a href="#faq">FAQ</a>

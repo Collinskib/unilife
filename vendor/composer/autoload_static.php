@@ -560,6 +560,7 @@ class ComposerStaticInitf16a31178a3c24abaea8512db1000295
         'App\\Http\\Controllers\\SearchSuggestController' => __DIR__ . '/../..' . '/app/Http/Controllers/SearchSuggestController.php',
         'App\\Http\\Controllers\\StudyController' => __DIR__ . '/../..' . '/app/Http/Controllers/StudyController.php',
         'App\\Http\\Controllers\\VenueController' => __DIR__ . '/../..' . '/app/Http/Controllers/VenueController.php',
+        'App\\Http\\Controllers\\WelcomeController' => __DIR__ . '/../..' . '/app/Http/Controllers/WelcomeController.php',
         'App\\Http\\Middleware\\TrackSeoVisit' => __DIR__ . '/../..' . '/app/Http/Middleware/TrackSeoVisit.php',
         'App\\Http\\Middleware\\UpdateLastSeen' => __DIR__ . '/../..' . '/app/Http/Middleware/UpdateLastSeen.php',
         'App\\Http\\Requests\\Auth\\LoginRequest' => __DIR__ . '/../..' . '/app/Http/Requests/Auth/LoginRequest.php',

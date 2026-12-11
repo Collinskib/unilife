@@ -43,6 +43,7 @@ return array(
     'App\\Http\\Controllers\\SearchSuggestController' => $baseDir . '/app/Http/Controllers/SearchSuggestController.php',
     'App\\Http\\Controllers\\StudyController' => $baseDir . '/app/Http/Controllers/StudyController.php',
     'App\\Http\\Controllers\\VenueController' => $baseDir . '/app/Http/Controllers/VenueController.php',
+    'App\\Http\\Controllers\\WelcomeController' => $baseDir . '/app/Http/Controllers/WelcomeController.php',
     'App\\Http\\Middleware\\TrackSeoVisit' => $baseDir . '/app/Http/Middleware/TrackSeoVisit.php',
     'App\\Http\\Middleware\\UpdateLastSeen' => $baseDir . '/app/Http/Middleware/UpdateLastSeen.php',
     'App\\Http\\Requests\\Auth\\LoginRequest' => $baseDir . '/app/Http/Requests/Auth/LoginRequest.php',
