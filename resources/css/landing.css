@@ -171,6 +171,8 @@ html { scroll-behavior: smooth; }
 .lp-card:focus-visible { outline: 3px solid #F5B800; outline-offset: 3px; }
 .lp-card:hover { transform: translateY(-5px); box-shadow: 0 26px 54px -16px rgba(0,0,0,.5); }
 .lp-card .ph { height: 150px; overflow: hidden; position: relative; }
+.lp-hero-frame picture, .lp-card .ph picture, .lp-story .bg picture { display: block; width: 100%; height: 100%; }
+.lp-hero-frame picture { height: auto; }
 .lp-card .ph img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
 .lp-card:hover .ph img { transform: scale(1.05); }
 .lp-card .ph::after {

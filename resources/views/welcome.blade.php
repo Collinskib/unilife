@@ -39,7 +39,7 @@
         'url' => url('/'),
         'inLanguage' => 'en-KE',
     ], JSON_UNESCAPED_SLASHES) !!}</script>
-    <link rel="preload" as="image" href="{{ asset('images/landing/hero.jpg') }}">
+    <link rel="preload" as="image" imagesrcset="{{ asset('images/landing/hero-480.webp') }} 480w, {{ asset('images/landing/hero-768.webp') }} 768w, {{ asset('images/landing/hero-1200.webp') }} 1200w, {{ asset('images/landing/hero-1600.webp') }} 1600w" imagesizes="(min-width: 1024px) 50vw, 100vw">
     @vite(['resources/css/landing.css', 'resources/js/app.js'])
     @include('partials.ga4')
 </head>
@@ -106,7 +106,10 @@
 
         <div class="lp-hero-visual">
             <div class="lp-hero-frame">
-                <img src="{{ asset('images/landing/hero.jpg') }}" alt="University students together on campus" width="1920" height="1249" fetchpriority="high">
+                <picture>
+                    <source type="image/webp" srcset="{{ asset('images/landing/hero-480.webp') }} 480w, {{ asset('images/landing/hero-768.webp') }} 768w, {{ asset('images/landing/hero-1200.webp') }} 1200w, {{ asset('images/landing/hero-1600.webp') }} 1600w" sizes="(min-width: 1024px) 50vw, 100vw">
+                    <img src="{{ asset('images/landing/hero.jpg') }}" alt="University students together on campus" width="1920" height="1249" fetchpriority="high">
+                </picture>
             </div>
 
             {{-- Floating feature previews --}}
@@ -140,28 +143,40 @@
     <div class="lp-container">
         <div class="lp-features">
             <a class="lp-card" id="events" href="{{ route('events.index') }}">
-                <div class="ph"><img src="{{ asset('images/landing/class.jpg') }}" alt="Students gathered on campus" width="1600" height="1082" loading="lazy"></div>
+                <div class="ph"><picture>
+                    <source type="image/webp" srcset="{{ asset('images/landing/class-480.webp') }} 480w, {{ asset('images/landing/class-768.webp') }} 768w" sizes="(max-width: 700px) 100vw, 400px">
+                    <img src="{{ asset('images/landing/class.jpg') }}" alt="Students gathered on campus" width="1600" height="1082" loading="lazy">
+                </picture></div>
                 <div class="body">
                     <h3>Campus Events</h3>
                     <p>Discover events, meetups, seminars and activities happening around your university.</p>
                 </div>
             </a>
             <a class="lp-card" id="people" href="{{ route('people.index') }}">
-                <div class="ph"><img src="{{ asset('images/landing/friends.jpg') }}" alt="Students laughing together outdoors" width="1600" height="1067" loading="lazy"></div>
+                <div class="ph"><picture>
+                    <source type="image/webp" srcset="{{ asset('images/landing/friends-480.webp') }} 480w, {{ asset('images/landing/friends-768.webp') }} 768w" sizes="(max-width: 700px) 100vw, 400px">
+                    <img src="{{ asset('images/landing/friends.jpg') }}" alt="Students laughing together outdoors" width="1600" height="1067" loading="lazy">
+                </picture></div>
                 <div class="body">
                     <h3>Find Your People</h3>
                     <p>Discover and connect with other students in your university community.</p>
                 </div>
             </a>
             <a class="lp-card" id="market" href="{{ route('listings.index') }}">
-                <div class="ph"><img src="{{ asset('images/landing/books.jpg') }}" alt="Textbooks and study materials" width="1200" height="1800" loading="lazy"></div>
+                <div class="ph"><picture>
+                    <source type="image/webp" srcset="{{ asset('images/landing/books-480.webp') }} 480w, {{ asset('images/landing/books-768.webp') }} 768w" sizes="(max-width: 700px) 100vw, 400px">
+                    <img src="{{ asset('images/landing/books.jpg') }}" alt="Textbooks and study materials" width="1200" height="1800" loading="lazy">
+                </picture></div>
                 <div class="body">
                     <h3>Student Marketplace</h3>
                     <p>Discover textbooks, electronics and other useful items within your student community.</p>
                 </div>
             </a>
             <a class="lp-card" id="study" href="{{ route('study.index') }}">
-                <div class="ph"><img src="{{ asset('images/landing/study.jpg') }}" alt="Students studying together outdoors" width="1600" height="1067" loading="lazy"></div>
+                <div class="ph"><picture>
+                    <source type="image/webp" srcset="{{ asset('images/landing/study-480.webp') }} 480w, {{ asset('images/landing/study-768.webp') }} 768w" sizes="(max-width: 700px) 100vw, 400px">
+                    <img src="{{ asset('images/landing/study.jpg') }}" alt="Students studying together outdoors" width="1600" height="1067" loading="lazy">
+                </picture></div>
                 <div class="body">
                     <h3>Study Together</h3>
                     <p>Discover study groups, exchange knowledge and learn with other students.</p>
@@ -181,19 +196,19 @@
     <div class="lp-container">
         <div class="lp-phones">
             <figure class="lp-phone">
-                <div class="screen"><div class="shot"><img src="{{ asset('images/landing/shots/events.jpg') }}" alt="UniLife events discovery screen" width="390" height="844" loading="lazy"></div></div>
+                <div class="screen"><div class="shot"><img src="{{ asset('images/landing/shots/events.webp') }}" alt="UniLife events discovery screen" width="390" height="844" loading="lazy"></div></div>
                 <figcaption><b>Events</b><small>Discover what's on</small></figcaption>
             </figure>
             <figure class="lp-phone">
-                <div class="screen"><div class="shot"><img src="{{ asset('images/landing/shots/people.jpg') }}" alt="UniLife student discovery screen" width="390" height="844" loading="lazy"></div></div>
+                <div class="screen"><div class="shot"><img src="{{ asset('images/landing/shots/people.webp') }}" alt="UniLife student discovery screen" width="390" height="844" loading="lazy"></div></div>
                 <figcaption><b>People</b><small>Meet your campus</small></figcaption>
             </figure>
             <figure class="lp-phone">
-                <div class="screen"><div class="shot"><img src="{{ asset('images/landing/shots/sell.jpg') }}" alt="UniLife marketplace screen" width="390" height="844" loading="lazy"></div></div>
+                <div class="screen"><div class="shot"><img src="{{ asset('images/landing/shots/sell.webp') }}" alt="UniLife marketplace screen" width="390" height="844" loading="lazy"></div></div>
                 <figcaption><b>Marketplace</b><small>Buy & sell essentials</small></figcaption>
             </figure>
             <figure class="lp-phone">
-                <div class="screen"><div class="shot"><img src="{{ asset('images/landing/shots/study.jpg') }}" alt="UniLife study groups screen" width="390" height="844" loading="lazy"></div></div>
+                <div class="screen"><div class="shot"><img src="{{ asset('images/landing/shots/study.webp') }}" alt="UniLife study groups screen" width="390" height="844" loading="lazy"></div></div>
                 <figcaption><b>Study</b><small>Groups & Q&amp;A</small></figcaption>
             </figure>
         </div>
@@ -202,7 +217,10 @@
 
 {{-- ================= STORY ================= --}}
 <section class="lp-story uni-reveal" id="stories">
-    <div class="bg"><img src="{{ asset('images/landing/campus.jpg') }}" alt="Students walking together across campus" width="1600" height="2400" loading="lazy"></div>
+    <div class="bg"><picture>
+        <source type="image/webp" srcset="{{ asset('images/landing/campus-768.webp') }} 768w, {{ asset('images/landing/campus-1200.webp') }} 1200w, {{ asset('images/landing/campus-1600.webp') }} 1600w" sizes="100vw">
+        <img src="{{ asset('images/landing/campus.jpg') }}" alt="Students walking together across campus" width="1600" height="2400" loading="lazy">
+    </picture></div>
     <div class="lp-container inner">
         <p class="lp-kicker">Why UniLife</p>
         <h2 class="lp-h2">University Is More Than Just Lectures.</h2>
