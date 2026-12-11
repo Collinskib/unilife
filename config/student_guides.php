@@ -377,4 +377,146 @@ TXT,
             ['question' => 'How do I balance business and studies?', 'answer' => 'Set operating hours, batch deliveries, use order cut-offs, keep money records and reduce activity during heavy academic weeks.'],
         ],
     ],
+
+    'helb-loan-application-guide' => [
+        'title' => 'How to Apply for a HELB Loan in Kenya: First-Time and Subsequent Applications',
+        'meta_title' => 'How to Apply for a HELB Loan in Kenya | UniLife',
+        'description' => 'A practical HELB application guide: eligibility, required documents, the HEF portal steps, guarantors and the mistakes that delay student funding.',
+        'keywords' => ['how to apply for HELB loan', 'HELB loan application Kenya', 'HEF student portal', 'HELB first time application'],
+        'excerpt' => 'What to prepare before you open the HEF portal, how the application actually flows, and the mistakes that delay student funding.',
+        'read_time' => 8,
+        'sections' => [
+            [
+                'heading' => 'Know what you are applying for',
+                'body' => <<<'TXT'
+The undergraduate HELB loan is for students pursuing a bachelor’s degree in public or chartered private universities within the East African Community — whether placed through KUCCPS or studying as self-sponsored, parallel or module II students. Pre-university, certificate, diploma and postgraduate students are not eligible for this particular product; TVET students have their own loan category on the same financing system.
+
+Two facts worth knowing before you start: the loan attracts interest of 4% per year plus a Ksh 1,000 ledger fee per year, and the number of times you can receive it depends on your programme duration — four times for a four-year course, five for a five-year course. HELB advises applying at least one month before your opening date so processing has time to happen before you report.
+TXT,
+            ],
+            [
+                'heading' => 'Gather your documents before you open the portal',
+                'body' => <<<'TXT'
+Most failed applications are not rejected — they are abandoned halfway because a document is missing. The Higher Education Financing portal asks for different things depending on your age and situation, so prepare everything first.
+
+For a first-time undergraduate application you generally need: a valid email address and your own phone number, your National ID or Maisha card if you are eighteen or older, and your KCSE index number, birth certificate and ID waiting card if you are younger. You also need a passport-size photo, your KCPE and KCSE index numbers with examination years, your institution’s admission number, your parents’ ID numbers and phone numbers — or a death certificate where a parent is deceased — and two guarantors with their ID numbers and phone numbers. KUCCPS-placed students need a bank card or a Safaricom line registered under the student’s own ID.
+TXT,
+                'points' => ['Use your own phone number and email, not a parent’s or a cyber café attendant’s.', 'Confirm your guarantors are willing and reachable before you enter their details.', 'Scan or photograph documents clearly in good light before starting.', 'Never pay anyone to apply for you — HELB does not charge any application fee.'],
+            ],
+            [
+                'heading' => 'The application itself is paperless',
+                'body' => <<<'TXT'
+Applications happen on the HEF student portal at hef.co.ke. You register with your ID number — or KCSE index number if you are under eighteen — verify your phone with a code, activate the account through an email link, fill in your biodata, and complete the loan application form online. Everything is paperless; you do not print or physically submit anything.
+
+When a first-time application is complete, a PDF copy is sent to your email. For second and subsequent applications, the confirmation SMS with your application serial number is your evidence — save it. If you first applied using a KCSE index number and have since received your National ID, update those details on the portal instead of creating a second account. Duplicate accounts cause the kind of problems that take months to untangle.
+TXT,
+            ],
+            [
+                'heading' => 'Budget as if the money will arrive late',
+                'body' => <<<'TXT'
+Even a perfect application does not guarantee money in your account on day one of the semester. Disbursement follows its own calendar, and first semesters are the most chaotic. The students who struggle least are the ones who treat HELB as reimbursement rather than rescue: they report with enough for the first few weeks of food, transport and basic housing costs, then let the loan settle in when it arrives.
+
+Once the money does land, split it immediately. Fees portions, upkeep portions and personal spending money collapse into each other if they sit in one balance. UniLife’s budget calculator is built for exactly this: allocating a lump sum across the weeks it has to survive.
+TXT,
+            ],
+        ],
+        'faqs' => [
+            ['question' => 'Can I apply for HELB without a National ID?', 'answer' => 'Yes, if you are under eighteen. You apply using your KCSE index number, birth certificate and ID waiting card, then update your details on the HEF portal once your National ID is issued — do not create a new account.'],
+            ['question' => 'Does it cost money to apply for a HELB loan?', 'answer' => 'No. HELB does not charge any fee at any stage of the application. Report anyone demanding payment to the authorities.'],
+        ],
+    ],
+    'industrial-attachment-kenya' => [
+        'title' => 'Industrial Attachment in Kenya: How to Find, Apply and Actually Get Placed',
+        'meta_title' => 'Industrial Attachment in Kenya: Student Guide | UniLife',
+        'description' => 'How Kenyan students find industrial attachment: where placements are advertised, the NITA portal, application timing and avoiding scams.',
+        'keywords' => ['industrial attachment Kenya', 'how to apply for attachment in Kenya', 'NITA attachment', 'student internship Kenya'],
+        'excerpt' => 'Attachment places rarely come to students who wait. Here is where they are actually advertised and how to apply before the window closes.',
+        'read_time' => 7,
+        'sections' => [
+            [
+                'heading' => 'Attachment and internship are not the same thing',
+                'body' => <<<'TXT'
+Students use the words interchangeably, but employers do not. An industrial attachment is part of your course: your university requires a set period in a workplace, assesses you through a logbook or supervisor report, and usually gives you an introduction letter. A graduate internship is fixed-term work experience for people who have finished their studies, and you compete for it like a job.
+
+The distinction matters because the application channels differ. Attachment often runs through your institution’s requirements and the National Industrial Training Authority, while internships are advertised like jobs by employers, the Public Service Commission and county governments. Some employers say “intern” when they mean either — read the actual advert.
+TXT,
+            ],
+            [
+                'heading' => 'Where placements are actually advertised',
+                'body' => <<<'TXT'
+Very few good placements are found by waiting. Employer careers pages are the first stop: banks, telcos, manufacturers, audit firms, hospitals, parastatals and large NGOs often run annual intake windows, and some accept applications continuously. The Kenya Skills Hub under the State Department for Post Training and Skills Development maintains a list of organisations offering attachment — including bodies like NITA itself, KEMRI, Kenya Pipeline and KenGen — with notes on whether applications are continuous or tied to advertised deadlines.
+
+NITA’s Industrial Training Attachment Portal lets students apply for placement and be verified by their institutions. County governments run their own programmes through county public service boards. Treat every one of these as a separate channel and work them in parallel rather than betting on one.
+TXT,
+                'points' => ['Start looking about three months before your attachment period begins.', 'Bookmark five to ten careers pages in your field and check them weekly.', 'Ask your department early what documents it provides — most employers want the introduction letter.', 'Talk to students a year ahead of you about where they were placed and what the application actually involved.'],
+            ],
+            [
+                'heading' => 'Apply like it is a job, because it is',
+                'body' => <<<'TXT'
+The applications that fail are the generic ones. A placement officer reading two hundred identical letters has no reason to remember yours. Write for the specific organisation: what it does, which department fits your course, and what you can usefully help with as a student. Keep the letter short, attach what they ask for, and follow the instructions exactly — including file formats and subject lines, which are screening tools in disguise.
+
+Legitimate employers do not charge recruitment fees at any stage. Any “placement agent” asking for money to secure you a government or corporate attachment is selling you nothing. Report extortion and walk away.
+TXT,
+            ],
+            [
+                'heading' => 'Treat the attachment as the first semester of your career',
+                'body' => <<<'TXT'
+Once placed, the logbook is the floor, not the ceiling. The students who convert attachments into job leads are the ones who show up consistently, ask for real tasks, keep a record of what they built or learned, and stay in touch with one or two professionals afterwards. Collect contacts, not just signatures.
+
+If your attachment period overlaps with term time, plan your week honestly — commuting across a city daily while keeping up with coursework is a budgeting and scheduling problem as much as a career one. UniLife’s timetable tools and student communities can help you structure the chaos, and the marketplace often has students selling exactly the workwear and equipment a placement suddenly demands.
+TXT,
+            ],
+        ],
+        'faqs' => [
+            ['question' => 'When should I start applying for attachment in Kenya?', 'answer' => 'About three months before your attachment period. Many large employers have fixed annual windows, and missing one can mean waiting a full year.'],
+            ['question' => 'Do I have to pay to get an attachment place?', 'answer' => 'No. Genuine employers and government programmes do not charge recruitment or placement fees. Anyone demanding payment to secure a place is a scam risk.'],
+        ],
+    ],
+    'buying-and-selling-secondhand-on-campus' => [
+        'title' => 'Buying and Selling Secondhand Items on Campus Without Getting Burned',
+        'meta_title' => 'Buying & Selling Secondhand Items on Campus | UniLife',
+        'description' => 'A practical safety and pricing guide for Kenyan students buying or selling secondhand textbooks, electronics, furniture and equipment around campus.',
+        'keywords' => ['secondhand textbooks Kenya', 'sell items campus', 'student marketplace Kenya', 'buying used laptop student'],
+        'excerpt' => 'Campus secondhand trade saves real money — when you price honestly, inspect properly and handle the exchange safely.',
+        'read_time' => 6,
+        'sections' => [
+            [
+                'heading' => 'Secondhand is a student economy, not a compromise',
+                'body' => <<<'TXT'
+Almost everything a student needs for one semester has already been bought by another student who no longer needs it: textbooks for a completed unit, a mattress from someone moving hostels, a calculator for a finished course, cooking equipment, clothes for a placement. Buying secondhand is not settling — it is arithmetic. The same money either buys one new item or three used ones.
+
+The trade cuts both ways. When you finish a unit or move rooms, your unused items are somebody else’s savings. Students who sell consistently recover a meaningful portion of what they spent over a degree.
+TXT,
+            ],
+            [
+                'heading' => 'Price from reality, not attachment',
+                'body' => <<<'TXT'
+Sellers overprice because they remember what they paid; buyers lowball because they assume desperation. Neither helps. A used item is worth what a replacement would cost the buyer, discounted for wear, age, missing parts and the inconvenience of buying from a stranger. Check what similar items actually sell for — not what they are listed at — and price slightly inside that range if you want a fast sale.
+
+For buyers: the inspection is the price negotiation. Test electronics before paying. Check textbook editions against what your course currently uses — an older edition can be perfectly fine or completely useless depending on the unit. For phones and laptops, confirm the item is not locked to someone else’s accounts.
+TXT,
+                'points' => ['Photograph items honestly in daylight, including defects.', 'State the pickup location and whether delivery is possible before negotiating.', 'Test electronics and check account locks before money moves.', 'Agree the meeting point and price before either of you travels.'],
+            ],
+            [
+                'heading' => 'Handle the exchange safely',
+                'body' => <<<'TXT'
+Campus trading is mostly students dealing honestly with students, but the same openness attracts people who are neither. Meet in visible, busy places — inside campus or at a known stage — and for expensive items, bring a friend. Payment on collection is the default for a reason: deposits to strangers and deliveries paid in advance are how most campus scams work.
+
+If something feels off — pressure to pay before seeing the item, a seller who cannot meet in person, a price far below market — walk away. There will be another listing.
+TXT,
+            ],
+            [
+                'heading' => 'Use the marketplace your community can see',
+                'body' => <<<'TXT'
+Random social media groups mix genuine students with anyone who can join a group. Trading inside a university community changes the accountability: buyers and sellers share a campus, mutual courses and often mutual friends. That context is worth money.
+
+UniLife’s marketplace is built around exactly that — listings tied to university communities, so a textbook at your university is visible to the students who actually need it this semester. List with honest photos and a real description, respond quickly, and complete the exchange the way you would want it done to you.
+TXT,
+            ],
+        ],
+        'faqs' => [
+            ['question' => 'Is it safe to buy secondhand electronics on campus?', 'answer' => 'Yes, if you test before paying, check the device is not locked to another person’s accounts, meet in a busy public place and pay on collection rather than in advance.'],
+            ['question' => 'How do I price used textbooks fairly?', 'answer' => 'Start from what the book costs new or what other students are selling it for, then discount for edition, wear and demand. Checking whether your course still uses that edition matters more than the book’s condition.'],
+        ],
+    ],
 ];
