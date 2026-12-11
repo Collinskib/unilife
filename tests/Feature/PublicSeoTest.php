@@ -71,6 +71,34 @@ class PublicSeoTest extends TestCase
         $this->assertContains('WebSite', array_column($schemas, '@type'));
     }
 
+    public function test_homepage_shows_upcoming_public_events_to_guests(): void
+    {
+        $event = $this->eventFor($this->university());
+
+        $this->get('/')->assertOk()
+            ->assertSee('See what\'s happening before you sign up.')
+            ->assertSee('Campus Open Mic')
+            ->assertSee(route('public.events.show', $event), false)
+            ->assertSee('Free');
+    }
+
+    public function test_homepage_hides_cancelled_and_past_events(): void
+    {
+        $university = $this->university();
+        $this->eventFor($university, ['title' => 'Visible Campus Event']);
+        $this->eventFor($university, ['title' => 'Cancelled Campus Event', 'status' => 'cancelled']);
+        $this->eventFor($university, [
+            'title' => 'Expired Campus Event',
+            'starts_at' => now()->subWeek(),
+            'ends_at' => now()->subWeek()->addHours(2),
+        ]);
+
+        $this->get('/')->assertOk()
+            ->assertSee('Visible Campus Event')
+            ->assertDontSee('Cancelled Campus Event')
+            ->assertDontSee('Expired Campus Event');
+    }
+
     public function test_homepage_loads_ga4_when_measurement_id_is_configured(): void
     {
         config(['services.ga4.measurement_id' => 'G-TEST123']);

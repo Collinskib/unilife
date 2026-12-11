@@ -23,9 +23,10 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SearchSuggestController;
 use App\Http\Controllers\StudyController;
 use App\Http\Controllers\VenueController;
+use App\Http\Controllers\WelcomeController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => auth()->check() ? redirect()->route('events.index') : view('welcome'))->middleware('seo.analytics');
+Route::get('/', WelcomeController::class)->middleware('seo.analytics');
 
 Route::middleware('seo.analytics')->group(function () {
     Route::get('/sitemap.xml', [PublicSeoController::class, 'sitemap'])->name('public.sitemap');
