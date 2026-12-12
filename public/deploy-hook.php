@@ -50,28 +50,18 @@ if (($payload['ref'] ?? '') !== 'refs/heads/deploy') {
     exit;
 }
 
-// Queued in the background so GitHub gets a fast 200 — concurrent pushes
-// serialize on the flock inside deploy.sh. Status is in ~/deploy-hook-unilife.log
-// and public/deploy-status.txt.
+// Spawning the deploy from here does not work on LiteSpeed: the child
+// inherits the LSAPI socket, so the client connection stays open no matter
+// how the process is detached — GitHub's 10s timeout kills the request, and
+// LiteSpeed kills the process group with it, deploy included. Instead the
+// hook only drops a flag file; the every-minute cron (artisan schedule:run,
+// see routes/console.php) picks it up and runs deploy.sh outside the web
+// server entirely. Concurrent pushes serialize on the flock in deploy.sh.
 $repo = '/home/nipangec/unilife';
-$log = $home.'/deploy-hook-unilife.log';
 @file_put_contents(
-    $log,
+    $home.'/deploy-hook-unilife.log',
     date('c').' '.($payload['after'] ?? '?')." queued\n",
     FILE_APPEND | LOCK_EX
 );
-// LiteSpeed holds the client connection open until the whole process group
-// exits — a plain `nohup … &` child still keeps GitHub waiting past its 10s
-// timeout even though PHP itself returns instantly. setsid moves the deploy
-// into its own session, stdin is detached, and litespeed_finish_request()
-// closes the client connection explicitly.
-exec(
-    'cd '.escapeshellarg($repo)
-    .' && setsid /bin/sh deploy.sh >> '.escapeshellarg($log).' 2>&1 < /dev/null &'
-);
+@file_put_contents($repo.'/storage/framework/deploy-request', ($payload['after'] ?? '?').' '.date('c'));
 echo json_encode(['ok' => true, 'queued' => true, 'sha' => $payload['after'] ?? null]);
-if (function_exists('litespeed_finish_request')) {
-    litespeed_finish_request();
-} elseif (function_exists('fastcgi_finish_request')) {
-    fastcgi_finish_request();
-}
