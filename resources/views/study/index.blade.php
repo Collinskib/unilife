@@ -75,7 +75,10 @@
                             <input type="datetime-local" name="next_meeting_at" class="mt-1 w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink text-sm">
                         </label>
                         <select name="university_id" class="w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink text-sm">@foreach($universities as $u)<option value="{{ $u->id }}" @selected(auth()->user()->university_id===$u->id)>{{ $u->short_name ?: $u->name }}</option>@endforeach</select>
-                        <label class="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="is_public" value="1" checked class="rounded text-uni-teal accent-uni-gold"> Public (anyone can join)</label>
+                        <label class="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="is_public" value="1" checked class="rounded text-uni-teal accent-uni-gold"> Public (anyone can join)
+                            <button type="button" onclick="document.getElementById('pubinfo').classList.toggle('hidden')" aria-label="What does private mean?" class="w-4 h-4 rounded-full bg-uni-teal/10 text-uni-teal text-[10px] font-extrabold inline-flex items-center justify-center">i</button>
+                        </label>
+                        <p id="pubinfo" class="hidden text-xs text-uni-ink/60 leading-snug">Private groups don't show up in search or the list. There's no invite option yet, so for now it's just you.</p>
                         <button class="w-full bg-uni-gold text-uni-tealdeep font-extrabold py-2 rounded-full text-sm hover:bg-uni-golddark active:scale-95 transition-all">Create group</button>
                     </form>
                 </div>
