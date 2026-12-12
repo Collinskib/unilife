@@ -60,8 +60,18 @@ $log = $home.'/deploy-hook-unilife.log';
     date('c').' '.($payload['after'] ?? '?')." queued\n",
     FILE_APPEND | LOCK_EX
 );
+// LiteSpeed holds the client connection open until the whole process group
+// exits — a plain `nohup … &` child still keeps GitHub waiting past its 10s
+// timeout even though PHP itself returns instantly. setsid moves the deploy
+// into its own session, stdin is detached, and litespeed_finish_request()
+// closes the client connection explicitly.
 exec(
     'cd '.escapeshellarg($repo)
-    .' && nohup /bin/sh deploy.sh >> '.escapeshellarg($log).' 2>&1 &'
+    .' && setsid /bin/sh deploy.sh >> '.escapeshellarg($log).' 2>&1 < /dev/null &'
 );
 echo json_encode(['ok' => true, 'queued' => true, 'sha' => $payload['after'] ?? null]);
+if (function_exists('litespeed_finish_request')) {
+    litespeed_finish_request();
+} elseif (function_exists('fastcgi_finish_request')) {
+    fastcgi_finish_request();
+}
