@@ -6,6 +6,18 @@
 cd "$(dirname "$0")" || exit 1
 APP=$(pwd)
 
+# Spawned from the web hook? Then we inherited the LiteSpeed API socket —
+# and LSWS holds the client connection open until EVERY holder closes it,
+# which is exactly how webhook deploys kept hitting GitHub's 10s timeout.
+# Close every fd above stderr before doing anything else.
+for f in /proc/$$/fd/*; do
+    fd=${f##*/}
+    case "$fd" in
+        ''|*[!0-9]*|0|1|2) ;;
+        *) eval "exec $fd>&-" 2>/dev/null ;;
+    esac
+done
+
 # Serialize concurrent deploys.
 exec 9>/home/nipangec/.deploy-hook-unilife.lock
 flock 9 || exit 1

@@ -64,4 +64,13 @@ $repo = '/home/nipangec/unilife';
     FILE_APPEND | LOCK_EX
 );
 @file_put_contents($repo.'/storage/framework/deploy-request', ($payload['after'] ?? '?').' '.date('c'));
+
+// Fast path: spawn the deploy right away. deploy.sh closes the inherited
+// LSAPI socket fd as its first act, which releases this connection — and the
+// cron fallback above covers the case where it still gets killed.
+$log = $home.'/deploy-hook-unilife.log';
+exec(
+    'cd '.escapeshellarg($repo)
+    .' && setsid /bin/sh deploy.sh >> '.escapeshellarg($log).' 2>&1 < /dev/null &'
+);
 echo json_encode(['ok' => true, 'queued' => true, 'sha' => $payload['after'] ?? null]);
