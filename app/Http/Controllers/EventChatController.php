@@ -61,6 +61,20 @@ class EventChatController extends Controller
 
                 return response()->json(['ok' => true]);
 
+            case 'react':
+                $emoji = trim((string) $request->input('emoji'));
+                if ($emoji === '' || mb_strlen($emoji) > 8) {
+                    return response()->json(['error' => 'Pick an emoji.'], 422);
+                }
+                $msg = $event->chatMessages()->where('id', (int) $request->input('mid'))
+                    ->whereNull('deleted_at')->first();
+                if (! $msg) {
+                    return response()->json(['error' => 'Cannot react to that message.'], 403);
+                }
+                $msg->toggleReaction($me, $emoji);
+
+                return response()->json(['ok' => true, 'id' => $msg->id, 'reactions' => $msg->reactions_out($me)]);
+
             case 'delete':
                 $ids = collect(explode(',', (string) $request->input('ids')))
                     ->map(fn ($i) => (int) trim($i))->filter()->unique()->values();
@@ -75,7 +89,7 @@ class EventChatController extends Controller
                         $q->where('user_id', $me->id);
                     }
                     $q->update(['deleted_at' => now(), 'body' => '', 'attachment' => null,
-                        'attachment_name' => null, 'attachment_kind' => null, 'pinned' => false]);
+                        'attachment_name' => null, 'attachment_kind' => null, 'pinned' => false, 'reactions' => null]);
                     $deleted = $event->chatMessages()->whereIn('id', $ids)->whereNotNull('deleted_at')
                         ->when(! $isHost, fn ($q) => $q->where('user_id', $me->id))->pluck('id');
                     if ($deleted->isEmpty()) {
@@ -221,6 +235,7 @@ class EventChatController extends Controller
                 'deleted' => (bool) $m->deleted_at,
                 'pinned' => (bool) $m->pinned,
                 'body' => $m->deleted_at ? '' : $m->body,
+                'reactions' => $m->deleted_at ? null : ($m->reactions ?: null),
             ]])->all();
     }
 
