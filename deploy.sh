@@ -28,13 +28,22 @@ git fetch origin && git reset --hard origin/deploy || exit 1
 # the deploy always runs the version just pulled.
 if [ -z "$DEPLOY_REEXEC" ]; then export DEPLOY_REEXEC=1; exec /bin/sh "$0"; fi
 
-# Find a PHP CLI (Laravel needs 8.3+).
+# Find a PHP CLI (Laravel needs 8.3+). Candidates are validated by version —
+# cron's minimal PATH resolves a bare "php" to /usr/bin/php 8.2 here, and a
+# deploy that ran with it once rewrote the crontab with the poisoned binary,
+# killing every artisan cron until the server was repaired by hand.
 PHP_BIN=""
-for p in ea-php84 ea-php83 php84 php83 php \
-         /usr/local/bin/php /usr/bin/php \
+for p in /usr/local/bin/ea-php84 /usr/local/bin/ea-php83 \
          /opt/cpanel/ea-php84/root/usr/bin/php \
-         /opt/cpanel/ea-php83/root/usr/bin/php; do
-    command -v "$p" >/dev/null 2>&1 && PHP_BIN=$(command -v "$p") && break
+         /opt/cpanel/ea-php83/root/usr/bin/php \
+         ea-php84 ea-php83 php84 php83 php \
+         /usr/local/bin/php /usr/bin/php; do
+    command -v "$p" >/dev/null 2>&1 || continue
+    cand=$(command -v "$p")
+    if "$cand" -r 'exit(PHP_VERSION_ID >= 80300 ? 0 : 1);' 2>/dev/null; then
+        PHP_BIN="$cand"
+        break
+    fi
 done
 
 STATUS=$APP/public/deploy-status.txt
