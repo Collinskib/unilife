@@ -8,11 +8,11 @@ use Illuminate\Support\Facades\Storage;
 class EventMessage extends Model
 {
     protected $fillable = ['event_id', 'user_id', 'body', 'attachment', 'attachment_name',
-        'attachment_kind', 'trim_start', 'trim_end', 'pinned', 'deleted_at', 'edited_at', 'hidden_for', 'reply_to'];
+        'attachment_kind', 'trim_start', 'trim_end', 'pinned', 'deleted_at', 'edited_at', 'hidden_for', 'reply_to', 'reactions'];
 
     protected function casts(): array
     {
-        return ['pinned' => 'boolean', 'deleted_at' => 'datetime', 'edited_at' => 'datetime'];
+        return ['pinned' => 'boolean', 'deleted_at' => 'datetime', 'edited_at' => 'datetime', 'reactions' => 'array'];
     }
 
     public function event()
@@ -23,6 +23,36 @@ class EventMessage extends Model
     public function sender()
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    // Toggle $me's reaction: same emoji removes it, a new one replaces the old
+    // (one reaction per user per message, like WhatsApp).
+    public function toggleReaction(User $me, string $emoji): void
+    {
+        $map = collect($this->reactions ?? [])->map(fn ($ids) => array_values(array_map('intval', (array) $ids)))->all();
+        $already = isset($map[$emoji]) && in_array($me->id, $map[$emoji], true);
+        foreach ($map as $e => $ids) {
+            $map[$e] = array_values(array_diff($ids, [$me->id]));
+            if ($map[$e] === []) {
+                unset($map[$e]);
+            }
+        }
+        if (! $already) {
+            $map[$emoji][] = $me->id;
+        }
+        $this->reactions = $map ?: null;
+        $this->save();
+    }
+
+    public function reactions_out(User $me): array
+    {
+        return collect($this->reactions ?? [])
+            ->filter(fn ($ids) => count((array) $ids) > 0)
+            ->map(fn ($ids, $emoji) => [
+                'emoji' => $emoji,
+                'count' => count((array) $ids),
+                'mine' => in_array($me->id, array_map('intval', (array) $ids), true),
+            ])->values()->all();
     }
 
     public function replyTo()
@@ -77,6 +107,7 @@ class EventMessage extends Model
             'deleted' => (bool) $this->deleted_at,
             'host' => $this->user_id === $this->event?->user_id,
             'reply' => $this->reply_out($me),
+            'reactions' => $this->reactions_out($me),
         ];
     }
 }

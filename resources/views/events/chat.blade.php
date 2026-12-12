@@ -9,6 +9,11 @@
     <div class="selbar" id="eselbar" hidden>
         <button type="button" class="icon-btn" id="eselcancel" aria-label="Cancel selection">✕</button>
         <b id="eselcount">0 selected</b>
+        <span class="eselrx" id="eselrx" hidden>
+            @foreach(['❤️','👍','😂','😮','😢','🙏'] as $e)
+                <button type="button" class="icon-btn esrx" data-rxact="{{ $e }}" aria-label="React {{ $e }}">{{ $e }}</button>
+            @endforeach
+        </span>
         <button type="button" class="icon-btn" id="eselreply" hidden title="Reply">↩</button>
         <button type="button" class="icon-btn" id="eselpin" hidden title="Pin">📌</button>
         <button type="button" class="icon-btn" id="eseledit" hidden title="Edit">✏️</button>
@@ -75,6 +80,16 @@
     var csrf=document.querySelector('#ecomposer input[name=_token]')?document.querySelector('#ecomposer input[name=_token]').value:'{{ csrf_token() }}',isHost=false;
     var echat=document.getElementById('chat');
     var apiUrl='{{ route('events.chat.poll', $event) }}';
+    // Stay pinned to the latest message through async layout shifts (lazy
+    // images, font swaps) — until the user scrolls up themselves. Media load
+    // events don't bubble, but they do hit capture listeners on ancestors.
+    var chatPinned=true;
+    function stickBottom(){box.scrollTop=box.scrollHeight;}
+    function nearBottom(){return box.scrollHeight-box.scrollTop-box.clientHeight<80;}
+    box.addEventListener('scroll',function(){chatPinned=nearBottom();});
+    box.addEventListener('load',function(){if(chatPinned)stickBottom();},true);
+    [150,500,1200,3000].forEach(function(ms){setTimeout(function(){if(chatPinned)stickBottom();},ms)});
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(chatPinned)stickBottom();});
     function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML.replace(/\n/g,'<br>');}
     function quoteHtml(r){
         if(!r)return '';
@@ -123,8 +138,41 @@
             if(!mine)h+='<button class="msg-flag" type="button" data-report-msg="'+m.id+'" title="Report this message">⚑</button>';
             h+='</small>';
         }
+        if(!m.deleted)h+=reactionsHtml(m.reactions);
         b.innerHTML=h;
         box.appendChild(b);
+    }
+    // 💞 reactions — pills overlapping bubble edges, synced via poll updates
+    function reactionsHtml(list){
+        if(!list||!list.length)return '';
+        return '<span class="rxpills">'+list.map(function(r){
+            return '<button type="button" class="rxpill'+(r.mine?' mine':'')+'" data-rx="'+r.emoji+'">'+r.emoji+(r.count>1?'<i>'+r.count+'</i>':'')+'</button>';
+        }).join('')+'</span>';
+    }
+    function applyReactions(bub,list){
+        var old=bub.querySelector('.rxpills');if(old)old.remove();
+        if(list&&list.length&&!bub.classList.contains('deleted')){
+            bub.insertAdjacentHTML('beforeend',reactionsHtml(list));
+        }
+    }
+    function rxFromMap(map){
+        if(!map)return [];
+        return Object.keys(map).filter(function(e){return map[e]&&map[e].length;}).map(function(e){
+            var ids=map[e].map(Number);
+            return {emoji:e,count:ids.length,mine:ids.indexOf(UID)>=0};
+        });
+    }
+    function reactTo(mid,emoji){
+        var fd=new FormData();
+        fd.append('_token',csrf);fd.append('do','react');fd.append('mid',mid);fd.append('emoji',emoji);
+        fetch(apiUrl,{method:'POST',body:fd,headers:{'X-Requested-With':'fetch'}})
+            .then(function(r){return r.json()})
+            .then(function(j){
+                if(j.ok){
+                    var bub=box.querySelector('.bubble[data-mid="'+mid+'"]');
+                    if(bub)applyReactions(bub,j.reactions);
+                }
+            }).catch(function(){});
     }
     function applyDeleted(bub){
         if(bub.classList.contains('deleted'))return;
@@ -143,7 +191,8 @@
     }
     var selSet={},selBar=document.getElementById('eselbar'),selCount=document.getElementById('eselcount'),
         selReplyBtn=document.getElementById('eselreply'),selPinBtn=document.getElementById('eselpin'),
-        selEditBtn=document.getElementById('eseledit'),selRepBtn=document.getElementById('eselrep');
+        selEditBtn=document.getElementById('eseledit'),selRepBtn=document.getElementById('eselrep'),
+        selRx=document.getElementById('eselrx');
     function selIds(){return Object.keys(selSet);}
     function updateSel(){
         var ids=selIds(),on=ids.length>0;
@@ -165,9 +214,16 @@
         }
         selEditBtn.hidden=!editable;selReplyBtn.hidden=!replyable;
         selRepBtn.hidden=!reportable;selPinBtn.hidden=!pinnable;
+        selRx.hidden=!replyable;
     }
     function exitSel(){selSet={};updateSel();}
     document.getElementById('eselcancel').addEventListener('click',exitSel);
+    selRx.addEventListener('click',function(ev){
+        var b=ev.target.closest('[data-rxact]');if(!b)return;
+        var ids=selIds();if(ids.length!==1)return;
+        reactTo(ids[0],b.getAttribute('data-rxact'));
+        exitSel();
+    });
     var editId=0,replyTo=0,
         editChip=document.getElementById('eeditchip'),replyChip=document.getElementById('ereplychip'),
         replyTxt=document.getElementById('ereplytxt');
@@ -283,13 +339,14 @@
                 renderPin(j.pinned);
                 muteBtn.textContent=j.muted?'Unmute':'Mute';
                 (j.messages||[]).forEach(function(m){if(+m.id>last){last=+m.id;add(m);}});
-                if(j.messages&&j.messages.length)box.scrollTop=box.scrollHeight;
+                if(j.messages&&j.messages.length&&chatPinned)stickBottom();
                 if(j.updates)box.querySelectorAll('.bubble[data-mid]').forEach(function(b){
                     var u=j.updates[b.dataset.mid];if(!u)return;
                     if(u.deleted){applyDeleted(b);return;}
                     var t=b.querySelector('.msg-text');
                     if(u.edited||u.body!==(t?t.innerText:''))applyEdit(b,u.body);
                     b.classList.toggle('pinned',!!u.pinned);
+                    if(u.reactions!==undefined)applyReactions(b,rxFromMap(u.reactions));
                 });
             }).catch(function(){});
     }
@@ -300,6 +357,12 @@
     });
     var rep=document.getElementById('erepmsgid');
     box.addEventListener('click',function(ev){
+        var pill=ev.target.closest('.rxpill');
+        if(pill){
+            var pb=pill.closest('.bubble');
+            if(pb&&!pb.classList.contains('deleted'))reactTo(+pb.dataset.mid,pill.getAttribute('data-rx'));
+            return;
+        }
         var q=ev.target.closest('.msg-quote');
         if(q){
             var orig=box.querySelector('.bubble[data-mid="'+q.dataset.rid+'"]');
@@ -357,7 +420,7 @@
         fetch(apiUrl,{method:'POST',body:sfd})
             .then(function(r){return r.json()})
             .then(function(j){
-                if(j.ok&&j.message){add(j.message);last=Math.max(last,+j.message.id);inp.value='';try{localStorage.removeItem(edraftKey);}catch(e){}clearReply();box.scrollTop=box.scrollHeight;inp.focus();}
+                if(j.ok&&j.message){add(j.message);last=Math.max(last,+j.message.id);inp.value='';try{localStorage.removeItem(edraftKey);}catch(e){}clearReply();chatPinned=true;stickBottom();inp.focus();}
             });
     });
     document.addEventListener('click',function(ev){

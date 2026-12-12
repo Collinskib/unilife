@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ isset($title) ? $title.' · ' : '' }}{{ config('app.name', 'UniLife') }}</title>
     <link rel="icon" href="/favicon.ico" sizes="any">
@@ -288,7 +288,7 @@
     @endif
 
     {{-- Content --}}
-    <main class="flex-1 w-full max-w-[1400px] mx-auto px-4 py-5 pb-24 md:py-7 md:pb-10">
+    <main class="flex-1 w-full max-w-[1400px] mx-auto px-4 py-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:py-7 md:pb-10">
         {{-- Email verification nudge — soft gate like the app: browse freely, verify when you can --}}
         @auth
             @if(! auth()->user()->hasVerifiedEmail())
@@ -311,7 +311,7 @@
     </main>
 
     {{-- Bottom nav --}}
-    <nav class="fixed bottom-0 inset-x-0 z-40 bg-uni-teal/95 backdrop-blur border-t border-white/10 md:hidden pb-[env(safe-area-inset-bottom)]">
+    <nav id="appbnav" class="fixed bottom-0 inset-x-0 z-40 bg-uni-teal/95 backdrop-blur border-t border-white/10 md:hidden pb-[env(safe-area-inset-bottom)]">
         <div class="grid grid-cols-5">
             @php
                 $bnav = [

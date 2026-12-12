@@ -148,6 +148,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/chat/{conversation}', [ChatApiController::class, 'poll'])->name('chat.poll');
     Route::post('/chat/{conversation}', [ChatApiController::class, 'post'])->name('chat.post');
     Route::get('/chat/media/{message}', [ChatApiController::class, 'media'])->name('chat.media');
+    Route::get('/chat/{conversation}/info/{message}', [ChatApiController::class, 'info'])->name('chat.info');
 
     // Event group chat
     Route::get('/events/{event}/chat', [EventChatController::class, 'poll'])->name('events.chat.poll');
