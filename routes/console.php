@@ -14,6 +14,7 @@ Artisan::command('inspire', function () {
 // GitHub times out and kills the process group). The every-minute cron picks
 // the flag up here and runs the deploy outside the web server entirely.
 Schedule::call(function (): void {
+    @file_put_contents(public_path('cron-heartbeat.txt'), date('c'));
     $flag = storage_path('framework/deploy-request');
     if (! is_file($flag)) {
         return;
