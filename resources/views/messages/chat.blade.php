@@ -72,6 +72,7 @@
                 <button type="button" class="icon-btn" id="selcancel" aria-label="Cancel selection">✕</button>
                 <b id="selcount">0 selected</b>
                 <button type="button" class="icon-btn" id="selreply" hidden title="Reply">↩</button>
+                <button type="button" class="icon-btn" id="selinfo" hidden title="Message info">ℹ</button>
                 <button type="button" class="icon-btn" id="seledit" hidden title="Edit">✏️</button>
                 <button type="button" class="icon-btn" id="selrep" hidden title="Report">⚑</button>
                 <button type="button" class="icon-btn" id="selfwd" title="Forward">➦</button>
@@ -121,6 +122,14 @@
                                 @if($mMine)<span class="tick {{ $m->status() === 'read' ? 'read' : '' }}" title="{{ $m->status() }}">{{ $m->status() === 'sent' ? '✓' : '✓✓' }}</span>
                                 @else<button class="msg-flag" type="button" data-dialog="#reportdlg" data-report-msg="{{ $m->id }}" title="Report this message">⚑</button>@endif
                             </small>
+                            @php $rxList = $m->reactions_out($me); @endphp
+                            @if($rxList)
+                                <span class="rxpills">
+                                    @foreach($rxList as $rx)
+                                        <button type="button" class="rxpill {{ $rx['mine'] ? 'mine' : '' }}" data-rx="{{ $rx['emoji'] }}">{{ $rx['emoji'] }}@if($rx['count'] > 1)<i>{{ $rx['count'] }}</i>@endif</button>
+                                    @endforeach
+                                </span>
+                            @endif
                         @endif
                     </div>
                 @endforeach
@@ -196,6 +205,24 @@
             <div class="flex justify-end mt-4"><button type="button" class="btn-mini" onclick="this.closest('dialog').close()">Cancel</button></div>
         </div>
     </dialog>
+    <dialog id="infodlg" class="rounded-2xl p-0 max-w-sm w-full">
+        <div class="p-5">
+            <h3 class="font-extrabold text-lg text-uni-ink">Message info</h3>
+            <div id="infobody" class="mt-3"></div>
+            <div class="flex justify-end mt-4"><button type="button" class="btn-mini" onclick="this.closest('dialog').close()">Close</button></div>
+        </div>
+    </dialog>
+    <div class="actsheet" id="actsheet" hidden>
+        <div class="actback" id="actback"></div>
+        <div class="actpanel" role="menu" aria-label="Message actions">
+            <div class="actemojis" id="actemojis">
+                @foreach(['❤️','👍','😂','😮','😢','🙏'] as $e)
+                    <button type="button" data-rxact="{{ $e }}" aria-label="React {{ $e }}">{{ $e }}</button>
+                @endforeach
+            </div>
+            <div class="actlist" id="actlist"></div>
+        </div>
+    </div>
     <script>
     (function(){
       var vv = window.visualViewport;
@@ -214,6 +241,13 @@
       box.addEventListener('scroll',refreshFab);
       fab.addEventListener('click',function(){pending=0;refreshFab();box.scrollTop=box.scrollHeight;});
       box.scrollTop = box.scrollHeight;
+      // Stay pinned to the latest message through async layout shifts (lazy
+      // images, font swaps) — until the user scrolls up themselves.
+      var chatPinned=true;
+      box.addEventListener('scroll',function(){chatPinned=nearBottom();});
+      box.addEventListener('load',function(){if(chatPinned)box.scrollTop=box.scrollHeight;},true);
+      [150,500,1200,3000].forEach(function(ms){setTimeout(function(){if(chatPinned)box.scrollTop=box.scrollHeight;},ms)});
+      if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(chatPinned)box.scrollTop=box.scrollHeight;});
 
       function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML.replace(/\n/g,'<br>');}
       function escAttr(s){return esc(s).replace(/"/g,'&quot;');}
@@ -280,7 +314,8 @@
         } else {
           b.innerHTML=menuHtml()+attachHtml(m)+replyHtml(m)+'<span class="msg-text">'+esc(m.body||'')+'</span>'
             +'<small>'+m.time+(m.edited?'<em class="edited-mark">edited</em>':'')
-            +(mine?tickHtml(m):'<button class="msg-flag" type="button" data-dialog="#reportdlg" data-report-msg="'+m.id+'" title="Report this message">⚑</button>')+'</small>';
+            +(mine?tickHtml(m):'<button class="msg-flag" type="button" data-dialog="#reportdlg" data-report-msg="'+m.id+'" title="Report this message">⚑</button>')+'</small>'
+            +reactionsHtml(m.reactions);
         }
         b.querySelectorAll('audio').forEach(fixAudioDur);
         b.style.opacity='0';b.style.transform='translateY(6px)';
@@ -331,6 +366,10 @@
               if(bub.classList.contains('me')&&u.status){
                 var el=bub.querySelector('.tick');
                 if(el){el.textContent=u.status==='sent'?'✓':'✓✓';el.classList.toggle('read',u.status==='read');el.title=u.status;}
+              }
+              if(u.reactions!==undefined){
+                var rl=rxFromMap(u.reactions);
+                if(bub.dataset.rx!==rxKey(rl))applyReactions(bub,rl);
               }
             });
             var was = !tind.hidden;
@@ -407,7 +446,7 @@
       document.getElementById('replycancel').addEventListener('click',clearReply);
 
       var selSet={},selBar=document.getElementById('selbar'),
-          selCount=document.getElementById('selcount'),selEditBtn=document.getElementById('seledit'),
+          selCount=document.getElementById('selcount'),selEditBtn=document.getElementById('seledit'),selInfoBtn=document.getElementById('selinfo'),
           selReplyBtn=document.getElementById('selreply'),selRepBtn=document.getElementById('selrep');
       var threadEl=box.closest('.thread');
       function selIds(){return Object.keys(selSet);}
@@ -429,6 +468,7 @@
           editable=!!(b&&b.classList.contains('me')&&!b.classList.contains('deleted')&&t&&t.innerText.trim());
         }
         selEditBtn.hidden=!editable;
+        selInfoBtn.hidden=!(ids.length===1&&box.querySelector('.bubble[data-mid="'+ids[0]+'"]')&&box.querySelector('.bubble[data-mid="'+ids[0]+'"]').classList.contains('me')&&!box.querySelector('.bubble[data-mid="'+ids[0]+'"]').classList.contains('deleted'));
         selReplyBtn.hidden=!replyable;
         selRepBtn.hidden=!reportable;
       }
@@ -437,6 +477,10 @@
       selEditBtn.addEventListener('click',function(){
         var b=box.querySelector('.bubble[data-mid="'+selIds()[0]+'"]');
         exitSel();if(b)startEdit(b);
+      });
+      selInfoBtn.addEventListener('click',function(){
+        var mid=selIds()[0];
+        exitSel();if(mid)openInfo(+mid);
       });
       selReplyBtn.addEventListener('click',function(){
         var b=box.querySelector('.bubble[data-mid="'+selIds()[0]+'"]');
@@ -652,6 +696,200 @@
           chip2.hidden=false;chip2.textContent='⏺ recording…';
           recTimer=setInterval(function(){chip2.textContent='⏺ '+Math.round((Date.now()-recStart)/1000)+'s — tap 🎤 to stop';},1000);
         }).catch(function(){});
+      });
+
+      // 💞 reactions — pills under bubbles, synced via poll updates
+      function reactionsHtml(list){
+        if(!list||!list.length)return '';
+        return '<span class="rxpills">'+list.map(function(r){
+          return '<button type="button" class="rxpill'+(r.mine?' mine':'')+'" data-rx="'+r.emoji+'">'+r.emoji+(r.count>1?'<i>'+r.count+'</i>':'')+'</button>';
+        }).join('')+'</span>';
+      }
+      function rxKey(list){return JSON.stringify((list||[]).map(function(r){return[r.emoji,r.count,r.mine?1:0];}));}
+      function applyReactions(bub,list){
+        var old=bub.querySelector('.rxpills');if(old)old.remove();
+        if(list&&list.length&&!bub.classList.contains('deleted')){
+          bub.insertAdjacentHTML('beforeend',reactionsHtml(list));
+        }
+        bub.dataset.rx=rxKey(list);
+      }
+      function rxFromMap(map){
+        if(!map)return [];
+        return Object.keys(map).filter(function(e){return map[e]&&map[e].length;}).map(function(e){
+          var ids=map[e].map(Number);
+          return {emoji:e,count:ids.length,mine:ids.indexOf(myId)>=0};
+        });
+      }
+      function reactTo(mid,emoji){
+        var fd=new FormData();
+        fd.append('_token',csrf);fd.append('do','react');fd.append('id',mid);fd.append('emoji',emoji);
+        fetch(postUrl,{method:'POST',body:fd,headers:{'X-Requested-With':'fetch'}})
+          .then(function(r){return r.json()})
+          .then(function(j){
+            if(j.ok){
+              var bub=box.querySelector('.bubble[data-mid="'+mid+'"]');
+              if(bub)applyReactions(bub,j.reactions);
+            }
+          }).catch(function(){});
+      }
+      box.addEventListener('click',function(ev){
+        var pill=ev.target.closest('.rxpill');
+        if(!pill)return;
+        var bub=pill.closest('.bubble');
+        if(bub&&!bub.classList.contains('deleted'))reactTo(+bub.dataset.mid,pill.getAttribute('data-rx'));
+      });
+
+      // ℹ message info — sender-only delivery/read times, WhatsApp-style
+      var infoDlg=document.getElementById('infodlg'),infoBody=document.getElementById('infobody');
+      function fmtWhen(iso){
+        if(!iso)return '—';
+        var d=new Date(iso);
+        return d.toLocaleDateString([],{day:'numeric',month:'short'})+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+      }
+      function infoRow(icon,label,when,color){
+        return '<div class="flex items-center gap-3 py-2 border-b border-uni-ink/10">'
+          +'<span style="color:'+color+';font-weight:800;width:22px;text-align:center">'+icon+'</span>'
+          +'<b class="text-sm text-uni-ink flex-1">'+label+'</b>'
+          +'<span class="text-sm text-uni-ink/60">'+when+'</span></div>';
+      }
+      function openInfo(mid){
+        infoBody.innerHTML='<p class="text-sm text-uni-ink/60 text-center py-3">Loading…</p>';
+        infoDlg.showModal();
+        fetch('{{ url('/chat') }}/'+conv+'/info/'+mid,{headers:{'X-Requested-With':'fetch'}})
+          .then(function(r){return r.json()})
+          .then(function(j){
+            if(!j||!j.id){infoBody.innerHTML='<p class="text-sm text-center py-3 text-uni-ink/60">Not available for this message.</p>';return;}
+            var h='<div class="rounded-xl bg-uni-ink/[.03] px-3">'
+              +infoRow('✓✓','Read',fmtWhen(j.read_at),'#25c5b4')
+              +infoRow('✓✓','Delivered',fmtWhen(j.delivered_at),'#8FA6A0')
+              +infoRow('✓','Sent',fmtWhen(j.sent_at),'#8FA6A0')
+              +'</div>';
+            if(j.is_group&&j.readers&&j.readers.length){
+              h+='<h4 class="font-bold text-sm text-uni-ink mt-4 mb-1">Read by</h4>';
+              j.readers.forEach(function(r){
+                h+='<div class="flex items-center gap-2 py-1.5 border-b border-uni-ink/5">'
+                  +(r.avatar?'<img src="'+escAttr(r.avatar)+'" class="w-7 h-7 rounded-full object-cover">':'<span class="w-7 h-7 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-xs font-bold">'+esc((r.name||'?')[0])+'</span>')
+                  +'<span class="text-sm text-uni-ink flex-1">'+esc(r.name)+'</span>'
+                  +'<span class="text-xs '+(r.read?'text-uni-teal font-semibold':'text-uni-ink/40')+'">'+(r.read?fmtWhen(r.read_at):'not yet')+'</span></div>';
+              });
+            }
+            infoBody.innerHTML=h;
+          })
+          .catch(function(){infoBody.innerHTML='<p class="text-sm text-center py-3 text-uni-ink/60">Couldn\'t load — try again.</p>';});
+      }
+
+      // 📱 long-press action sheet — reaction strip + message actions
+      var sheet=document.getElementById('actsheet'),actList=document.getElementById('actlist'),
+          actEmo=document.getElementById('actemojis'),sheetMid=0;
+      function closeSheet(){sheet.hidden=true;sheetMid=0;}
+      document.getElementById('actback').addEventListener('click',closeSheet);
+      function openSheet(bub){
+        if(!bub||!bub.dataset.mid)return;
+        sheetMid=+bub.dataset.mid;
+        var mine=bub.classList.contains('me'),del=bub.classList.contains('deleted');
+        var t=bub.querySelector('.msg-text'),acts=[];
+        if(!del){
+          acts.push(['reply','↩ Reply']);
+          if(mine)acts.push(['info','ℹ Message info']);
+          if(mine&&t&&t.innerText.trim())acts.push(['edit','✏️ Edit']);
+          if(t&&t.innerText.trim())acts.push(['copy','⧉ Copy']);
+          acts.push(['forward','➦ Forward']);
+          acts.push(['select','✓ Select']);
+          if(!mine)acts.push(['report','⚑ Report']);
+          acts.push(['delete','🗑 Delete']);
+        }else{
+          acts.push(['select','✓ Select']);
+          acts.push(['delete','🗑 Delete']);
+        }
+        actEmo.style.display=del?'none':'';
+        actList.innerHTML=acts.map(function(a){return '<button type="button" data-act="'+a[0]+'">'+a[1]+'</button>';}).join('');
+        sheet.hidden=false;
+        bub.classList.add('flash');setTimeout(function(){bub.classList.remove('flash');},900);
+      }
+      sheet.addEventListener('click',function(ev){
+        var rxb=ev.target.closest('[data-rxact]');
+        if(rxb){var rm=sheetMid;closeSheet();reactTo(rm,rxb.getAttribute('data-rxact'));return;}
+        var ab=ev.target.closest('[data-act]');
+        if(!ab)return;
+        var act=ab.getAttribute('data-act'),mid=sheetMid;
+        var bub=box.querySelector('.bubble[data-mid="'+mid+'"]');
+        closeSheet();
+        if(!bub)return;
+        if(act==='reply')startReply(bub);
+        else if(act==='edit')startEdit(bub);
+        else if(act==='info')openInfo(mid);
+        else if(act==='report'){repInput.value=mid;document.getElementById('reportdlg').showModal();}
+        else if(act==='copy'){var t=bub.querySelector('.msg-text');if(t&&navigator.clipboard)navigator.clipboard.writeText(t.innerText).catch(function(){});}
+        else if(act==='select'){selSet={};selSet[mid]=1;updateSel();}
+        else if(act==='forward'){selSet={};selSet[mid]=1;updateSel();document.getElementById('selfwd').click();}
+        else if(act==='delete'){selSet={};selSet[mid]=1;updateSel();document.getElementById('seldel').click();}
+      });
+
+      // 👆 gestures — long-press (500ms) opens the sheet; swipe either way ≥64px replies.
+      // Pointer events cover touch + mouse, so web and mobile share one path.
+      var gs=null,LP_MS=500,suppressClick=false;
+      var swIcon=document.createElement('div');
+      swIcon.className='swipe-icon';swIcon.textContent='↩';swIcon.hidden=true;
+      box.appendChild(swIcon);
+      function lpFire(){
+        if(!gs||gs.mode)return;
+        gs.mode='lp';
+        if(navigator.vibrate)navigator.vibrate(12);
+        suppressClick=true;
+        setTimeout(function(){suppressClick=false;},800);
+        openSheet(gs.bub);
+      }
+      box.addEventListener('pointerdown',function(ev){
+        var bub=ev.target.closest('.bubble');
+        if(!bub||!bub.dataset.mid)return;
+        if(ev.target.closest('button,audio,video,input,.msgmenu,.rxpills'))return;
+        gs={bub:bub,x0:ev.clientX,y0:ev.clientY,id:ev.pointerId,dx:0,mode:null,lp:setTimeout(lpFire,LP_MS)};
+      });
+      window.addEventListener('pointermove',function(ev){
+        if(!gs||ev.pointerId!==gs.id)return;
+        var dx=ev.clientX-gs.x0,dy=ev.clientY-gs.y0;
+        if(gs.mode==='lp')return;
+        if(!gs.mode){
+          if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){clearTimeout(gs.lp);gs=null;return;}
+          if(Math.abs(dx)>10)clearTimeout(gs.lp);
+          if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.4){
+            gs.mode='swipe';clearTimeout(gs.lp);
+            gs.bub.classList.add('swiping');
+            var r=gs.bub.getBoundingClientRect(),br=box.getBoundingClientRect();
+            swIcon.style.top=(r.top-br.top+box.scrollTop+r.height/2)+'px';
+            swIcon.hidden=false;
+          }
+          return;
+        }
+        if(gs.mode==='swipe'){
+          var d=Math.max(-110,Math.min(dx,110));
+          gs.dx=d;
+          gs.bub.style.transform='translateX('+d+'px)';
+          swIcon.style.left=d>=0?'10px':'auto';
+          swIcon.style.right=d>=0?'auto':'10px';
+          swIcon.classList.toggle('ready',Math.abs(d)>64);
+        }
+      });
+      function gsEnd(ev){
+        if(!gs||(ev&&ev.pointerId!==gs.id))return;
+        var g=gs;gs=null;clearTimeout(g.lp);
+        swIcon.hidden=true;swIcon.classList.remove('ready');
+        if(g.mode==='swipe'){
+          var fire=Math.abs(g.dx)>64;
+          g.bub.classList.remove('swiping');
+          g.bub.style.transition='transform .18s ease-out';
+          g.bub.style.transform='';
+          setTimeout(function(){g.bub.style.transition='';},200);
+          if(fire){if(navigator.vibrate)navigator.vibrate(8);startReply(g.bub);}
+        }
+      }
+      window.addEventListener('pointerup',gsEnd);
+      window.addEventListener('pointercancel',function(){gsEnd(null);});
+      box.addEventListener('click',function(ev){
+        if(suppressClick){suppressClick=false;ev.stopPropagation();ev.preventDefault();}
+      },true);
+      box.addEventListener('contextmenu',function(ev){
+        if(ev.target.closest('.bubble'))ev.preventDefault();
       });
 
       // 🔥 view-once open

@@ -72,6 +72,7 @@ Route::middleware(['auth:sanctum', UpdateLastSeen::class])->group(function () {
     Route::get('/chat/{conversation}', [ChatApiController::class, 'poll']);
     Route::post('/chat/{conversation}', [ChatApiController::class, 'post']);
     Route::get('/chat/media/{message}', [ChatApiController::class, 'media']);
+    Route::get('/chat/{conversation}/info/{message}', [ChatApiController::class, 'info']);
     Route::get('/link-preview', [LinkPreviewController::class, 'show']);
     Route::post('/forwards', [ApiController::class, 'forward']);
 

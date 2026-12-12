@@ -113,6 +113,7 @@ class Conversation extends Model
                 'edited' => (bool) $m->edited_at,
                 'deleted' => (bool) $m->deleted_at,
                 'body' => $m->deleted_at ? '' : $m->body,
+                'reactions' => $m->deleted_at ? null : ($m->reactions ?: null),
             ]])->all();
     }
 }

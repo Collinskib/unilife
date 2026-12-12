@@ -300,4 +300,52 @@ document.addEventListener('click', (event) => {
     button.classList.add('uni-btn-pop');
 });
 
+// Soft-keyboard awareness for mobile browsers and WebViews.
+// Tracks the keyboard height in --kb, flags <html> with .kb-open, and nudges
+// focused inputs above the keyboard when the platform fails to (common in
+// Android WebViews) — without this, bottom-of-form inputs hide underneath it.
+(function () {
+    const root = document.documentElement;
+    const vv = window.visualViewport;
+
+    function typingFocused() {
+        const a = document.activeElement;
+        return !!(a && a.matches && a.matches('input, textarea, select, [contenteditable="true"]'));
+    }
+    function measureKb() {
+        // iOS-style: the layout viewport stays put and only the visual one
+        // shrinks, so the gap is the keyboard. Android resizes-content: the
+        // layout viewport itself shrinks (gap ~0) — there the viewport simply
+        // being small while a field is focused means the keyboard is up.
+        const gap = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+        root.style.setProperty('--kb', gap + 'px');
+        const portrait = window.matchMedia('(orientation: portrait)').matches;
+        const shrunk = vv && vv.height < screen.height * 0.72;
+        root.classList.toggle('kb-open', gap > 100 || (typingFocused() && portrait && shrunk));
+    }
+    if (vv) {
+        vv.addEventListener('resize', measureKb);
+        vv.addEventListener('scroll', measureKb);
+    }
+    document.addEventListener('focusin', measureKb);
+    document.addEventListener('focusout', () => setTimeout(measureKb, 100));
+    measureKb();
+
+    document.addEventListener('focusin', (event) => {
+        const el = event.target instanceof Element
+            ? event.target.closest('input, textarea, select, [contenteditable="true"]')
+            : null;
+        if (!el) { return; }
+        // Wait for the keyboard animation to settle, then check whether the
+        // field ends below the visible area and scroll it back into view.
+        setTimeout(() => {
+            if (document.activeElement !== el) { return; }
+            const visibleBottom = vv ? vv.height + vv.offsetTop : window.innerHeight;
+            if (el.getBoundingClientRect().bottom > visibleBottom - 12) {
+                el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            }
+        }, 350);
+    });
+})();
+
 Alpine.start();

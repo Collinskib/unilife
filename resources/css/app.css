@@ -34,9 +34,9 @@
 @media(max-width:640px){.thread-head a.btn-mini{display:none}}
 .btn-mini{border:1px solid var(--chat-line);border-radius:99px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--chat-ink);background:none;cursor:pointer;text-decoration:none}
 .btn-mini:hover{background:rgba(11,61,58,.07)}
-.msgs{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px;display:flex;flex-direction:column;gap:2px;background-color:var(--wa-bg);background-image:var(--wa-doodle);background-size:140px}
+.msgs{position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px;display:flex;flex-direction:column;gap:2px;background-color:var(--wa-bg);background-image:var(--wa-doodle);background-size:140px}
 .datechip{align-self:center;background:rgba(255,255,255,.07);color:rgba(255,255,255,.55);font-size:11px;font-weight:600;letter-spacing:.02em;padding:4px 12px;border-radius:99px;margin:12px 0 6px;border:1px solid rgba(255,255,255,.06)}
-.bubble{max-width:72%;padding:9px 12px 7px;border-radius:18px;font-size:15px;line-height:1.35;overflow-wrap:anywhere;position:relative;color:var(--wa-ink);animation:msgin .22s ease-out both}
+.bubble{max-width:72%;padding:9px 12px 7px;border-radius:18px;font-size:15px;line-height:1.35;overflow-wrap:anywhere;position:relative;color:var(--wa-ink);animation:msgin .22s ease-out backwards;touch-action:pan-y}
 @keyframes msgin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .bubble.me{align-self:flex-end;background:var(--wa-out);color:#08302E;border-bottom-right-radius:6px;box-shadow:0 4px 14px rgba(0,43,37,.3)}
 .bubble.them{align-self:flex-start;background:var(--wa-in);color:#fff;border-bottom-left-radius:6px;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.08)}
@@ -221,4 +221,55 @@ select.uni-input{appearance:auto}
 @media(prefers-reduced-motion:reduce){
   .uni-kenburns img,.uni-gallery-dialog[open]{animation:none!important}
   .uni-carousel-track{scroll-behavior:auto}
+}
+
+/* ============ chat gestures, reactions, action sheet ============ */
+.bubble.swiping{transition:none!important;z-index:2}
+@media(pointer:coarse){
+  .bubble{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .bubble input,.bubble textarea{user-select:text;-webkit-user-select:text}
+}
+.swipe-icon{position:absolute;left:10px;width:34px;height:34px;margin-top:-17px;border-radius:50%;
+  background:rgba(255,255,255,.12);color:#F5B800;display:flex;align-items:center;justify-content:center;
+  font-size:17px;z-index:1;transform:scale(.7);opacity:.6;transition:transform .15s,opacity .15s,background .15s;pointer-events:none}
+.swipe-icon.ready{background:#F5B800;color:#08302E;transform:scale(1);opacity:1}
+.rxpills{position:absolute;bottom:-11px;right:8px;display:flex;gap:2px;z-index:3}
+.bubble.them .rxpills{right:auto;left:8px}
+.bubble:has(.rxpills){margin-bottom:12px}
+.rxpill{display:inline-flex;align-items:center;gap:2px;border:0;cursor:pointer;font-size:13px;line-height:1;
+  padding:3px 6px;border-radius:99px;background:#122c29;color:#fff;border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 2px 6px rgba(0,0,0,.3);font-family:inherit}
+.rxpill i{font-style:normal;font-size:11px;font-weight:700;color:rgba(255,255,255,.75)}
+.rxpill.mine{border-color:#F5B800;box-shadow:0 0 0 1px rgba(245,184,0,.5),0 2px 6px rgba(0,0,0,.3)}
+.rxpill:active{transform:scale(.9)}
+.actsheet{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;justify-content:flex-end}
+.actsheet[hidden]{display:none}
+.actback{position:absolute;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(2px);animation:fadein .15s ease-out}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.actpanel{position:relative;background:#122c29;border-radius:20px 20px 0 0;padding:10px 14px calc(14px + env(safe-area-inset-bottom));
+  box-shadow:0 -8px 32px rgba(0,0,0,.4);animation:sheetup .2s ease-out;max-width:480px;width:100%;margin:0 auto}
+@media(min-width:640px){.actpanel{border-radius:20px;margin-bottom:24px}}
+@keyframes sheetup{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.actpanel,.actback{animation:none}}
+.actemojis{display:flex;justify-content:space-around;padding:6px 0 10px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:6px}
+.actemojis button{border:0;background:none;font-size:27px;line-height:1;padding:6px 8px;border-radius:99px;cursor:pointer;
+  transition:transform .12s,background .12s;color:#fff}
+.actemojis button:hover{background:rgba(255,255,255,.1)}
+.actemojis button:active{transform:scale(1.25)}
+.actlist{display:flex;flex-direction:column}
+.actlist button{display:flex;align-items:center;gap:10px;border:0;background:none;color:#fff;font-size:15px;font-weight:500;
+  padding:11px 12px;border-radius:12px;cursor:pointer;text-align:left;font-family:inherit}
+.actlist button:hover{background:rgba(255,255,255,.08)}
+.actlist button:active{background:rgba(255,255,255,.14)}
+
+/* ============ soft-keyboard survival (mobile/webview) ============ */
+/* While the keyboard is open the bottom nav is useless chrome — drop it, and
+   stretch the page bottom by the keyboard height so any input can scroll up
+   into the visible strip above it. */
+@media(max-width:767px){
+  html.kb-open #appbnav{display:none}
+  html.kb-open main{padding-bottom:calc(var(--kb,0px) + 1rem)}
+  /* 16px minimum keeps iOS from auto-zooming inputs, which is half the
+     keyboard-covering problem on small screens */
+  input,textarea,select{font-size:16px}
 }

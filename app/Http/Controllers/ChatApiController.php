@@ -8,6 +8,7 @@ use App\Notifications\UniLifeNotification;
 use App\Support\ImageUploads;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -109,6 +110,20 @@ class ChatApiController extends Controller
 
                 return response()->json(['ok' => true]);
 
+            case 'react':
+                $emoji = trim((string) $request->input('emoji'));
+                if ($emoji === '' || mb_strlen($emoji) > 8) {
+                    return response()->json(['error' => 'Pick an emoji.'], 422);
+                }
+                $msg = $conversation->messages()->where('id', (int) $request->input('id'))
+                    ->whereNull('deleted_at')->first();
+                if (! $msg) {
+                    return response()->json(['error' => 'Cannot react to that message.'], 403);
+                }
+                $msg->toggleReaction($me, $emoji);
+
+                return response()->json(['ok' => true, 'id' => $msg->id, 'reactions' => $msg->reactions_out($me)]);
+
             case 'delete':
                 $ids = collect(explode(',', (string) ($request->input('ids') ?: $request->input('id'))))
                     ->map(fn ($i) => (int) trim($i))->filter()->unique()->values();
@@ -120,7 +135,7 @@ class ChatApiController extends Controller
                     $done = $conversation->messages()
                         ->whereIn('id', $ids)->where('user_id', $me->id)->whereNull('deleted_at')
                         ->update(['deleted_at' => now(), 'body' => '', 'attachment' => null,
-                            'attachment_name' => null, 'attachment_kind' => null, 'view_once' => false]);
+                            'attachment_name' => null, 'attachment_kind' => null, 'view_once' => false, 'reactions' => null]);
                     $deleted = $conversation->messages()->whereIn('id', $ids)
                         ->where('user_id', $me->id)->whereNotNull('deleted_at')->pluck('id');
                     if ($deleted->isEmpty()) {
@@ -217,6 +232,43 @@ class ChatApiController extends Controller
         $message->load(['sender', 'replyTo.sender']);
 
         return response()->json(['ok' => true, 'message' => $message->toChatArray($me)]);
+    }
+
+    // GET /chat/{conversation}/info/{message} — WhatsApp-style message info,
+    // sender only: sent/delivered/read times plus a per-member read list.
+    public function info(Request $request, Conversation $conversation, Message $message): JsonResponse
+    {
+        $me = $request->user();
+        abort_unless($conversation->hasParticipant($me), 403);
+        abort_unless($message->conversation_id === $conversation->id, 404);
+        abort_unless($message->user_id === $me->id, 403);
+
+        // A member counts as "read" once their pivot watermark passes the
+        // message; the message-level delivered_at/read_at are exact for DMs
+        // and a first-recipient approximation in groups.
+        $readers = $conversation->participants()
+            ->where('users.id', '!=', $me->id)->get()
+            ->map(function ($u) use ($message) {
+                $watermark = $u->pivot?->last_read_at ? Carbon::parse($u->pivot->last_read_at) : null;
+                $read = $watermark && $message->created_at && $watermark->gte($message->created_at);
+
+                return [
+                    'id' => $u->id,
+                    'name' => $u->name,
+                    'avatar' => $u->avatar ? url(Storage::url($u->avatar)) : null,
+                    'read' => $read,
+                    'read_at' => $read ? $watermark->toIso8601String() : null,
+                ];
+            })->values();
+
+        return response()->json([
+            'id' => $message->id,
+            'sent_at' => $message->created_at?->toIso8601String(),
+            'delivered_at' => $message->delivered_at?->toIso8601String(),
+            'read_at' => $message->read_at?->toIso8601String(),
+            'is_group' => (bool) $conversation->is_group,
+            'readers' => $readers,
+        ]);
     }
 
     // GET /chat/media/{message} — stream a view-once attachment exactly once, recipient only

@@ -10,7 +10,7 @@ class Message extends Model
     protected $fillable = [
         'conversation_id', 'user_id', 'body', 'attachment', 'attachment_name',
         'attachment_kind', 'view_once', 'trim_start', 'trim_end', 'consumed_at', 'delivered_at', 'read_at',
-        'edited_at', 'deleted_at', 'hidden_for', 'reply_to',
+        'edited_at', 'deleted_at', 'hidden_for', 'reply_to', 'reactions',
     ];
 
     protected function casts(): array
@@ -19,6 +19,7 @@ class Message extends Model
             'view_once' => 'boolean',
             'consumed_at' => 'datetime', 'delivered_at' => 'datetime',
             'read_at' => 'datetime', 'edited_at' => 'datetime', 'deleted_at' => 'datetime',
+            'reactions' => 'array',
         ];
     }
 
@@ -89,7 +90,39 @@ class Message extends Model
             'edited' => (bool) $this->edited_at,
             'deleted' => (bool) $this->deleted_at,
             'reply' => $this->reply_out($me),
+            'reactions' => $this->reactions_out($me),
         ];
+    }
+
+    // Toggle $me's reaction: same emoji removes it, a new one replaces the old
+    // (WhatsApp allows exactly one reaction per user per message).
+    public function toggleReaction(User $me, string $emoji): void
+    {
+        $map = collect($this->reactions ?? [])->map(fn ($ids) => array_values(array_map('intval', (array) $ids)))->all();
+        $already = isset($map[$emoji]) && in_array($me->id, $map[$emoji], true);
+        foreach ($map as $e => $ids) {
+            $map[$e] = array_values(array_diff($ids, [$me->id]));
+            if ($map[$e] === []) {
+                unset($map[$e]);
+            }
+        }
+        if (! $already) {
+            $map[$emoji][] = $me->id;
+        }
+        $this->reactions = $map ?: null;
+        $this->save();
+    }
+
+    // [{emoji, count, mine}] — ready for the reaction pills under a bubble
+    public function reactions_out(User $me): array
+    {
+        return collect($this->reactions ?? [])
+            ->filter(fn ($ids) => count((array) $ids) > 0)
+            ->map(fn ($ids, $emoji) => [
+                'emoji' => $emoji,
+                'count' => count((array) $ids),
+                'mine' => in_array($me->id, array_map('intval', (array) $ids), true),
+            ])->values()->all();
     }
 
     public function reply_out(User $me): ?array

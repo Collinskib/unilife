@@ -264,8 +264,9 @@
 </style>
 
 <script>
-(function(){
+(function boot(){
   'use strict';
+  if(!document.body){document.addEventListener('DOMContentLoaded',boot,{once:true});return}
   var $=function(s,c){return (c||document).querySelector(s)};
   var $$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
 
