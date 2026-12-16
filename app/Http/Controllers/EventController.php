@@ -220,6 +220,7 @@ class EventController extends Controller
             'chatMuted' => (bool) \DB::table('event_chat_state')
                 ->where('event_id', $event->id)->where('user_id', $user->id)->value('muted'),
             'invitees' => $event->user_id === $user->id ? $event->invitees()->orderBy('name')->get() : collect(),
+            'universities' => $event->user_id === $user->id ? University::orderBy('name')->get() : collect(),
         ]);
     }
 
@@ -315,6 +316,42 @@ class EventController extends Controller
         }
 
         return redirect()->route('events.index')->with('status', 'Event cancelled.');
+    }
+
+    /**
+     * People picker for invitations: friends (organizer follows), filtered by
+     * university, free-text search — or any combination of those.
+     */
+    public function invitePicker(Request $request, Event $event)
+    {
+        $user = $request->user();
+        abort_unless($event->user_id === $user->id || $user->role === 'admin', 403);
+
+        $blockedIds = DB::table('blocks')->where('blocker_id', $user->id)->pluck('blocked_id')
+            ->merge(DB::table('blocks')->where('blocked_id', $user->id)->pluck('blocker_id'));
+
+        $query = User::with('university')
+            ->where('users.id', '!=', $user->id)
+            ->whereNotIn('users.id', $blockedIds)
+            ->where('profile_visibility', '!=', 'private');
+
+        if ($request->query('source') === 'friends') {
+            $query->whereIn('users.id', $user->following()->select('followed_id'));
+        }
+        if ($u = $request->query('university_id')) {
+            $query->where('university_id', $u);
+        }
+        if ($q = trim((string) $request->query('q', ''))) {
+            $query->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%"));
+        }
+
+        return response()->json($query->orderBy('name')->limit(20)->get()->map(fn ($p) => [
+            'id' => $p->id,
+            'name' => $p->name,
+            'sub' => trim(($p->course ? $p->course.' · ' : '').($p->university?->displayName() ?? ''), ' ·'),
+            'avatar' => $p->avatar ? Storage::url($p->avatar) : null,
+            'initials' => $p->initials(),
+        ]));
     }
 
     public function invite(Request $request, Event $event)
