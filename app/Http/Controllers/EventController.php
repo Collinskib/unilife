@@ -205,7 +205,8 @@ class EventController extends Controller
     public function show(Event $event)
     {
         $user = auth()->user();
-        abort_unless($event->canAccess($user), 404);
+        // Invite-only events are viewable via the direct link; access (RSVP/chat)
+        // still requires an invite. Non-invited viewers can request to join.
         $event->load(['organizer.university', 'university', 'venuePlace'])->loadCount('attendees');
         $going = $event->attendees()->with('university')->limit(12)->get();
 
@@ -217,9 +218,14 @@ class EventController extends Controller
             'going' => $going,
             'isOrganizer' => $event->user_id === $user->id,
             'canChat' => $event->canChat($user),
+            'canAccess' => $event->canAccess($user),
+            'joinRequest' => $event->joinRequestFor($user),
             'chatMuted' => (bool) \DB::table('event_chat_state')
                 ->where('event_id', $event->id)->where('user_id', $user->id)->value('muted'),
             'invitees' => $event->user_id === $user->id ? $event->invitees()->orderBy('name')->get() : collect(),
+            'pendingRequests' => $event->user_id === $user->id
+                ? $event->joinRequests()->with('user.university')->where('status', 'pending')->latest()->get()
+                : collect(),
             'universities' => $event->user_id === $user->id ? University::orderBy('name')->get() : collect(),
         ]);
     }
@@ -386,6 +392,61 @@ class EventController extends Controller
         return $request->expectsJson()
             ? response()->json(['ok' => true])
             : back()->with('status', "Invite revoked for {$user->name}.");
+    }
+
+    public function joinRequest(Request $request, Event $event)
+    {
+        $user = $request->user();
+        abort_unless(($event->visibility ?? 'public') === 'invite', 422, 'This event is public.');
+        abort_if($event->canAccess($user), 422, 'You already have access.');
+
+        $existing = \App\Models\EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $user->id])->first();
+        if ($existing && $existing->status === 'pending') {
+            return back()->with('status', 'Your request is already pending.');
+        }
+        \App\Models\EventJoinRequest::updateOrCreate(
+            ['event_id' => $event->id, 'user_id' => $user->id],
+            ['status' => 'pending']
+        );
+        $event->organizer->notify(new UniLifeNotification(
+            'Join request', "{$user->name} asked to join {$event->title}.",
+            route('events.show', $event).'#invitesec', 'users'
+        ));
+
+        return back()->with('status', 'Request sent — the organizer will review it.');
+    }
+
+    public function approveJoinRequest(Request $request, Event $event, User $user)
+    {
+        $me = $request->user();
+        abort_unless($event->user_id === $me->id || $me->role === 'admin', 403);
+
+        \App\Models\EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $user->id])->delete();
+        DB::table('event_invites')->updateOrInsert(
+            ['event_id' => $event->id, 'user_id' => $user->id],
+            ['invited_by' => $me->id, 'created_at' => now(), 'updated_at' => now()]
+        );
+        $user->notify(new UniLifeNotification(
+            'Request approved', "{$me->name} approved your request to join {$event->title}.",
+            route('events.show', $event), 'calendar'
+        ));
+
+        return response()->json(['ok' => true, 'invitee' => ['id' => $user->id, 'name' => $user->name, 'avatar' => $user->avatar ? Storage::url($user->avatar) : null]]);
+    }
+
+    public function declineJoinRequest(Request $request, Event $event, User $user)
+    {
+        $me = $request->user();
+        abort_unless($event->user_id === $me->id || $me->role === 'admin', 403);
+
+        \App\Models\EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $user->id])
+            ->update(['status' => 'declined']);
+        $user->notify(new UniLifeNotification(
+            'Request declined', "Your request to join {$event->title} was declined.",
+            null, 'calendar'
+        ));
+
+        return response()->json(['ok' => true]);
     }
 
     public function attendees(Event $event)

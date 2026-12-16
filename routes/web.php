@@ -93,6 +93,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/events/{event}/invite-picker', [EventController::class, 'invitePicker'])->name('events.invite-picker');
     Route::post('/events/{event}/invites', [EventController::class, 'invite'])->name('events.invite');
     Route::delete('/events/{event}/invites/{user}', [EventController::class, 'revokeInvite'])->name('events.invites.revoke');
+    Route::post('/events/{event}/join-request', [EventController::class, 'joinRequest'])->name('events.join-request');
+    Route::post('/events/{event}/join-requests/{user}/approve', [EventController::class, 'approveJoinRequest'])->name('events.join-requests.approve');
+    Route::post('/events/{event}/join-requests/{user}/decline', [EventController::class, 'declineJoinRequest'])->name('events.join-requests.decline');
     Route::post('/events/{event}/save', [EventController::class, 'save'])->name('events.save');
     Route::post('/events/{event}/play', [EventController::class, 'play'])->name('events.play');
 

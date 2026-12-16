@@ -34,6 +34,9 @@ Route::middleware(['auth:sanctum', UpdateLastSeen::class])->group(function () {
     Route::get('/events/{event}/invites', [ApiController::class, 'eventInvites']);
     Route::post('/events/{event}/invites', [ApiController::class, 'eventInvite']);
     Route::delete('/events/{event}/invites/{userId}', [ApiController::class, 'eventRevokeInvite']);
+    Route::post('/events/{event}/join-request', [ApiController::class, 'eventJoinRequest']);
+    Route::post('/events/{event}/join-requests/{userId}/approve', [ApiController::class, 'eventApproveJoinRequest']);
+    Route::post('/events/{event}/join-requests/{userId}/decline', [ApiController::class, 'eventDeclineJoinRequest']);
     Route::get('/events/{event}', [ApiController::class, 'eventShow']);
     Route::patch('/events/{event}', [ApiController::class, 'updateEvent']);
     Route::delete('/events/{event}', [ApiController::class, 'destroyEvent']);

@@ -572,6 +572,7 @@ class ComposerStaticInitf16a31178a3c24abaea8512db1000295
         'App\\Models\\Course' => __DIR__ . '/../..' . '/app/Models/Course.php',
         'App\\Models\\Event' => __DIR__ . '/../..' . '/app/Models/Event.php',
         'App\\Models\\EventInvite' => __DIR__ . '/../..' . '/app/Models/EventInvite.php',
+        'App\\Models\\EventJoinRequest' => __DIR__ . '/../..' . '/app/Models/EventJoinRequest.php',
         'App\\Models\\EventMessage' => __DIR__ . '/../..' . '/app/Models/EventMessage.php',
         'App\\Models\\Follow' => __DIR__ . '/../..' . '/app/Models/Follow.php',
         'App\\Models\\Listing' => __DIR__ . '/../..' . '/app/Models/Listing.php',

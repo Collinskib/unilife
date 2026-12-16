@@ -37,7 +37,28 @@
                     <p class="mt-4 text-uni-ink/80 whitespace-pre-line leading-relaxed">{{ $event->description }}</p>
                 @endif
 
-                @if($event->status === 'active')
+                @if($event->status === 'active' && !$canAccess)
+                    <div class="mt-6 rounded-2xl border border-uni-teal/20 bg-uni-teal/5 p-5">
+                        <p class="font-extrabold">🔒 Invite-only event</p>
+                        <p class="text-sm text-uni-ink/60 mt-1">You can view this because someone shared the link. Ask the organizer to let you in.</p>
+                        @if(!$joinRequest)
+                            <form method="POST" action="{{ route('events.join-request', $event) }}" class="mt-3">@csrf
+                                <button class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-6 py-2 rounded-full font-bold text-sm bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark">✋ Request to join</button>
+                            </form>
+                        @elseif($joinRequest->status === 'pending')
+                            <p class="mt-3 inline-block px-4 py-2 rounded-full text-sm font-bold bg-uni-teal/10 text-uni-teal">⏳ Request pending — the organizer will review it</p>
+                        @else
+                            <form method="POST" action="{{ route('events.join-request', $event) }}" class="mt-3">@csrf
+                                <p class="text-sm text-red-600 font-semibold mb-2">Your previous request was declined.</p>
+                                <button class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-6 py-2 rounded-full font-bold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">Request again</button>
+                            </form>
+                        @endif
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            <a href="{{ route('messages.to', $event->organizer->username ?: $event->organizer->id) }}" class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">Message organizer</a>
+                            <button type="button" id="shareevent" data-url="{{ route('events.show', $event) }}" data-title="{{ $event->title }}" class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">🔗 Share</button>
+                        </div>
+                    </div>
+                @elseif($event->status === 'active')
                     <div class="mt-6 flex flex-wrap items-center gap-2">
                         <form method="POST" action="{{ route('events.rsvp', $event) }}">@csrf<input type="hidden" name="type" value="going">
                             <button class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-6 py-2 rounded-full font-bold text-sm {{ $status==='going' ? 'bg-uni-teal text-uni-gold border border-uni-gold/40' : 'bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark' }}" {{ $event->isFull() && $status!=='going' ? 'disabled title=Event is full' : '' }}>
@@ -106,6 +127,23 @@
 
             <div id="invpick" class="flex flex-col gap-1 mb-3 max-h-64 overflow-y-auto"></div>
 
+            @if($pendingRequests->isNotEmpty())
+                <h3 class="font-extrabold text-sm mb-2 mt-4">⏳ Requests to join <span class="text-uni-ink/40 font-semibold" id="reqcount">{{ $pendingRequests->count() }}</span></h3>
+                <div id="reqlist" class="flex flex-col gap-2 mb-4">
+                    @foreach($pendingRequests as $req)
+                        <div class="flex items-center gap-2 reqrow" data-uid="{{ $req->user->id }}">
+                            <span class="w-8 h-8 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-[10px] font-bold overflow-hidden shrink-0">@if($req->user->avatar)<img src="{{ Storage::url($req->user->avatar) }}" class="w-full h-full object-cover">@else{{ $req->user->initials() }}@endif</span>
+                            <span class="flex-1 text-sm font-semibold">{{ $req->user->name }}@if($req->user->university) <span class="text-uni-ink/40 font-semibold text-xs">· {{ $req->user->university->short_name ?? $req->user->university->name }}</span>@endif</span>
+                            <button type="button" class="text-xs font-extrabold text-uni-teal hover:underline" data-approve="{{ $req->user->id }}" data-name="{{ $req->user->name }}" data-avatar="{{ $req->user->avatar ? Storage::url($req->user->avatar) : '' }}">Approve</button>
+                            <button type="button" class="text-xs font-bold text-red-600 hover:underline" data-decline="{{ $req->user->id }}">Decline</button>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <h3 class="font-extrabold text-sm mb-2 mt-4" id="reqhead" hidden>⏳ Requests to join <span class="text-uni-ink/40 font-semibold" id="reqcount">0</span></h3>
+                <div id="reqlist" class="flex flex-col gap-2 mb-4" hidden></div>
+            @endif
+
             <h3 class="font-extrabold text-sm mb-2">Invited <span class="text-uni-ink/40 font-semibold" id="invcount">{{ $invitees->count() }}</span></h3>
             <div id="invlist" class="flex flex-col gap-2">
                 @forelse($invitees as $inv)
@@ -131,6 +169,34 @@
             function esc(s){var d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML;}
             function invitedIds(){return Array.from(list.querySelectorAll('.invrow')).map(function(r){return r.dataset.uid;});}
             function initials(name){return (name||'?').split(' ').map(function(w){return w[0]||''}).join('').slice(0,2).toUpperCase();}
+            var approveBase='{{ url('/events/'.$event->id.'/join-requests') }}';
+            var reqlist=document.getElementById('reqlist');
+            function bindReqRow(row){
+                row.addEventListener('click',function(ev){
+                    var ap=ev.target.closest('[data-approve]'),dc=ev.target.closest('[data-decline]');
+                    if(ap){
+                        ap.disabled=true;
+                        fetch(approveBase+'/'+ap.getAttribute('data-approve')+'/approve',{method:'POST',headers:{'X-Requested-With':'fetch','Accept':'application/json','X-CSRF-TOKEN':csrf}})
+                            .then(function(r){return r.json();}).then(function(j){
+                                if(j.ok&&j.invitee){
+                                    row.remove();
+                                    var c=document.getElementById('reqcount');if(c)c.textContent=Math.max(0,parseInt(c.textContent)-1);
+                                    var e=document.getElementById('invempty');if(e)e.remove();
+                                    list.insertAdjacentHTML('beforeend',rowHtml(j.invitee.id,j.invitee.name,j.invitee.avatar,true));
+                                    var cnt=document.getElementById('invcount');if(cnt)cnt.textContent=list.querySelectorAll('.invrow').length;
+                                }
+                            }).catch(function(){ap.disabled=false;});
+                    }else if(dc){
+                        if(!confirm('Decline this request?'))return;
+                        dc.disabled=true;
+                        fetch(approveBase+'/'+dc.getAttribute('data-decline')+'/decline',{method:'POST',headers:{'X-Requested-With':'fetch','Accept':'application/json','X-CSRF-TOKEN':csrf}})
+                            .then(function(r){return r.json();}).then(function(j){
+                                if(j.ok){row.remove();var c=document.getElementById('reqcount');if(c)c.textContent=Math.max(0,parseInt(c.textContent)-1);}
+                            }).catch(function(){dc.disabled=false;});
+                    }
+                });
+            }
+            if(reqlist)Array.from(reqlist.querySelectorAll('.reqrow')).forEach(bindReqRow);
             function rowHtml(id,name,avatar,revoke){
                 return '<div class="flex items-center gap-2 invrow" data-uid="'+id+'">'
                     +'<span class="w-8 h-8 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-[10px] font-bold overflow-hidden shrink-0">'

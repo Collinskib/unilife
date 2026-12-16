@@ -184,6 +184,16 @@ class Event extends Model
         return \DB::table('event_user')->where('event_id', $this->id)->where('user_id', $user->id)->exists();
     }
 
+    public function joinRequests()
+    {
+        return $this->hasMany(EventJoinRequest::class);
+    }
+
+    public function joinRequestFor(User $user): ?EventJoinRequest
+    {
+        return $this->joinRequests()->where('user_id', $user->id)->first();
+    }
+
     public function canChat(User $user): bool
     {
         if ($this->user_id === $user->id) {
