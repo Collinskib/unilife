@@ -1032,6 +1032,7 @@ HTML;
 
                 return ! $latest || $latest->lte($del);
             })
+            ->sortByDesc(fn ($c) => $c->latestMessage?->created_at ?? $c->created_at)
             ->map(function ($c) use ($user) {
                 $other = $c->is_group ? null : $c->otherParticipant($user);
 
@@ -1047,7 +1048,7 @@ HTML;
                     'unread' => $c->unreadCountFor($user),
                     'muted' => $c->mutedFor($user),
                 ];
-            })->sortByDesc(fn ($c) => $c['last_message'] ? $c['id'] : 0)->values();
+            })->values();
 
         $going = DB::table('event_user')->where('user_id', $user->id)->where('type', 'going')->pluck('event_id');
         $chatStates = DB::table('event_chat_state')->where('user_id', $user->id)->get()->keyBy('event_id');
