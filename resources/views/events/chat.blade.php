@@ -22,7 +22,7 @@
         <button type="button" class="icon-btn" id="eseldel" title="Delete">🗑</button>
     </div>
     <div class="px-4 py-2 text-sm text-uni-ink/80 bg-uni-gold/15 border-b border-uni-gold/30" id="pinbar" hidden></div>
-    <div class="msgs emsgs" id="emsgs" data-g="{{ $event->id }}" style="max-height:380px;min-height:200px">
+    <div class="msgs emsgs" id="emsgs" data-g="{{ $event->id }}" style="min-height:200px">
         <div class="chat-empty"><p>Say hi to the group 👋</p></div>
     </div>
     @if($event->status !== 'cancelled')
