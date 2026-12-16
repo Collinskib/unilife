@@ -45,6 +45,13 @@
                         <option value="own_university" @selected(old('eligibility')==='own_university')>My university only</option>
                     </select>
                 </div>
+                <div>
+                    <label class="text-sm font-bold">Visibility <span class="font-normal text-uni-ink/50">(required)</span></label>
+                    <select name="visibility" class="mt-1 w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink">
+                        <option value="public" @selected(old('visibility', 'public')==='public')>Public — listed for everyone</option>
+                        <option value="invite" @selected(old('visibility')==='invite')>Invite only — hidden, join via link</option>
+                    </select>
+                </div>
             </div>
         </div>
 

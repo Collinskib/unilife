@@ -1,6 +1,8 @@
 <x-app-layout>
     <x-slot:title>{{ $event->title }}</x-slot:title>
-    <div class="max-w-3xl">
+    <div class="{{ $canChat ? 'max-w-6xl' : 'max-w-3xl' }}">
+    <div class="{{ $canChat ? 'grid lg:grid-cols-2 gap-6 items-start' : '' }}">
+        <div class="min-w-0">
         <div class="uni-card overflow-hidden">
             <div class="p-3 md:p-4 pb-0">
                 @include('partials.image-carousel', [
@@ -17,6 +19,7 @@
                     @if($event->is_paid)<span class="bg-uni-gold text-uni-tealdeep text-xs font-bold px-3 py-1 rounded-full">KSh {{ number_format($event->price) }}</span>@else<span class="bg-green-600/15 text-green-800 text-xs font-bold px-3 py-1 rounded-full">Free</span>@endif
                     <span class="text-xs text-uni-ink/50">{{ $event->eligibility === 'all' ? 'Open to all universities' : ($event->university?->name.' only') }}</span>
                     @if($event->is_editors_pick)<span class="bg-uni-gold text-uni-tealdeep text-xs font-bold px-3 py-1 rounded-full">★ Editor's pick</span>@endif
+                    @if(($event->visibility ?? 'public') === 'invite')<span class="bg-uni-teal text-uni-gold text-xs font-bold px-3 py-1 rounded-full">🔒 Invite only — share the link to invite</span>@endif
                 </div>
                 @if($event->starts_at->isFuture())
                     @php $hoursLeft = now()->diffInHours($event->starts_at, false); @endphp
@@ -78,7 +81,6 @@
             </div>
         </div>
 
-        @if($canChat)<div class="mt-6 rounded-[20px] bg-gradient-to-br from-uni-gold/15 via-transparent to-uni-teal/20 p-[1.5px]"><div class="rounded-[19px] overflow-hidden">@include('events.chat')</div></div>@endif
 
         @if($going->count())
             <div class="mt-6 uni-card p-5">
@@ -96,5 +98,13 @@
                 </div>
             </div>
         @endif
+        </div>{{-- left column: event details --}}
+
+        @if($canChat)
+        <div class="lg:sticky lg:top-4 mt-6 lg:mt-0 min-w-0">
+            <div class="rounded-[20px] bg-gradient-to-br from-uni-gold/15 via-transparent to-uni-teal/20 p-[1.5px]"><div class="rounded-[19px] overflow-hidden">@include('events.chat')</div></div>
+        </div>
+        @endif
+    </div>{{-- grid --}}
     </div>
 </x-app-layout>

@@ -283,7 +283,16 @@ HTML;
     {
         $user = $request->user();
         $query = Event::with(['organizer', 'university'])->withCount('attendees')
-            ->where('status', 'active')->where('starts_at', '>=', now()->subDay());
+            ->where('status', 'active')->where('starts_at', '>=', now()->subDay())
+            ->where(function ($q) use ($user) {
+                $q->where('visibility', 'public')
+                    ->orWhere('user_id', $user->id)
+                    ->orWhereExists(function ($sub) use ($user) {
+                        $sub->select(\DB::raw(1))->from('event_user')
+                            ->whereColumn('event_user.event_id', 'events.id')
+                            ->where('event_user.user_id', $user->id);
+                    });
+            });
         if ($request->query('scope', 'campus') === 'campus' && $user->university_id) {
             $query->where(fn ($q) => $q->where('university_id', $user->university_id)->orWhere('eligibility', 'all'));
         }
@@ -902,6 +911,7 @@ HTML;
             'is_paid' => 'nullable|boolean',
             'price' => 'nullable|numeric|min:0|required_if:is_paid,1',
             'eligibility' => 'required|in:own_university,all',
+            'visibility' => 'nullable|in:public,invite',
             'cover_image' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:5120',
             'gallery_images' => 'nullable|array|max:5',
             'gallery_images.*' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:5120',
@@ -945,6 +955,7 @@ HTML;
             'is_paid' => 'nullable|boolean',
             'price' => 'nullable|numeric|min:0',
             'eligibility' => 'required|in:own_university,all',
+            'visibility' => 'nullable|in:public,invite',
             'cover_image' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:5120',
             'gallery_images' => 'nullable|array|max:5',
             'gallery_images.*' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,heic,heif|max:5120',
@@ -1623,6 +1634,7 @@ HTML;
             $out['location'] = $e->location;
             $out['max_participants'] = $e->max_participants;
             $out['eligibility'] = $e->eligibility;
+            $out['visibility'] = $e->visibility ?? 'public';
             $out['is_paid'] = (bool) $e->is_paid;
             $out['university_id'] = $e->university_id;
         }

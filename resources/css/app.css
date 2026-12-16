@@ -73,6 +73,11 @@
 .composer #micbtn{order:4}
 .composer .send-btn{order:5}
 .composer .attach-chip,.composer .attach-prev,.composer .once-toggle{order:0;flex-basis:100%}
+.composer .attach-chip{background:rgba(255,255,255,.12);color:#fff}
+.composer .attach-chip button{color:#fff}
+.composer .once-toggle{color:rgba(255,255,255,.65)}
+.composer .icon-btn.rec{background:rgba(245,184,0,.2);color:#F5B800}
+
 .icon-btn{border:0;background:none;font-size:19px;line-height:1;padding:6px;border-radius:99px;cursor:pointer;color:var(--chat-ink)}
 .icon-btn:hover{background:rgba(11,61,58,.08)}
 .icon-btn.rec{color:#d33}
