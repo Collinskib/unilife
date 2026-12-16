@@ -665,7 +665,7 @@
       }
       fileInp2.addEventListener('change',function(){
         chip2.hidden=!this.files.length;
-        if(this.files.length)chip2.textContent='📎 '+this.files[0].name;
+        if(this.files.length)chip2.innerHTML='📎 '+esc(this.files[0].name)+' <button type="button" data-attcancel title="Remove attachment">✕</button>';
         syncOnce();syncPrev();syncSend();
       });
       var oncetoggle=document.getElementById('oncetoggle');
@@ -676,7 +676,16 @@
       }
 
       // 🎤 voice notes
-      var mic=document.getElementById('micbtn'),rec=null,recChunks=[],recTimer=null,recStart=0;
+      var mic=document.getElementById('micbtn'),rec=null,recChunks=[],recTimer=null,recStart=0,recDiscard=false;
+      function recChipUI(){
+        chip2.hidden=false;
+        chip2.innerHTML='⏺ '+Math.round((Date.now()-recStart)/1000)+'s recording <button type="button" data-recstop>⏹ Stop</button> <button type="button" data-reccancel title="Discard recording">✕</button>';
+      }
+      chip2.addEventListener('click',function(ev){
+        if(ev.target.closest('[data-recstop]')){if(rec&&rec.state==='recording')rec.stop();return;}
+        if(ev.target.closest('[data-reccancel]')){recDiscard=true;if(rec&&rec.state==='recording')rec.stop();else recDiscard=false;return;}
+        if(ev.target.closest('[data-attcancel]')){fileInp2.value='';chip2.hidden=true;syncOnce();syncPrev();syncSend();}
+      });
       mic.addEventListener('click',function(){
         if(rec&&rec.state==='recording'){rec.stop();return;}
         if(!navigator.mediaDevices||!window.MediaRecorder){return;}
@@ -686,15 +695,15 @@
           rec.onstop=function(){
             stream.getTracks().forEach(function(t){t.stop()});
             clearInterval(recTimer);mic.classList.remove('rec');mic.textContent='🎤';
+            if(recDiscard){recDiscard=false;recChunks=[];chip2.hidden=true;return;}
             var blob=new Blob(recChunks,{type:rec.mimeType||'audio/webm'});
             var ext=(rec.mimeType||'').includes('mp4')?'m4a':(rec.mimeType||'').includes('ogg')?'ogg':'webm';
             var dt=new DataTransfer();dt.items.add(new File([blob],'voice-note.'+ext,{type:blob.type}));
             fileInp2.files=dt.files;fileInp2.dispatchEvent(new Event('change'));
-            chip2.textContent='🎤 voice note ('+Math.round((Date.now()-recStart)/1000)+'s)';
           };
           rec.start();recStart=Date.now();mic.classList.add('rec');mic.textContent='⏹';
-          chip2.hidden=false;chip2.textContent='⏺ recording…';
-          recTimer=setInterval(function(){chip2.textContent='⏺ '+Math.round((Date.now()-recStart)/1000)+'s — tap 🎤 to stop';},1000);
+          recChipUI();
+          recTimer=setInterval(recChipUI,1000);
         }).catch(function(){});
       });
 

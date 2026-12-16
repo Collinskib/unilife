@@ -425,7 +425,15 @@
         var f=efileInp.files[0];
         if(f)echipSet('📎 '+esc(f.name));else echip.hidden=true;
     });
-    var emic=document.getElementById('emicbtn'),erec=null,erecChunks=[],erecTimer=null,erecStart=0;
+    var emic=document.getElementById('emicbtn'),erec=null,erecChunks=[],erecTimer=null,erecStart=0,erecDiscard=false;
+    function erecChipUI(){
+        echip.hidden=false;
+        echip.innerHTML='⏺ '+Math.round((Date.now()-erecStart)/1000)+'s recording <button type="button" data-recstop>⏹ Stop</button> <button type="button" data-reccancel title="Discard recording">✕</button>';
+    }
+    echip.addEventListener('click',function(ev){
+        if(ev.target.closest('[data-recstop]')){if(erec&&erec.state==='recording')erec.stop();return;}
+        if(ev.target.closest('[data-reccancel]')){erecDiscard=true;if(erec&&erec.state==='recording')erec.stop();else erecDiscard=false;}
+    });
     emic.addEventListener('click',function(){
         if(erec&&erec.state==='recording'){erec.stop();return;}
         if(!navigator.mediaDevices||!window.MediaRecorder)return;
@@ -435,6 +443,7 @@
             erec.onstop=function(){
                 stream.getTracks().forEach(function(t){t.stop()});
                 clearInterval(erecTimer);emic.classList.remove('rec');emic.textContent='🎤';
+                if(erecDiscard){erecDiscard=false;erecChunks=[];echip.hidden=true;return;}
                 var blob=new Blob(erecChunks,{type:erec.mimeType||'audio/webm'});
                 var ext=(erec.mimeType||'').includes('mp4')?'m4a':(erec.mimeType||'').includes('ogg')?'ogg':'webm';
                 var dt=new DataTransfer();dt.items.add(new File([blob],'voice-note.'+ext,{type:blob.type}));
@@ -442,8 +451,8 @@
                 echipSet('🎤 voice note ('+Math.round((Date.now()-erecStart)/1000)+'s)');
             };
             erec.start();erecStart=Date.now();emic.classList.add('rec');emic.textContent='⏹';
-            echip.hidden=false;echip.textContent='⏺ recording…';
-            erecTimer=setInterval(function(){echip.textContent='⏺ '+Math.round((Date.now()-erecStart)/1000)+'s — tap ⏹ to stop';},1000);
+            erecChipUI();
+            erecTimer=setInterval(erecChipUI,1000);
         }).catch(function(){});
     });
     var ecomposer=document.getElementById('ecomposer');
