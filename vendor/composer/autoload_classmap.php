@@ -54,6 +54,7 @@ return array(
     'App\\Models\\County' => $baseDir . '/app/Models/County.php',
     'App\\Models\\Course' => $baseDir . '/app/Models/Course.php',
     'App\\Models\\Event' => $baseDir . '/app/Models/Event.php',
+    'App\\Models\\EventInvite' => $baseDir . '/app/Models/EventInvite.php',
     'App\\Models\\EventMessage' => $baseDir . '/app/Models/EventMessage.php',
     'App\\Models\\Follow' => $baseDir . '/app/Models/Follow.php',
     'App\\Models\\Listing' => $baseDir . '/app/Models/Listing.php',
