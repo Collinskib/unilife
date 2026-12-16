@@ -147,7 +147,10 @@ class Event extends Model
 
     public function chatMessages()
     {
-        return $this->hasMany(EventMessage::class)->orderBy('id');
+        // No implicit ordering here: callers order explicitly. An ascending
+        // order on the relation silently won over ->latest('id'), which made
+        // "latest message" lookups return the oldest message instead.
+        return $this->hasMany(EventMessage::class);
     }
 
     // Chat is open to the organizer and anyone marked "going"
