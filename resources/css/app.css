@@ -80,6 +80,10 @@
 .composer .attach-chip button{color:#fff}
 .composer .once-toggle{color:rgba(255,255,255,.65)}
 .composer .icon-btn.rec{background:rgba(245,184,0,.2);color:#F5B800}
+.composer audio,.bubble audio{color-scheme:dark}
+.attach-chip [data-recstop]{background:var(--chat-gold);color:#08302E;border-radius:99px;padding:1px 10px;font-weight:800;margin-left:4px}
+.attach-chip [data-reccancel],.attach-chip [data-attcancel],.attach-chip [data-eattachcancel]{opacity:.75;margin-left:2px}
+
 
 .icon-btn{border:0;background:none;font-size:19px;line-height:1;padding:6px;border-radius:99px;cursor:pointer;color:var(--chat-ink)}
 .icon-btn:hover{background:rgba(11,61,58,.08)}
