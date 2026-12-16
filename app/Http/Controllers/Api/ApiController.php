@@ -343,7 +343,7 @@ HTML;
             ['event_id' => $event->id, 'user_id' => $invitee->id],
             ['invited_by' => $user->id, 'created_at' => now(), 'updated_at' => now()]
         );
-        $invitee->notify(new \App\Notifications\UniLifeNotification(
+        $invitee->notify(new UniLifeNotification(
             'You\'re invited', "{$user->name} invited you to {$event->title}.",
             route('events.show', $event), 'calendar'
         ));
