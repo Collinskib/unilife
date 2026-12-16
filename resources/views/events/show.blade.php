@@ -85,77 +85,125 @@
 
         @if($isOrganizer && ($event->visibility ?? 'public') === 'invite')
         <div class="mt-6 uni-card p-5" id="invitesec">
-            <h2 class="font-extrabold mb-1">Invited people <span class="text-uni-ink/40 text-sm font-semibold">· only they can open this event</span></h2>
-            <div class="relative mb-3">
-                <input id="invq" autocomplete="off" placeholder="Search people to invite…" class="w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink placeholder-uni-ink/40 text-sm px-3 py-2">
-                <div id="invresults" class="absolute left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-lg ring-1 ring-black/10 overflow-hidden z-20" hidden></div>
+            <h2 class="font-extrabold mb-1">Invite people <span class="text-uni-ink/40 text-sm font-semibold">· only invited people can open this event</span></h2>
+            <button type="button" class="btn-mini mb-3" id="invcopy">🔗 Copy invite link</button>
+
+            <div class="inline-flex items-center gap-1 bg-black/5 rounded-full p-1 mb-3" id="invtabs">
+                <button type="button" data-invtab="friends" class="px-4 py-1.5 rounded-full text-xs font-bold bg-uni-teal text-uni-gold">👥 Friends</button>
+                <button type="button" data-invtab="university" class="px-4 py-1.5 rounded-full text-xs font-bold text-uni-ink/60">🏛️ University</button>
+                <button type="button" data-invtab="search" class="px-4 py-1.5 rounded-full text-xs font-bold text-uni-ink/60">🔍 Search</button>
             </div>
+
+            <div id="invuniwrap" class="mb-2" hidden>
+                <select id="invuni" class="w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink text-sm">
+                    <option value="">Pick a university…</option>
+                    @foreach($universities as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach
+                </select>
+            </div>
+            <div class="relative mb-3" id="invsearchwrap" hidden>
+                <input id="invq" autocomplete="off" placeholder="Search people…" class="w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink placeholder-uni-ink/40 text-sm px-3 py-2">
+            </div>
+
+            <div id="invpick" class="flex flex-col gap-1 mb-3 max-h-64 overflow-y-auto"></div>
+
+            <h3 class="font-extrabold text-sm mb-2">Invited <span class="text-uni-ink/40 font-semibold" id="invcount">{{ $invitees->count() }}</span></h3>
             <div id="invlist" class="flex flex-col gap-2">
                 @forelse($invitees as $inv)
                     <div class="flex items-center gap-2 invrow" data-uid="{{ $inv->id }}">
                         <span class="w-8 h-8 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-[10px] font-bold overflow-hidden shrink-0">@if($inv->avatar)<img src="{{ Storage::url($inv->avatar) }}" class="w-full h-full object-cover">@else{{ $inv->initials() }}@endif</span>
                         <span class="flex-1 text-sm font-semibold">{{ $inv->name }}</span>
-                        <form method="POST" action="{{ route('events.invites.revoke', [$event, $inv]) }}" onsubmit="return confirm('Revoke {{ $inv->name }}\'s invite? They will be removed from the event.')">@csrf @method('DELETE')
-                            <button class="text-xs font-bold text-red-600 hover:underline">Revoke</button>
-                        </form>
+                        <button type="button" class="text-xs font-bold text-red-600 hover:underline" data-revoke="{{ $inv->id }}">Revoke</button>
                     </div>
                 @empty
-                    <p class="text-sm text-uni-ink/50" id="invempty">Nobody invited yet — search above to add people.</p>
+                    <p class="text-sm text-uni-ink/50" id="invempty">Nobody invited yet — add people above.</p>
                 @endforelse
             </div>
         </div>
         <script>
         (function(){
-            var q=document.getElementById('invq'),res=document.getElementById('invresults'),list=document.getElementById('invlist'),t=null;
-            var csrf=document.querySelector('meta[name=csrf-token]')?document.querySelector('meta[name=csrf-token]').content:'{{ csrf_token() }}';
-            function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
-            function rowHtml(id,name,avatar){
+            var list=document.getElementById('invlist'),pick=document.getElementById('invpick'),
+                q=document.getElementById('invq'),uni=document.getElementById('invuni'),uniwrap=document.getElementById('invuniwrap'),
+                searchwrap=document.getElementById('invsearchwrap'),tabs=document.getElementById('invtabs'),
+                pickerUrl='{{ route('events.invite-picker', $event) }}',inviteUrl='{{ route('events.invite', $event) }}',
+                revokeBase='{{ url('/events/'.$event->id.'/invites') }}',eventUrl='{{ route('events.show', $event) }}',
+                csrf=document.querySelector('meta[name=csrf-token]')?document.querySelector('meta[name=csrf-token]').content:'{{ csrf_token() }}',
+                mode='friends',deb=null;
+            function esc(s){var d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML;}
+            function invitedIds(){return Array.from(list.querySelectorAll('.invrow')).map(function(r){return r.dataset.uid;});}
+            function initials(name){return (name||'?').split(' ').map(function(w){return w[0]||''}).join('').slice(0,2).toUpperCase();}
+            function rowHtml(id,name,avatar,revoke){
                 return '<div class="flex items-center gap-2 invrow" data-uid="'+id+'">'
                     +'<span class="w-8 h-8 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-[10px] font-bold overflow-hidden shrink-0">'
-                    +(avatar?'<img src="'+esc(avatar)+'" class="w-full h-full object-cover">':esc(name.split(' ').map(function(w){return w[0]||''}).join('').slice(0,2).toUpperCase()))+'</span>'
+                    +(avatar?'<img src="'+esc(avatar)+'" class="w-full h-full object-cover">':esc(initials(name)))+'</span>'
                     +'<span class="flex-1 text-sm font-semibold">'+esc(name)+'</span>'
-                    +'<button type="button" class="text-xs font-bold text-red-600 hover:underline" data-revoke="'+id+'">Revoke</button></div>';
+                    +(revoke?'<button type="button" class="text-xs font-bold text-red-600 hover:underline" data-revoke="'+id+'">Revoke</button>':'')+'</div>';
             }
-            q.addEventListener('input',function(){
-                clearTimeout(t);
-                var v=q.value.trim();
-                if(v.length<2){res.hidden=true;return;}
-                t=setTimeout(function(){
-                    fetch('{{ route('search.suggest') }}?q='+encodeURIComponent(v),{headers:{'X-Requested-With':'fetch'}})
-                        .then(function(r){return r.json()})
-                        .then(function(j){
-                            var people=(j.people||[]).filter(function(p){return p.id&&!list.querySelector('.invrow[data-uid="'+p.id+'"]');});
-                            if(!people.length){res.hidden=true;return;}
-                            res.innerHTML=people.map(function(p){
-                                return '<button type="button" class="w-full text-left px-3 py-2 text-sm hover:bg-uni-gold/15 flex flex-col" data-invite="'+p.id+'" data-name="'+esc(p.name)+'"><b>'+esc(p.name)+'</b><small class="text-uni-ink/50">'+esc(p.sub||'')+'</small></button>';
-                            }).join('');
-                            res.hidden=false;
-                        }).catch(function(){});
-                },250);
-            });
-            res.addEventListener('click',function(ev){
-                var b=ev.target.closest('[data-invite]');if(!b)return;
+            function bumpCount(){var c=document.getElementById('invcount');if(c)c.textContent=list.querySelectorAll('.invrow').length;}
+            function loadPicker(){
+                var ids=invitedIds();
+                var params=[];
+                if(mode==='friends')params.push('source=friends');
+                if(mode==='university'&&uni.value)params.push('university_id='+encodeURIComponent(uni.value));
+                if(mode!=='friends'&&q.value.trim().length>=2)params.push('q='+encodeURIComponent(q.value.trim()));
+                if(mode==='university'&&!uni.value){pick.innerHTML='<p class="text-sm text-uni-ink/45 py-1">Pick a university to see its students.</p>';return;}
+                if(mode==='search'&&q.value.trim().length<2){pick.innerHTML='<p class="text-sm text-uni-ink/45 py-1">Type at least 2 letters to search everyone.</p>';return;}
+                pick.innerHTML='<p class="text-sm text-uni-ink/45 py-1">Loading…</p>';
+                fetch(pickerUrl+(params.length?'?'+params.join('&'):''),{headers:{'X-Requested-With':'fetch'}})
+                    .then(function(r){return r.json()})
+                    .then(function(rows){
+                        rows=(rows||[]).filter(function(p){return ids.indexOf(String(p.id))<0;});
+                        if(!rows.length){pick.innerHTML='<p class="text-sm text-uni-ink/45 py-1">Nobody found.</p>';return;}
+                        pick.innerHTML=rows.map(function(p){
+                            return '<div class="flex items-center gap-2 py-1">'
+                                +'<span class="w-8 h-8 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-[10px] font-bold overflow-hidden shrink-0">'
+                                +(p.avatar?'<img src="'+esc(p.avatar)+'" class="w-full h-full object-cover">':esc(p.initials||initials(p.name)))+'</span>'
+                                +'<span class="flex-1 min-w-0"><b class="block text-sm">'+esc(p.name)+'</b><small class="text-uni-ink/50 block truncate">'+esc(p.sub||'')+'</small></span>'
+                                +'<button type="button" class="text-xs font-extrabold text-uni-teal hover:underline" data-invite="'+p.id+'" data-name="'+esc(p.name)+'">+ Invite</button></div>';
+                        }).join('');
+                    }).catch(function(){pick.innerHTML='<p class="text-sm text-uni-ink/45 py-1">Could not load — try again.</p>';});
+            }
+            function setMode(m){
+                mode=m;
+                tabs.querySelectorAll('[data-invtab]').forEach(function(b){
+                    var on=b.getAttribute('data-invtab')===m;
+                    b.className='px-4 py-1.5 rounded-full text-xs font-bold '+(on?'bg-uni-teal text-uni-gold':'text-uni-ink/60');
+                });
+                uniwrap.hidden=m!=='university';
+                searchwrap.hidden=m==='friends';
+                loadPicker();
+            }
+            tabs.addEventListener('click',function(ev){var b=ev.target.closest('[data-invtab]');if(b)setMode(b.getAttribute('data-invtab'));});
+            uni.addEventListener('change',loadPicker);
+            q.addEventListener('input',function(){clearTimeout(deb);deb=setTimeout(loadPicker,300);});
+            pick.addEventListener('click',function(ev){
+                var b=ev.target.closest('[data-invite]');if(!b||b.disabled)return;
                 b.disabled=true;
                 var fd=new FormData();fd.append('_token',csrf);fd.append('user_id',b.getAttribute('data-invite'));
-                fetch('{{ route('events.invite', $event) }}',{method:'POST',body:fd,headers:{'X-Requested-With':'fetch','Accept':'application/json'}})
+                fetch(inviteUrl,{method:'POST',body:fd,headers:{'X-Requested-With':'fetch','Accept':'application/json'}})
                     .then(function(r){return r.json()})
                     .then(function(j){
                         if(j.ok&&j.invitee){
                             var empty=document.getElementById('invempty');if(empty)empty.remove();
-                            list.insertAdjacentHTML('beforeend',rowHtml(j.invitee.id,j.invitee.name,j.invitee.avatar));
-                        }
-                        res.hidden=true;q.value='';
+                            list.insertAdjacentHTML('beforeend',rowHtml(j.invitee.id,j.invitee.name,j.invitee.avatar,true));
+                            bumpCount();loadPicker();
+                        }else{b.disabled=false;}
                     }).catch(function(){b.disabled=false;});
             });
             list.addEventListener('click',function(ev){
-                var b=ev.target.closest('[data-revoke]');if(!b)return;
+                var b=ev.target.closest('[data-revoke]');if(!b||b.disabled)return;
                 if(!confirm('Revoke this invite? They will be removed from the event.'))return;
                 b.disabled=true;
-                fetch('{{ url('/events/'.$event->id.'/invites') }}/'+b.getAttribute('data-revoke'),{method:'POST',headers:{'X-Requested-With':'fetch','Accept':'application/json','X-CSRF-TOKEN':csrf},body:new URLSearchParams({'_method':'DELETE','_token':csrf})})
-                    .then(function(){var row=list.querySelector('.invrow[data-uid="'+b.getAttribute('data-revoke')+'"]');if(row)row.remove();})
+                fetch(revokeBase+'/'+b.getAttribute('data-revoke'),{method:'POST',headers:{'X-Requested-With':'fetch','Accept':'application/json'},body:new URLSearchParams({'_method':'DELETE','_token':csrf})})
+                    .then(function(){var row=list.querySelector('.invrow[data-uid="'+b.getAttribute('data-revoke')+'"]');if(row)row.remove();bumpCount();})
                     .catch(function(){b.disabled=false;});
             });
-            document.addEventListener('click',function(ev){if(!ev.target.closest('#invq')&&!ev.target.closest('#invresults'))res.hidden=true;});
+            var copyBtn=document.getElementById('invcopy');
+            copyBtn.addEventListener('click',function(){
+                var done=function(){copyBtn.textContent='✓ Link copied';setTimeout(function(){copyBtn.textContent='🔗 Copy invite link';},1600);};
+                if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(eventUrl).then(done,done);}
+                else{var t=document.createElement('textarea');t.value=eventUrl;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();done();}
+            });
+            setMode('friends');
         })();
         </script>
         @endif
