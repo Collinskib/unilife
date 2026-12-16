@@ -120,7 +120,8 @@ class PublicSeoController extends Controller
     {
         $category = $request->query('category');
         $query = Event::with(['university', 'venuePlace'])->withCount('attendees')
-            ->where('status', 'active')->where('starts_at', '>=', now()->subDay());
+            ->where('status', 'active')->where('starts_at', '>=', now()->subDay())
+            ->where('visibility', 'public');
         if ($category && in_array($category, Event::CATEGORIES, true)) {
             $query->where('category', $category);
         }
@@ -144,6 +145,7 @@ class PublicSeoController extends Controller
 
     public function event(Event $event)
     {
+        abort_if(($event->visibility ?? 'public') === 'invite', 404);
         $event->load(['university', 'venuePlace'])->loadCount('attendees');
         $expired = $event->starts_at < now()->subDay() || $event->status !== 'active';
         $usefulDescription = mb_strlen(trim((string) $event->description)) >= 100;

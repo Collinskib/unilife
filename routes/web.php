@@ -90,6 +90,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/events/{event}/cancel', [EventController::class, 'cancel'])->name('events.cancel');
     Route::get('/events/{event}/attendees', [EventController::class, 'attendees'])->name('events.attendees');
     Route::post('/events/{event}/rsvp', [EventController::class, 'rsvp'])->name('events.rsvp');
+    Route::post('/events/{event}/invites', [EventController::class, 'invite'])->name('events.invite');
+    Route::delete('/events/{event}/invites/{user}', [EventController::class, 'revokeInvite'])->name('events.invites.revoke');
     Route::post('/events/{event}/save', [EventController::class, 'save'])->name('events.save');
     Route::post('/events/{event}/play', [EventController::class, 'play'])->name('events.play');
 

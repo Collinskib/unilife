@@ -83,6 +83,83 @@
         </div>
 
 
+        @if($isOrganizer && ($event->visibility ?? 'public') === 'invite')
+        <div class="mt-6 uni-card p-5" id="invitesec">
+            <h2 class="font-extrabold mb-1">Invited people <span class="text-uni-ink/40 text-sm font-semibold">· only they can open this event</span></h2>
+            <div class="relative mb-3">
+                <input id="invq" autocomplete="off" placeholder="Search people to invite…" class="w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink placeholder-uni-ink/40 text-sm px-3 py-2">
+                <div id="invresults" class="absolute left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-lg ring-1 ring-black/10 overflow-hidden z-20" hidden></div>
+            </div>
+            <div id="invlist" class="flex flex-col gap-2">
+                @forelse($invitees as $inv)
+                    <div class="flex items-center gap-2 invrow" data-uid="{{ $inv->id }}">
+                        <span class="w-8 h-8 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-[10px] font-bold overflow-hidden shrink-0">@if($inv->avatar)<img src="{{ Storage::url($inv->avatar) }}" class="w-full h-full object-cover">@else{{ $inv->initials() }}@endif</span>
+                        <span class="flex-1 text-sm font-semibold">{{ $inv->name }}</span>
+                        <form method="POST" action="{{ route('events.invites.revoke', [$event, $inv]) }}" onsubmit="return confirm('Revoke {{ $inv->name }}\'s invite? They will be removed from the event.')">@csrf @method('DELETE')
+                            <button class="text-xs font-bold text-red-600 hover:underline">Revoke</button>
+                        </form>
+                    </div>
+                @empty
+                    <p class="text-sm text-uni-ink/50" id="invempty">Nobody invited yet — search above to add people.</p>
+                @endforelse
+            </div>
+        </div>
+        <script>
+        (function(){
+            var q=document.getElementById('invq'),res=document.getElementById('invresults'),list=document.getElementById('invlist'),t=null;
+            var csrf=document.querySelector('meta[name=csrf-token]')?document.querySelector('meta[name=csrf-token]').content:'{{ csrf_token() }}';
+            function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+            function rowHtml(id,name,avatar){
+                return '<div class="flex items-center gap-2 invrow" data-uid="'+id+'">'
+                    +'<span class="w-8 h-8 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-[10px] font-bold overflow-hidden shrink-0">'
+                    +(avatar?'<img src="'+esc(avatar)+'" class="w-full h-full object-cover">':esc(name.split(' ').map(function(w){return w[0]||''}).join('').slice(0,2).toUpperCase()))+'</span>'
+                    +'<span class="flex-1 text-sm font-semibold">'+esc(name)+'</span>'
+                    +'<button type="button" class="text-xs font-bold text-red-600 hover:underline" data-revoke="'+id+'">Revoke</button></div>';
+            }
+            q.addEventListener('input',function(){
+                clearTimeout(t);
+                var v=q.value.trim();
+                if(v.length<2){res.hidden=true;return;}
+                t=setTimeout(function(){
+                    fetch('{{ route('search.suggest') }}?q='+encodeURIComponent(v),{headers:{'X-Requested-With':'fetch'}})
+                        .then(function(r){return r.json()})
+                        .then(function(j){
+                            var people=(j.people||[]).filter(function(p){return p.id&&!list.querySelector('.invrow[data-uid="'+p.id+'"]');});
+                            if(!people.length){res.hidden=true;return;}
+                            res.innerHTML=people.map(function(p){
+                                return '<button type="button" class="w-full text-left px-3 py-2 text-sm hover:bg-uni-gold/15 flex flex-col" data-invite="'+p.id+'" data-name="'+esc(p.name)+'"><b>'+esc(p.name)+'</b><small class="text-uni-ink/50">'+esc(p.sub||'')+'</small></button>';
+                            }).join('');
+                            res.hidden=false;
+                        }).catch(function(){});
+                },250);
+            });
+            res.addEventListener('click',function(ev){
+                var b=ev.target.closest('[data-invite]');if(!b)return;
+                b.disabled=true;
+                var fd=new FormData();fd.append('_token',csrf);fd.append('user_id',b.getAttribute('data-invite'));
+                fetch('{{ route('events.invite', $event) }}',{method:'POST',body:fd,headers:{'X-Requested-With':'fetch','Accept':'application/json'}})
+                    .then(function(r){return r.json()})
+                    .then(function(j){
+                        if(j.ok&&j.invitee){
+                            var empty=document.getElementById('invempty');if(empty)empty.remove();
+                            list.insertAdjacentHTML('beforeend',rowHtml(j.invitee.id,j.invitee.name,j.invitee.avatar));
+                        }
+                        res.hidden=true;q.value='';
+                    }).catch(function(){b.disabled=false;});
+            });
+            list.addEventListener('click',function(ev){
+                var b=ev.target.closest('[data-revoke]');if(!b)return;
+                if(!confirm('Revoke this invite? They will be removed from the event.'))return;
+                b.disabled=true;
+                fetch('{{ url('/events/'.$event->id.'/invites') }}/'+b.getAttribute('data-revoke'),{method:'POST',headers:{'X-Requested-With':'fetch','Accept':'application/json','X-CSRF-TOKEN':csrf},body:new URLSearchParams({'_method':'DELETE','_token':csrf})})
+                    .then(function(){var row=list.querySelector('.invrow[data-uid="'+b.getAttribute('data-revoke')+'"]');if(row)row.remove();})
+                    .catch(function(){b.disabled=false;});
+            });
+            document.addEventListener('click',function(ev){if(!ev.target.closest('#invq')&&!ev.target.closest('#invresults'))res.hidden=true;});
+        })();
+        </script>
+        @endif
+
         @if($going->count())
             <div class="mt-6 uni-card p-5">
                 <h2 class="font-extrabold mb-3">Who's going</h2>

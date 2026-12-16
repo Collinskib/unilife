@@ -40,6 +40,11 @@ class EventController extends Controller
                         $sub->select(\DB::raw(1))->from('event_user')
                             ->whereColumn('event_user.event_id', 'events.id')
                             ->where('event_user.user_id', $user->id);
+                    })
+                    ->orWhereExists(function ($sub) use ($user) {
+                        $sub->select(\DB::raw(1))->from('event_invites')
+                            ->whereColumn('event_invites.event_id', 'events.id')
+                            ->where('event_invites.user_id', $user->id);
                     });
             });
 
@@ -199,8 +204,9 @@ class EventController extends Controller
 
     public function show(Event $event)
     {
-        $event->load(['organizer.university', 'university', 'venuePlace'])->loadCount('attendees');
         $user = auth()->user();
+        abort_unless($event->canAccess($user), 404);
+        $event->load(['organizer.university', 'university', 'venuePlace'])->loadCount('attendees');
         $going = $event->attendees()->with('university')->limit(12)->get();
 
         return view('events.show', [
@@ -213,6 +219,7 @@ class EventController extends Controller
             'canChat' => $event->canChat($user),
             'chatMuted' => (bool) \DB::table('event_chat_state')
                 ->where('event_id', $event->id)->where('user_id', $user->id)->value('muted'),
+            'invitees' => $event->user_id === $user->id ? $event->invitees()->orderBy('name')->get() : collect(),
         ]);
     }
 
@@ -310,6 +317,40 @@ class EventController extends Controller
         return redirect()->route('events.index')->with('status', 'Event cancelled.');
     }
 
+    public function invite(Request $request, Event $event)
+    {
+        abort_unless($event->user_id === $request->user()->id || $request->user()->role === 'admin', 403);
+        $data = $request->validate(['user_id' => 'required|exists:users,id']);
+        $invitee = User::findOrFail($data['user_id']);
+        abort_if($invitee->id === $event->user_id, 422, 'You organize this event.');
+
+        DB::table('event_invites')->updateOrInsert(
+            ['event_id' => $event->id, 'user_id' => $invitee->id],
+            ['invited_by' => $request->user()->id, 'created_at' => now(), 'updated_at' => now()]
+        );
+        $invitee->notify(new UniLifeNotification(
+            'You\'re invited', "{$request->user()->name} invited you to {$event->title}.",
+            route('events.show', $event), 'calendar'
+        ));
+
+        return $request->expectsJson()
+            ? response()->json(['ok' => true, 'invitee' => ['id' => $invitee->id, 'name' => $invitee->name, 'avatar' => $invitee->avatar ? Storage::url($invitee->avatar) : null, 'initials' => $invitee->initials()]])
+            : back()->with('status', "{$invitee->name} invited.");
+    }
+
+    public function revokeInvite(Request $request, Event $event, User $user)
+    {
+        abort_unless($event->user_id === $request->user()->id || $request->user()->role === 'admin', 403);
+
+        DB::table('event_invites')->where(['event_id' => $event->id, 'user_id' => $user->id])->delete();
+        // Revoking cuts access completely — participation rows go too.
+        DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id])->delete();
+
+        return $request->expectsJson()
+            ? response()->json(['ok' => true])
+            : back()->with('status', "Invite revoked for {$user->name}.");
+    }
+
     public function attendees(Event $event)
     {
         abort_unless($event->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
@@ -321,6 +362,7 @@ class EventController extends Controller
     {
         $request->validate(['type' => 'required|in:going,interested']);
         $user = $request->user();
+        abort_unless($event->canAccess($user), 404);
         $type = $request->input('type');
 
         $exists = DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id, 'type' => $type])->exists();

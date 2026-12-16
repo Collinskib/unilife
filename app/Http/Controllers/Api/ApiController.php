@@ -291,6 +291,11 @@ HTML;
                         $sub->select(\DB::raw(1))->from('event_user')
                             ->whereColumn('event_user.event_id', 'events.id')
                             ->where('event_user.user_id', $user->id);
+                    })
+                    ->orWhereExists(function ($sub) use ($user) {
+                        $sub->select(\DB::raw(1))->from('event_invites')
+                            ->whereColumn('event_invites.event_id', 'events.id')
+                            ->where('event_invites.user_id', $user->id);
                     });
             });
         if ($request->query('scope', 'campus') === 'campus' && $user->university_id) {
@@ -316,8 +321,51 @@ HTML;
             ->map(fn ($e) => $this->eventJson($e, $user)));
     }
 
+    public function eventInvites(Request $request, Event $event)
+    {
+        $user = $request->user();
+        abort_unless($event->user_id === $user->id || $user->role === 'admin', 403);
+
+        return response()->json($event->invitees()->orderBy('name')->get()
+            ->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'avatar' => $this->mediaUrl($u->avatar)]));
+    }
+
+    public function eventInvite(Request $request, Event $event)
+    {
+        $user = $request->user();
+        abort_unless($event->user_id === $user->id || $user->role === 'admin', 403);
+        $data = $request->validate(['user_id' => 'required|exists:users,id']);
+        $invitee = \App\Models\User::findOrFail($data['user_id']);
+        abort_if($invitee->id === $event->user_id, 422, 'You organize this event.');
+
+        DB::table('event_invites')->updateOrInsert(
+            ['event_id' => $event->id, 'user_id' => $invitee->id],
+            ['invited_by' => $user->id, 'created_at' => now(), 'updated_at' => now()]
+        );
+        $invitee->notify(new \App\Notifications\UniLifeNotification(
+            'You\'re invited', "{$user->name} invited you to {$event->title}.",
+            route('events.show', $event), 'calendar'
+        ));
+
+        return response()->json(['ok' => true, 'invitee' => ['id' => $invitee->id, 'name' => $invitee->name, 'username' => $invitee->username, 'avatar' => $this->mediaUrl($invitee->avatar)]], 201);
+    }
+
+    public function eventRevokeInvite(Request $request, Event $event, int $userId)
+    {
+        $user = $request->user();
+        abort_unless($event->user_id === $user->id || $user->role === 'admin', 403);
+
+        DB::table('event_invites')->where(['event_id' => $event->id, 'user_id' => $userId])->delete();
+        // Revoking cuts access completely — participation rows go too.
+        DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $userId])->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
     public function eventShow(Request $request, Event $event)
     {
+        abort_unless($event->canAccess($request->user()), 404);
+
         return response()->json($this->eventJson($event->load(['organizer', 'university'])->loadCount('attendees'), $request->user(), true));
     }
 
@@ -326,6 +374,7 @@ HTML;
     {
         $request->validate(['type' => 'required|in:going,interested']);
         $user = $request->user();
+        abort_unless($event->canAccess($user), 404);
         $type = $request->input('type');
 
         $exists = DB::table('event_user')->where(['event_id' => $event->id, 'user_id' => $user->id, 'type' => $type])->exists();
@@ -1638,6 +1687,10 @@ HTML;
             $out['visibility'] = $e->visibility ?? 'public';
             $out['is_paid'] = (bool) $e->is_paid;
             $out['university_id'] = $e->university_id;
+            if ($user && $e->user_id === $user->id) {
+                $out['invitees'] = $e->invitees()->orderBy('name')->get()
+                    ->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'avatar' => $this->mediaUrl($u->avatar)])->all();
+            }
         }
 
         return $out;

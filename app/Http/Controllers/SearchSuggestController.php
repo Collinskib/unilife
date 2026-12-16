@@ -33,6 +33,7 @@ class SearchSuggestController extends Controller
             ->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('username', 'like', $like))
             ->orderBy('name')->limit(5)->get()
             ->map(fn ($u) => [
+                'id' => $u->id,
                 'name' => $u->name,
                 'sub' => trim(($u->course ?? '').($u->university ? ' · '.$u->university->displayName() : ''), ' ·'),
                 'url' => route('people.show', $u->username ?: $u->id),

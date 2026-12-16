@@ -154,6 +154,36 @@ class Event extends Model
     }
 
     // Chat is open to the organizer and anyone marked "going"
+    public function invites()
+    {
+        return $this->hasMany(EventInvite::class);
+    }
+
+    public function invitees()
+    {
+        return $this->belongsToMany(User::class, 'event_invites')->withTimestamps();
+    }
+
+    /**
+     * Invite-only events are visible to the organizer, invitees, and anyone
+     * already participating (going/interested/saved — they may have joined
+     * while the event was still public). Public events are open to all.
+     */
+    public function canAccess(User $user): bool
+    {
+        if (($this->visibility ?? 'public') !== 'invite') {
+            return true;
+        }
+        if ($this->user_id === $user->id) {
+            return true;
+        }
+        if ($this->invites()->where('user_id', $user->id)->exists()) {
+            return true;
+        }
+
+        return \DB::table('event_user')->where('event_id', $this->id)->where('user_id', $user->id)->exists();
+    }
+
     public function canChat(User $user): bool
     {
         if ($this->user_id === $user->id) {
