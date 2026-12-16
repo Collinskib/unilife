@@ -370,7 +370,7 @@ HTML;
         abort_if($event->canAccess($user), 422, 'You already have access.');
 
         $existing = EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $user->id])->first();
-        if (!$existing || $existing->status !== 'pending') {
+        if (! $existing || $existing->status !== 'pending') {
             EventJoinRequest::updateOrCreate(
                 ['event_id' => $event->id, 'user_id' => $user->id],
                 ['status' => 'pending']
