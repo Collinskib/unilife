@@ -55,6 +55,7 @@
                         </form>
                         <a href="{{ route('messages.to', $event->organizer->username ?: $event->organizer->id) }}" class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">Message organizer</a>
                         <a href="{{ $event->calendarUrl() }}" target="_blank" rel="noopener" class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">📅 Add to Google Calendar</a>
+                        <button type="button" id="shareevent" data-url="{{ route('events.show', $event) }}" data-title="{{ $event->title }}" class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-5 py-2 rounded-full font-semibold text-sm border border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold">🔗 Share</button>
                     </div>
                 @endif
 
@@ -107,4 +108,16 @@
         @endif
     </div>{{-- grid --}}
     </div>
+    <script>
+    (function(){
+        var b=document.getElementById('shareevent');if(!b)return;
+        b.addEventListener('click',function(){
+            var url=b.dataset.url,title=b.dataset.title;
+            if(navigator.share){navigator.share({title:title,url:url}).catch(function(){});return;}
+            var done=function(){b.textContent='✓ Link copied';setTimeout(function(){b.textContent='🔗 Share';},1600);};
+            if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done,done);}
+            else{var t=document.createElement('textarea');t.value=url;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();done();}
+        });
+    })();
+    </script>
 </x-app-layout>
