@@ -28,11 +28,22 @@
     @if($event->status !== 'cancelled')
     <form class="composer" id="ecomposer">
         @csrf
+        <input type="file" id="eattach" hidden
+               accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,video/3gpp,audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/webm,audio/wav,.m4a,.mp3,.aac,.ogg,.opus,.wav,.pdf,.doc,.docx,.txt,.csv,.xls,.xlsx,.ppt,.pptx,.zip">
         <button type="button" class="icon-btn" data-pop-btn="#eemojipop" title="Add an emoji" aria-label="Emoji">😊</button>
         <span class="attach-chip" id="eeditchip" hidden>✏️ Editing message <button type="button" id="eeditcancel" title="Cancel edit">✕</button></span>
         <span class="attach-chip" id="ereplychip" hidden>↩ <span id="ereplytxt"></span> <button type="button" id="ereplycancel" title="Cancel reply">✕</button></span>
-        <input name="body" id="emsg" autocomplete="off" maxlength="1000" placeholder="Message the group…" required>
+        <span class="attach-chip" id="eattachchip" hidden></span>
+        <input name="body" id="emsg" autocomplete="off" maxlength="1000" placeholder="Message the group…">
+        <button type="button" class="icon-btn" data-pop-btn="#eattachpop" title="Attach a photo or file" aria-label="Attach" aria-haspopup="menu">📎</button>
+        <button type="button" class="icon-btn" id="emicbtn" title="Record a voice note" aria-label="Record a voice note">🎤</button>
         <button type="submit" class="send-btn">Send</button>
+        <div class="pickpop" id="eattachpop" hidden role="menu" aria-label="Attach">
+            <button type="button" class="pickitem" data-accept="image/jpeg,image/png,image/webp">🖼️<span>Photo</span></button>
+            <button type="button" class="pickitem" data-accept="video/mp4,video/webm,video/quicktime,video/3gpp">🎬<span>Video</span></button>
+            <button type="button" class="pickitem" data-accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/webm,audio/wav,.m4a,.mp3,.aac,.ogg,.opus,.wav">🎵<span>Audio</span></button>
+            <button type="button" class="pickitem" data-accept=".pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip">📄<span>File</span></button>
+        </div>
         <div class="pickpop emojipop" id="eemojipop" hidden>
             <div class="emojigrid">
             @foreach(['😀','😂','🤣','😊','😍','🥰','😘','😜','🤔','😎','🥳','😅','😢','😭','😡','🙄','😴','🤗','👍','👎','🙏','👏','🙌','💪','🤝','✌️','👌','🔥','❤️','💛','💚','💙','💜','🤍','💔','💯','🎉','🎊','🎂','🍾','🥂','⚽','🏀','🎵','🎶','🇰🇪','☕','🍵','🍛','🥑','🍍','📱','📚','✅','⭐','🌙','☀️','🌈'] as $e)
@@ -399,6 +410,42 @@
             try{emsgInp.value.trim()?localStorage.setItem(edraftKey,emsgInp.value):localStorage.removeItem(edraftKey);}catch(e){}
         });
     }
+    // 📎 attachments + 🎤 voice notes — same backend fields as private chat
+    var efileInp=document.getElementById('eattach'),echip=document.getElementById('eattachchip');
+    function echipSet(html){echip.hidden=false;echip.innerHTML=html+' <button type="button" data-eattachcancel title="Remove attachment">✕</button>';}
+    function efileClear(){efileInp.value='';echip.hidden=true;}
+    echip.addEventListener('click',function(ev){if(ev.target.hasAttribute('data-eattachcancel'))efileClear();});
+    document.getElementById('eattachpop').addEventListener('click',function(ev){
+        var pi=ev.target.closest('.pickitem');if(!pi)return;
+        efileInp.accept=pi.getAttribute('data-accept');
+        document.getElementById('eattachpop').hidden=true;
+        efileInp.click();
+    });
+    efileInp.addEventListener('change',function(){
+        var f=efileInp.files[0];
+        if(f)echipSet('📎 '+esc(f.name));else echip.hidden=true;
+    });
+    var emic=document.getElementById('emicbtn'),erec=null,erecChunks=[],erecTimer=null,erecStart=0;
+    emic.addEventListener('click',function(){
+        if(erec&&erec.state==='recording'){erec.stop();return;}
+        if(!navigator.mediaDevices||!window.MediaRecorder)return;
+        navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+            erec=new MediaRecorder(stream);erecChunks=[];
+            erec.ondataavailable=function(e){if(e.data.size)erecChunks.push(e.data);};
+            erec.onstop=function(){
+                stream.getTracks().forEach(function(t){t.stop()});
+                clearInterval(erecTimer);emic.classList.remove('rec');emic.textContent='🎤';
+                var blob=new Blob(erecChunks,{type:erec.mimeType||'audio/webm'});
+                var ext=(erec.mimeType||'').includes('mp4')?'m4a':(erec.mimeType||'').includes('ogg')?'ogg':'webm';
+                var dt=new DataTransfer();dt.items.add(new File([blob],'voice-note.'+ext,{type:blob.type}));
+                efileInp.files=dt.files;
+                echipSet('🎤 voice note ('+Math.round((Date.now()-erecStart)/1000)+'s)');
+            };
+            erec.start();erecStart=Date.now();emic.classList.add('rec');emic.textContent='⏹';
+            echip.hidden=false;echip.textContent='⏺ recording…';
+            erecTimer=setInterval(function(){echip.textContent='⏺ '+Math.round((Date.now()-erecStart)/1000)+'s — tap ⏹ to stop';},1000);
+        }).catch(function(){});
+    });
     var ecomposer=document.getElementById('ecomposer');
     if(ecomposer)ecomposer.addEventListener('submit',function(ev){
         ev.preventDefault();
@@ -413,14 +460,17 @@
                 .then(function(j){if(j.ok){if(bub)applyEdit(bub,eb);clearEdit();inp.value='';try{localStorage.removeItem(edraftKey);}catch(e){}inp.focus();}});
             return;
         }
-        if(!body)return;
+        var att=efileInp.files[0];
+        if(!body&&!att)return;
         var sfd=new FormData();
         sfd.append('_token',csrf);sfd.append('body',body);
+        if(att)sfd.append('attach',att);
         if(replyTo)sfd.append('reply_to',replyTo);
         fetch(apiUrl,{method:'POST',body:sfd})
             .then(function(r){return r.json()})
             .then(function(j){
-                if(j.ok&&j.message){add(j.message);last=Math.max(last,+j.message.id);inp.value='';try{localStorage.removeItem(edraftKey);}catch(e){}clearReply();chatPinned=true;stickBottom();inp.focus();}
+                if(j.ok&&j.message){add(j.message);last=Math.max(last,+j.message.id);inp.value='';efileClear();try{localStorage.removeItem(edraftKey);}catch(e){}clearReply();chatPinned=true;stickBottom();inp.focus();}
+                else if(j.error){echipSet('⚠ '+j.error);}
             });
     });
     document.addEventListener('click',function(ev){

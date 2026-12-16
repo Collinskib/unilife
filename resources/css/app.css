@@ -69,8 +69,8 @@
 .composer .icon-btn:hover{background:rgba(255,255,255,.1)}
 .composer [data-pop-btn="#emojipop"],.composer [data-pop-btn="#eemojipop"]{order:1}
 .composer #msgbody,.composer #emsg{order:2}
-.composer [data-pop-btn="#attachpop"]{order:3}
-.composer #micbtn{order:4}
+.composer [data-pop-btn="#attachpop"],.composer [data-pop-btn="#eattachpop"]{order:3}
+.composer #micbtn,.composer #emicbtn{order:4}
 .composer .send-btn{order:5}
 .composer .attach-chip,.composer .attach-prev,.composer .once-toggle{order:0;flex-basis:100%}
 .echat .emsgs{max-height:380px}
