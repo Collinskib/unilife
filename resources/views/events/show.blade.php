@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot:title>{{ $event->title }}</x-slot:title>
-    <div class="{{ $canChat ? 'max-w-6xl' : 'max-w-3xl' }}">
-    <div class="{{ $canChat ? 'grid lg:grid-cols-2 gap-6 items-start' : '' }}">
+    <div class="{{ $canChat ? 'max-w-7xl' : 'max-w-3xl' }}">
+    <div class="{{ $canChat ? 'grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-6 items-start' : '' }}">
         <div class="min-w-0">
         <div class="uni-card overflow-hidden">
             <div class="p-3 md:p-4 pb-0">
