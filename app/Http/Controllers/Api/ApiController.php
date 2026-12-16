@@ -362,10 +362,65 @@ HTML;
         return response()->json(['ok' => true]);
     }
 
+    public function eventJoinRequest(Request $request, Event $event)
+    {
+        $user = $request->user();
+        abort_unless(($event->visibility ?? 'public') === 'invite', 422, 'This event is public.');
+        abort_if($event->canAccess($user), 422, 'You already have access.');
+
+        $existing = \App\Models\EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $user->id])->first();
+        if (!$existing || $existing->status !== 'pending') {
+            \App\Models\EventJoinRequest::updateOrCreate(
+                ['event_id' => $event->id, 'user_id' => $user->id],
+                ['status' => 'pending']
+            );
+            $event->organizer->notify(new UniLifeNotification(
+                'Join request', "{$user->name} asked to join {$event->title}.",
+                route('events.show', $event).'#invitesec', 'users'
+            ));
+        }
+
+        return response()->json(['ok' => true, 'join_request' => 'pending'], 201);
+    }
+
+    public function eventApproveJoinRequest(Request $request, Event $event, int $userId)
+    {
+        $me = $request->user();
+        abort_unless($event->user_id === $me->id || $me->role === 'admin', 403);
+        $invitee = \App\Models\User::findOrFail($userId);
+
+        \App\Models\EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $userId])->delete();
+        DB::table('event_invites')->updateOrInsert(
+            ['event_id' => $event->id, 'user_id' => $userId],
+            ['invited_by' => $me->id, 'created_at' => now(), 'updated_at' => now()]
+        );
+        $invitee->notify(new UniLifeNotification(
+            'Request approved', "{$me->name} approved your request to join {$event->title}.",
+            route('events.show', $event), 'calendar'
+        ));
+
+        return response()->json(['ok' => true, 'invitee' => ['id' => $invitee->id, 'name' => $invitee->name, 'avatar' => $this->mediaUrl($invitee->avatar)]]);
+    }
+
+    public function eventDeclineJoinRequest(Request $request, Event $event, int $userId)
+    {
+        $me = $request->user();
+        abort_unless($event->user_id === $me->id || $me->role === 'admin', 403);
+
+        \App\Models\EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $userId])
+            ->update(['status' => 'declined']);
+        \App\Models\User::find($userId)?->notify(new UniLifeNotification(
+            'Request declined', "Your request to join {$event->title} was declined.",
+            null, 'calendar'
+        ));
+
+        return response()->json(['ok' => true]);
+    }
+
     public function eventShow(Request $request, Event $event)
     {
-        abort_unless($event->canAccess($request->user()), 404);
-
+        // Invite-only events are viewable via the direct link; RSVP/chat access
+        // still requires an invite. Non-invited viewers can request to join.
         return response()->json($this->eventJson($event->load(['organizer', 'university'])->loadCount('attendees'), $request->user(), true));
     }
 
@@ -1687,9 +1742,16 @@ HTML;
             $out['visibility'] = $e->visibility ?? 'public';
             $out['is_paid'] = (bool) $e->is_paid;
             $out['university_id'] = $e->university_id;
+            if ($user) {
+                $out['can_access'] = $e->canAccess($user);
+                $jr = $e->joinRequestFor($user);
+                $out['join_request'] = $jr?->status;
+            }
             if ($user && $e->user_id === $user->id) {
                 $out['invitees'] = $e->invitees()->orderBy('name')->get()
                     ->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'avatar' => $this->mediaUrl($u->avatar)])->all();
+                $out['pending_requests'] = $e->joinRequests()->with('user.university')->where('status', 'pending')->latest()->get()
+                    ->map(fn ($r) => ['id' => $r->user->id, 'name' => $r->user->name, 'avatar' => $this->mediaUrl($r->user->avatar), 'university' => $r->user->university?->short_name ?? $r->user->university?->name])->all();
             }
         }
 
