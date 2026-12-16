@@ -19,7 +19,7 @@ class Event extends Model
     protected $fillable = [
         'user_id', 'university_id', 'title', 'description', 'category',
         'cover_image', 'gallery_images', 'cover_video', 'starts_at', 'ends_at', 'venue', 'venue_id', 'location',
-        'max_participants', 'is_paid', 'price', 'eligibility', 'status',
+        'max_participants', 'is_paid', 'price', 'eligibility', 'visibility', 'status',
         'is_editors_pick',
     ];
 

@@ -1,5 +1,5 @@
 @if($canChat)
-<section class="echat mt-6 bg-uni-cream rounded-[20px] ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)] overflow-hidden" id="chat">
+<section class="echat bg-uni-cream rounded-[20px] ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)] overflow-hidden" id="chat">
     <div class="chat-head flex items-center gap-3 px-5 py-3.5 border-b border-uni-ink/10 text-uni-ink" id="ehead">
         <h3 class="font-extrabold">Group chat</h3>
         <small class="text-uni-ink/50">host + everyone going</small>
