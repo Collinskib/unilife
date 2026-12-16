@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use App\Models\County;
 use App\Models\Event;
+use App\Models\EventJoinRequest;
 use App\Models\EventMessage;
 use App\Models\Listing;
 use App\Models\ListingReview;
@@ -335,7 +336,7 @@ HTML;
         $user = $request->user();
         abort_unless($event->user_id === $user->id || $user->role === 'admin', 403);
         $data = $request->validate(['user_id' => 'required|exists:users,id']);
-        $invitee = \App\Models\User::findOrFail($data['user_id']);
+        $invitee = User::findOrFail($data['user_id']);
         abort_if($invitee->id === $event->user_id, 422, 'You organize this event.');
 
         DB::table('event_invites')->updateOrInsert(
@@ -368,9 +369,9 @@ HTML;
         abort_unless(($event->visibility ?? 'public') === 'invite', 422, 'This event is public.');
         abort_if($event->canAccess($user), 422, 'You already have access.');
 
-        $existing = \App\Models\EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $user->id])->first();
+        $existing = EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $user->id])->first();
         if (!$existing || $existing->status !== 'pending') {
-            \App\Models\EventJoinRequest::updateOrCreate(
+            EventJoinRequest::updateOrCreate(
                 ['event_id' => $event->id, 'user_id' => $user->id],
                 ['status' => 'pending']
             );
@@ -387,9 +388,9 @@ HTML;
     {
         $me = $request->user();
         abort_unless($event->user_id === $me->id || $me->role === 'admin', 403);
-        $invitee = \App\Models\User::findOrFail($userId);
+        $invitee = User::findOrFail($userId);
 
-        \App\Models\EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $userId])->delete();
+        EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $userId])->delete();
         DB::table('event_invites')->updateOrInsert(
             ['event_id' => $event->id, 'user_id' => $userId],
             ['invited_by' => $me->id, 'created_at' => now(), 'updated_at' => now()]
@@ -407,9 +408,9 @@ HTML;
         $me = $request->user();
         abort_unless($event->user_id === $me->id || $me->role === 'admin', 403);
 
-        \App\Models\EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $userId])
+        EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $userId])
             ->update(['status' => 'declined']);
-        \App\Models\User::find($userId)?->notify(new UniLifeNotification(
+        User::find($userId)?->notify(new UniLifeNotification(
             'Request declined', "Your request to join {$event->title} was declined.",
             null, 'calendar'
         ));
