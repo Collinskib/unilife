@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\EventJoinRequest;
 use App\Models\Listing;
 use App\Models\University;
 use App\Models\User;
@@ -400,11 +401,11 @@ class EventController extends Controller
         abort_unless(($event->visibility ?? 'public') === 'invite', 422, 'This event is public.');
         abort_if($event->canAccess($user), 422, 'You already have access.');
 
-        $existing = \App\Models\EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $user->id])->first();
+        $existing = EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $user->id])->first();
         if ($existing && $existing->status === 'pending') {
             return back()->with('status', 'Your request is already pending.');
         }
-        \App\Models\EventJoinRequest::updateOrCreate(
+        EventJoinRequest::updateOrCreate(
             ['event_id' => $event->id, 'user_id' => $user->id],
             ['status' => 'pending']
         );
@@ -421,7 +422,7 @@ class EventController extends Controller
         $me = $request->user();
         abort_unless($event->user_id === $me->id || $me->role === 'admin', 403);
 
-        \App\Models\EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $user->id])->delete();
+        EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $user->id])->delete();
         DB::table('event_invites')->updateOrInsert(
             ['event_id' => $event->id, 'user_id' => $user->id],
             ['invited_by' => $me->id, 'created_at' => now(), 'updated_at' => now()]
@@ -439,7 +440,7 @@ class EventController extends Controller
         $me = $request->user();
         abort_unless($event->user_id === $me->id || $me->role === 'admin', 403);
 
-        \App\Models\EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $user->id])
+        EventJoinRequest::where(['event_id' => $event->id, 'user_id' => $user->id])
             ->update(['status' => 'declined']);
         $user->notify(new UniLifeNotification(
             'Request declined', "Your request to join {$event->title} was declined.",
