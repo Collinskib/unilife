@@ -125,9 +125,7 @@ html { scroll-behavior: smooth; }
 .lp-float-1 { top: -1.4rem; left: -1.2rem; animation-delay: .4s; }
 .lp-float-2 { bottom: 1.2rem; right: -1rem; animation-delay: 1.6s; }
 @media (max-width: 1023px) {
-    .lp-hero-visual { display: flex; flex-direction: column; gap: .9rem; }
-    .lp-float { position: static; animation: none; }
-    .lp-hero-visual .lp-fcard { min-width: 0; width: 100%; }
+    .lp-float { display: none; }
 }
 @keyframes lp-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
 .lp-fcard { display: flex; align-items: center; gap: .7rem; min-width: 210px; }

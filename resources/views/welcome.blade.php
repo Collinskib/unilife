@@ -12,7 +12,7 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="UniLife">
     <meta property="og:title" content="UniLife Kenya – Campus Life Is Better Together">
-    <meta property="og:description" content="Discover campus events, meet students who share your interests, buy and sell what you need, and find your next study partner. Your entire university experience, connected in one place.">
+    <meta property="og:description" content="See what's happening around your campus, meet students who share your interests, and buy or sell the things you need, without digging through five WhatsApp groups to do it.">
     <meta property="og:url" content="{{ url('/') }}">
     <meta property="og:image" content="{{ asset('images/landing/hero.jpg') }}">
     <meta name="twitter:card" content="summary_large_image">
@@ -82,8 +82,8 @@
     <div class="lp-container lp-hero-grid">
         <div>
             <span class="lp-eyebrow">For Kenyan university students</span>
-            <h1 class="lp-h1">Campus Life Is Better <span class="grad">Together.</span></h1>
-            <p class="lp-lede">Discover what's happening around your campus, meet students who share your interests, find your next study partner, and buy or sell what you need. Your entire university experience, connected in one place.</p>
+            <h1 class="lp-h1">Campus life is better <span class="grad">together.</span></h1>
+            <p class="lp-lede">See what's happening around your campus, meet students who share your interests, and buy or sell the things you need, without digging through five WhatsApp groups to do it.</p>
             <div class="lp-ctas">
                 <a href="{{ route('register') }}" class="lp-btn lp-btn-primary lp-btn-lg">Join UniLife — Free</a>
                 <a href="#features" class="lp-btn lp-btn-ghost lp-btn-lg">Explore What You Can Do</a>
@@ -195,7 +195,7 @@
     <div class="lp-container lp-center">
         <p class="lp-kicker">What you can do</p>
         <h2 class="lp-h2">Everything happening on campus, in one place.</h2>
-        <p class="lp-sub">Everything about student life on your campus, in one app.</p>
+        <p class="lp-sub">No more noticeboards, group chats and word of mouth. If it matters to students, it ends up here.</p>
     </div>
     <div class="lp-container">
         <div class="lp-features">
@@ -206,7 +206,7 @@
                 </picture></div>
                 <div class="body">
                     <h3>Campus Events</h3>
-                    <p>Discover events, meetups, seminars and activities happening around your university.</p>
+                    <p>Parties, seminars, club meetups, sports. If it's happening at your university, it's here.</p>
                 </div>
             </a>
             <a class="lp-card" id="people" href="{{ route('people.index') }}">
@@ -216,7 +216,7 @@
                 </picture></div>
                 <div class="body">
                     <h3>Find Your People</h3>
-                    <p>Discover and connect with other students in your university community.</p>
+                    <p>Find students in your course, your hostel or your clubs, and connect with them.</p>
                 </div>
             </a>
             <a class="lp-card" id="market" href="{{ route('listings.index') }}">
@@ -226,7 +226,7 @@
                 </picture></div>
                 <div class="body">
                     <h3>Student Marketplace</h3>
-                    <p>Discover textbooks, electronics and other useful items within your student community.</p>
+                    <p>Buy and sell textbooks, electronics and everything else students need, right on campus.</p>
                 </div>
             </a>
             <a class="lp-card" id="study" href="{{ route('study.index') }}">
@@ -236,7 +236,7 @@
                 </picture></div>
                 <div class="body">
                     <h3>Study Together</h3>
-                    <p>Discover study groups, exchange knowledge and learn with other students.</p>
+                    <p>Join a study group, swap notes and get your questions answered before the exam.</p>
                 </div>
             </a>
         </div>
@@ -247,8 +247,8 @@
 <section class="lp-section uni-reveal" id="app">
     <div class="lp-container lp-center">
         <p class="lp-kicker">Inside UniLife</p>
-        <h2 class="lp-h2">Your university. Your community. Your UniLife.</h2>
-        <p class="lp-sub">Here's what it looks like inside the app.</p>
+        <h2 class="lp-h2">Take a look inside.</h2>
+        <p class="lp-sub">Real screens from the app, not mockups.</p>
     </div>
     <div class="lp-container">
         <div class="lp-phones">
@@ -280,8 +280,8 @@
     </picture></div>
     <div class="lp-container inner">
         <p class="lp-kicker">Why UniLife</p>
-        <h2 class="lp-h2">University Is More Than Just Lectures.</h2>
-        <p>It's the friendships you make, the events you attend, the opportunities you discover and the memories you create. UniLife helps bring all those experiences closer together.</p>
+        <h2 class="lp-h2">University is more than lectures.</h2>
+        <p>Ask anyone what they remember after graduation. It's never the lectures. It's the people they met, the events they almost skipped, the random Tuesday nights. UniLife exists for those parts.</p>
         <div class="lp-ctas" style="margin-top:2rem">
             <a href="{{ route('register') }}" class="lp-btn lp-btn-light lp-btn-lg">Join UniLife — Free</a>
         </div>
@@ -292,8 +292,8 @@
 <section class="lp-section uni-reveal" id="how" style="background:rgba(255,255,255,.03)">
     <div class="lp-container lp-center">
         <p class="lp-kicker">Getting started</p>
-        <h2 class="lp-h2">Getting started is easy.</h2>
-        <p class="lp-sub">Three steps and you're in.</p>
+        <h2 class="lp-h2">Up and running in three steps.</h2>
+        <p class="lp-sub">Takes about two minutes.</p>
     </div>
     <div class="lp-container">
         <div class="lp-steps">
@@ -305,12 +305,12 @@
             <div class="lp-step">
                 <div class="n">02</div>
                 <h3>Discover your campus</h3>
-                <p>Events, classmates, listings and study groups for your campus, all in one feed.</p>
+                <p>Your feed fills up with events, classmates, listings and study groups from your campus.</p>
             </div>
             <div class="lp-step">
                 <div class="n">03</div>
                 <h3>Get involved</h3>
-                <p>Join events, follow people, join a study group, sell your old textbooks. That's the idea.</p>
+                <p>Go to events, follow people, join a study group, sell your old textbooks. That's the idea.</p>
             </div>
         </div>
     </div>
@@ -329,7 +329,7 @@
                 <span class="ic">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
                 </span>
-                <div><b>Your university, your community</b><p>Events and people are organised around your campus, so you're always discovering what's relevant to you.</p></div>
+                <div><b>Your university, your community</b><p>Events and people are organised around your campus, so what you see is actually relevant to you.</p></div>
             </div>
             <div class="lp-point">
                 <span class="ic">
@@ -391,8 +391,8 @@
     <div class="lp-container">
         <div class="panel">
             <p class="lp-kicker" style="color:#08302E">Ready when you are</p>
-            <h2>Your Campus Experience Starts Here.</h2>
-            <p>Don't just attend university. Be part of everything happening around you.</p>
+            <h2>Your campus experience starts here.</h2>
+            <p>Sign up in two minutes and see what you've been missing.</p>
             <div class="lp-ctas">
                 <a href="{{ route('register') }}" class="lp-btn lp-btn-ink lp-btn-lg">Join UniLife — It's Free</a>
             </div>
@@ -409,7 +409,7 @@
                     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 1.5 8.25 12 13.5l8.25-4.125v5.25H22.5V8.25L12 3zM5 13.5V18c0 1.66 3.13 3 7 3s7-1.34 7-3v-4.5l-7 3.5-7-3.5z"/></svg>
                     UniLife
                 </a>
-                <p class="desc">Connect. Discover. Belong. The community platform for Kenyan university students.</p>
+                <p class="desc">The community platform for Kenyan university students.</p>
             </div>
             <div>
                 <h4>Explore</h4>

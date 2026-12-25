@@ -3,7 +3,7 @@
      style="position:fixed;left:0;right:0;bottom:0;z-index:70;background:#08302E;color:#fff;border-top:1px solid rgba(255,255,255,.15);padding:.9rem 1rem;box-shadow:0 -8px 30px rgba(0,0,0,.3)">
     <div style="max-width:60rem;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:.75rem">
         <p style="margin:0;flex:1;min-width:240px;font-size:.85rem;line-height:1.5;color:rgba(255,255,255,.85)">
-            We use cookies for analytics (Google Analytics) to understand how UniLife is used.
+            We use cookies for analytics, to understand how UniLife is used.
             See our <a href="{{ route('privacy') }}" style="color:#F5B800;font-weight:700">privacy policy</a>.
         </p>
         <div style="display:flex;gap:.5rem">
