@@ -24,6 +24,11 @@ a.pub-card:hover { transform:translateY(-4px); box-shadow:0 26px 54px -18px rgba
 .pub-card-meta { display:flex; flex-wrap:wrap; gap:.45rem; margin:.8rem 0; }
 .pub-pill { display:inline-flex; align-items:center; gap:.25rem; border-radius:999px; padding:.32rem .65rem; font-size:.74rem; font-weight:800; background:rgba(11,61,58,.08); color:#0B3D3A; }
 .pub-pill.gold { background:rgba(245,184,0,.22); color:#735000; }
+.pub-hero .pub-pill { background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.4); }
+.pub-hero .pub-pill.gold { background:#F5B800; color:#08302E; border-color:#F5B800; }
+a.pub-pill { transition:background .15s ease, color .15s ease; }
+.pub-hero a.pub-pill:hover { background:rgba(255,255,255,.22); color:#fff; }
+.pub-hero a.pub-pill.gold:hover { background:#D9A100; color:#08302E; }
 .pub-media { height:150px; border-radius:16px; overflow:hidden; margin:-.25rem -.25rem 1rem; background:#dde4dc; }
 .pub-media img { width:100%; height:100%; object-fit:cover; }
 .pub-empty { border:1px dashed rgba(255,255,255,.25); color:rgba(255,255,255,.72); border-radius:20px; padding:1.5rem; background:rgba(255,255,255,.05); }

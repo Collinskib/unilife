@@ -8,6 +8,7 @@ use App\Models\StudyQuestion;
 use App\Models\University;
 use App\Models\User;
 use App\Notifications\UniLifeNotification;
+use App\Support\ImageUploads;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -78,7 +79,7 @@ class StudyController extends Controller
             'next_meeting_at' => 'nullable|date',
         ]);
         if ($request->hasFile('cover_image')) {
-            $data['cover_image'] = $request->file('cover_image')->store('study-groups', 'public');
+            $data['cover_image'] = ImageUploads::normalizeAndCompress($request->file('cover_image'))->store('study-groups', 'public');
         }
         $data['created_by'] = $request->user()->id;
         $data['is_public'] = $request->boolean('is_public', true);

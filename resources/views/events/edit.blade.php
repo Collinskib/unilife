@@ -51,13 +51,13 @@
             <p class="text-[11px] font-extrabold uppercase tracking-widest text-uni-teal mb-3">💰 Ticketing</p>
             <div class="flex flex-wrap items-center gap-4">
                 <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="is_paid" value="1" @checked(old('is_paid', $event->is_paid)) class="rounded text-uni-teal accent-uni-gold"> Paid event</label>
-                <div class="flex items-center gap-2"><span class="text-sm text-uni-ink/60">KSh</span><input type="number" name="price" value="{{ old('price', $event->price) }}" min="0" step="0.01" class="w-28 rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink"></div>
+                <div class="flex items-center gap-2"><span class="text-sm text-uni-ink/70">KSh</span><input type="number" name="price" value="{{ old('price', $event->price) }}" min="0" step="0.01" class="w-28 rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink"></div>
             </div>
         </div>
 
         <div class="pt-2 flex items-center gap-3 sticky bottom-3 z-20 md:static">
             <button class="bg-uni-gold text-uni-tealdeep font-extrabold px-6 py-2.5 rounded-full hover:bg-uni-golddark active:scale-95 transition-all shadow-md" data-uni-pop>Save changes</button>
-            <a href="{{ route('events.show', $event) }}" class="px-6 py-2.5 rounded-full font-semibold text-uni-ink/60 hover:text-uni-ink transition">Cancel</a>
+            <a href="{{ route('events.show', $event) }}" class="px-6 py-2.5 rounded-full font-semibold text-uni-ink/70 hover:text-uni-ink transition">Cancel</a>
         </div>
     </form>
 </x-app-layout>

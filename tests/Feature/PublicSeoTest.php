@@ -76,7 +76,7 @@ class PublicSeoTest extends TestCase
         $event = $this->eventFor($this->university());
 
         $this->get('/')->assertOk()
-            ->assertSee('See what\'s happening before you sign up.')
+            ->assertSee('See what\'s happening before you sign up.', false)
             ->assertSee('Campus Open Mic')
             ->assertSee(route('public.events.show', $event), false)
             ->assertSee('Free');
@@ -260,6 +260,7 @@ class PublicSeoTest extends TestCase
             'course' => 'BSc Computer Science',
             'year_of_study' => 1,
             'terms' => 'on',
+            'age_confirmation' => 'on',
         ])->assertRedirect();
 
         $this->assertNotNull($visit->fresh()->converted_user_id);

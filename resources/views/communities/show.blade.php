@@ -18,12 +18,12 @@
 
     <h2 class="font-extrabold mb-3 text-white tracking-tight">Upcoming events <span class="block w-10 h-1 bg-uni-gold rounded-full mt-1"></span></h2>
     <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-3 mb-7">
-        @forelse($events as $e)<a href="{{ route('events.show', $e) }}" class="uni-reveal bg-uni-cream text-uni-ink rounded-[20px] p-4 ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)] hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(0,43,37,0.45)] transition-all duration-300" style="--i:{{ $loop->index % 8 }}"><div class="font-bold text-sm">{{ $e->title }}</div><div class="text-xs text-uni-ink/60 mt-1">{{ $e->starts_at->format('D, j M · g:i A') }}</div></a>@empty<p class="uni-bob text-white/60 text-sm col-span-3">No upcoming events.</p>@endforelse
+        @forelse($events as $e)<a href="{{ route('events.show', $e) }}" class="uni-reveal bg-uni-cream text-uni-ink rounded-[20px] p-4 ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)] hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(0,43,37,0.45)] transition-all duration-300" style="--i:{{ $loop->index % 8 }}"><div class="font-bold text-sm">{{ $e->title }}</div><div class="text-xs text-uni-ink/70 mt-1">{{ $e->starts_at->format('D, j M · g:i A') }}</div></a>@empty<p class="uni-bob text-white/60 text-sm col-span-3">No upcoming events.</p>@endforelse
     </div>
 
     <h2 class="font-extrabold mb-3 text-white tracking-tight">Study groups <span class="block w-10 h-1 bg-uni-gold rounded-full mt-1"></span></h2>
     <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-3 mb-7">
-        @forelse($groups as $g)<div class="uni-reveal bg-uni-cream text-uni-ink rounded-[20px] p-4 ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)] hover:-translate-y-1 transition-all duration-300" style="--i:{{ $loop->index % 8 }}"><div class="font-bold text-sm">{{ $g->name }}</div><div class="text-xs text-uni-ink/60 mt-1">{{ $g->members_count }} members</div></div>@empty<p class="text-white/60 text-sm col-span-3">No study groups yet.</p>@endforelse
+        @forelse($groups as $g)<div class="uni-reveal bg-uni-cream text-uni-ink rounded-[20px] p-4 ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)] hover:-translate-y-1 transition-all duration-300" style="--i:{{ $loop->index % 8 }}"><div class="font-bold text-sm">{{ $g->name }}</div><div class="text-xs text-uni-ink/70 mt-1">{{ $g->members_count }} members</div></div>@empty<p class="text-white/60 text-sm col-span-3">No study groups yet.</p>@endforelse
     </div>
 
     <h2 class="font-extrabold mb-3 text-white tracking-tight">Students <span class="block w-10 h-1 bg-uni-gold rounded-full mt-1"></span></h2>
@@ -32,7 +32,7 @@
             <a href="{{ route('people.show', $s->username ?: $s->id) }}" class="uni-reveal group bg-uni-cream text-uni-ink rounded-[20px] p-3 text-center ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)] hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(0,43,37,0.45)] transition-all duration-300" style="--i:{{ $loop->index % 8 }}">
                 <div class="w-12 h-12 mx-auto rounded-full bg-uni-teal text-uni-gold flex items-center justify-center font-bold overflow-hidden ring-2 ring-uni-gold/40 ring-offset-2 ring-offset-uni-cream transition-all duration-300 group-hover:scale-105 group-hover:ring-uni-gold">@if($s->avatar)<img src="{{ Storage::url($s->avatar) }}" class="w-full h-full object-cover">@else{{ $s->initials() }}@endif</div>
                 <div class="font-bold text-xs mt-2 truncate">{{ $s->name }}</div>
-                <div class="text-[10px] text-uni-ink/60 truncate">{{ $s->course }}</div>
+                <div class="text-[10px] text-uni-ink/70 truncate">{{ $s->course }}</div>
             </a>
         @empty<p class="text-white/60 text-sm col-span-4">No students yet.</p>@endforelse
     </div>

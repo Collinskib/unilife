@@ -60,12 +60,13 @@
             <div class="grid md:grid-cols-2 gap-4">
                 <div>
                     <label class="text-sm font-bold">Starts <span class="font-normal text-uni-ink/50">(required)</span></label>
-                    <input type="datetime-local" name="starts_at" value="{{ old('starts_at') }}" required class="mt-1 w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink">
+                    <input type="datetime-local" name="starts_at" value="{{ old('starts_at') }}" required min="{{ now()->format('Y-m-d\TH:i') }}" class="mt-1 w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink">
                     <x-input-error :messages="$errors->get('starts_at')" class="mt-1" />
                 </div>
                 <div>
                     <label class="text-sm font-bold">Ends</label>
                     <input type="datetime-local" name="ends_at" value="{{ old('ends_at') }}" class="mt-1 w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink">
+                    <p id="durationHint" class="hidden mt-1 text-xs font-semibold text-uni-golddark"></p>
                 </div>
                 <div>
                     <label class="text-sm font-bold">Venue <span class="font-normal text-uni-ink/50">(required)</span></label>
@@ -94,7 +95,7 @@
                     <input type="checkbox" name="is_paid" value="1" @checked(old('is_paid')) class="rounded text-uni-teal accent-uni-gold"> Paid event
                 </label>
                 <div class="flex items-center gap-2">
-                    <span class="text-sm text-uni-ink/60">KSh</span>
+                    <span class="text-sm text-uni-ink/70">KSh</span>
                     <input type="number" name="price" value="{{ old('price') }}" min="0" step="0.01" class="w-28 rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink" placeholder="0.00">
                 </div>
             </div>
@@ -102,7 +103,25 @@
 
         <div class="pt-2 flex items-center gap-3 sticky bottom-3 z-20 md:static">
             <button class="bg-uni-gold text-uni-tealdeep font-extrabold px-6 py-2.5 rounded-full hover:bg-uni-golddark active:scale-95 transition-all shadow-md" data-uni-pop>Publish event</button>
-            <a href="{{ route('events.index') }}" class="px-6 py-2.5 rounded-full font-semibold text-uni-ink/60 hover:text-uni-ink transition">Cancel</a>
+            <a href="{{ route('events.index') }}" class="px-6 py-2.5 rounded-full font-semibold text-uni-ink/70 hover:text-uni-ink transition">Cancel</a>
         </div>
     </form>
+<script>
+    (function(){
+        var st=document.querySelector('input[name=starts_at]'),en=document.querySelector('input[name=ends_at]'),hint=document.getElementById('durationHint');
+        if(!st||!en||!hint)return;
+        function check(){
+            hint.classList.add('hidden');
+            if(!st.value||!en.value)return;
+            var ms=new Date(en.value)-new Date(st.value);
+            if(ms<=0)return;
+            var h=ms/36e5;
+            if(h>12){
+                hint.textContent='⚠ This event runs for '+Math.round(h)+' hours across multiple days — visitors will see both dates. Double-check the end time.';
+                hint.classList.remove('hidden');
+            }
+        }
+        st.addEventListener('change',check);en.addEventListener('change',check);
+    })();
+    </script>
 </x-app-layout>

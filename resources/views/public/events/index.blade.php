@@ -28,7 +28,17 @@
                 <p>{{ $event->venue }}@if($event->location), {{ $event->location }}@endif · {{ \Illuminate\Support\Str::limit($event->description, 170) }}</p>
             </a>
         @empty
-            <div class="pub-empty">No upcoming active public events are currently listed. We do not fabricate event activity; this page stays thin-safe with noindex until genuine events exist.</div>
+            <div class="pub-empty">
+                @if($activeCategory)
+                <p style="margin:0 0 .8rem">No events in this category yet. Check back soon, or browse everything that's happening.</p>
+                @else
+                <p style="margin:0 0 .8rem">No upcoming events yet. Check back soon, or be the first to post one.</p>
+                @endif
+                <div class="pub-actions" style="margin-top:0">
+                    <a class="pub-pill gold" style="text-decoration:none" href="{{ route('public.events.index') }}">Browse all events</a>
+                    <a class="pub-pill gold" style="text-decoration:none" href="{{ route('register') }}">Join UniLife to post one</a>
+                </div>
+            </div>
         @endforelse
         {{ $events->links() }}
     </div>

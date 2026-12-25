@@ -1,5 +1,5 @@
 <x-app-layout>
-    <x-slot:title>Help &amp; Support</x-slot:title>
+    <x-slot:title>Help & Support</x-slot:title>
 
     <div class="max-w-2xl mx-auto">
         <h1 class="text-2xl font-extrabold text-white tracking-tight mb-1">Help &amp; Support <span class="block w-12 h-1.5 bg-uni-gold rounded-full shadow-[0_0_12px_rgba(245,184,0,0.4)] mt-1.5 uni-draw"></span></h1>

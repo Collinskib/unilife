@@ -168,7 +168,11 @@ class EventController extends Controller
             'title' => 'required|string|max:160',
             'description' => 'nullable|string|max:4000',
             'category' => 'required|string',
-            'starts_at' => 'required|date',
+            'starts_at' => ['required', 'date', function ($attribute, $value, $fail) {
+                if (strtotime($value) !== false && \Carbon\Carbon::parse($value)->lt(now()->subMinutes(5))) {
+                    $fail('The event start time cannot be in the past.');
+                }
+            }],
             'ends_at' => 'nullable|date|after_or_equal:starts_at',
             'venue' => 'required|string|max:160',
             'venue_id' => 'nullable|exists:venues,id',

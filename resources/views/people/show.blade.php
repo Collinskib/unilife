@@ -23,7 +23,7 @@
                     </div>
                     <div class="pb-1 flex-1">
                         <h1 class="text-xl md:text-2xl font-extrabold leading-tight">{{ $person->name }} @if($person->is_verified)<span class="text-uni-golddark" title="Verified">✓</span>@endif</h1>
-                        <div class="text-sm text-uni-ink/60">{{ $person->username ? '@'.$person->username : '' }}</div>
+                        <div class="text-sm text-uni-ink/70">{{ $person->username ? '@'.$person->username : '' }}</div>
                     </div>
                 </div>
                 <div class="mt-4 space-y-1 text-sm text-uni-ink/75">
@@ -35,9 +35,9 @@
                     @if($person->interests)<div class="pt-1">💛 {{ $person->interests }}</div>@endif
                 </div>
                 <div class="mt-4 inline-flex items-center gap-5 text-sm bg-uni-ink/[0.06] rounded-full px-4 py-1.5">
-                    <span><strong class="text-uni-golddark">{{ $person->followers_count }}</strong> <span class="text-xs text-uni-ink/60">followers</span></span>
+                    <span><strong class="text-uni-golddark">{{ $person->followers_count }}</strong> <span class="text-xs text-uni-ink/70">followers</span></span>
                     <span class="w-px h-4 bg-uni-ink/15"></span>
-                    <span><strong class="text-uni-golddark">{{ $person->following_count }}</strong> <span class="text-xs text-uni-ink/60">following</span></span>
+                    <span><strong class="text-uni-golddark">{{ $person->following_count }}</strong> <span class="text-xs text-uni-ink/70">following</span></span>
                     @if($mutual)<span class="w-px h-4 bg-uni-ink/15"></span><span class="text-xs text-uni-ink/50">{{ $mutual }} mutual</span>@endif
                 </div>
                 @if($person->id !== auth()->id())
@@ -69,7 +69,7 @@
                 <div class="flex items-center justify-between mb-2">
                     <h2 class="font-extrabold">Stories <span class="block w-10 h-1.5 bg-uni-gold rounded-full mt-1 uni-draw"></span> <span class="text-xs font-normal text-uni-ink/50">(disappear after 24h)</span></h2>
                     @if($person->id === auth()->id())
-                        <form method="POST" action="{{ route('stories.privacy') }}" class="flex items-center gap-1.5 text-xs font-semibold text-uni-ink/60">
+                        <form method="POST" action="{{ route('stories.privacy') }}" class="flex items-center gap-1.5 text-xs font-semibold text-uni-ink/70">
                             @csrf
                             <label for="storyprivacy">Visible to</label>
                             <select id="storyprivacy" name="story_privacy" onchange="this.form.submit()" class="rounded-full border-uni-ink/15 text-xs font-bold px-2 py-1 bg-uni-cream">
@@ -86,7 +86,7 @@
                             <input type="hidden" name="media_type" id="storytype" value="image">
                             <label class="flex flex-col items-center gap-1 cursor-pointer group">
                                 <span class="w-16 h-16 rounded-full bg-uni-cream border-2 border-dashed border-uni-ink/25 flex items-center justify-center text-2xl text-uni-ink/40 group-hover:border-uni-gold group-hover:text-uni-golddark transition">+</span>
-                                <span class="text-[11px] font-semibold text-uni-ink/60">Your story</span>
+                                <span class="text-[11px] font-semibold text-uni-ink/70">Your story</span>
                                 <input type="file" name="media" accept="image/*" class="hidden" data-crop data-crop-aspect="0.5625" id="storyimg">
                                 <input type="file" name="media" accept="video/*" class="hidden" id="storyvid">
                             </label>
@@ -116,7 +116,7 @@
                                     @if($st->media_type === 'video')<span class="absolute inset-0 flex items-center justify-center text-white text-lg drop-shadow">▶</span>@endif
                                 </span>
                             </span>
-                            <span class="text-[11px] font-semibold text-uni-ink/60">{{ $st->created_at->diffForHumans(short: true) }}</span>
+                            <span class="text-[11px] font-semibold text-uni-ink/70">{{ $st->created_at->diffForHumans(short: true) }}</span>
                         </button>
                     @endforeach
                 </div>
@@ -155,7 +155,7 @@
                             <div class="text-[11px] text-uni-ink/50">{{ $post->created_at->diffForHumans() }}</div>
                         </div>
                         @if($post->user_id === auth()->id() || auth()->user()->role === 'admin')
-                            <button type="button" @click="editing = !editing" class="text-uni-ink/40 hover:text-uni-teal text-xs font-bold" x-text="editing ? 'Cancel' : 'Edit'"></button>
+                            <button type="button" @click="editing = !editing" class="text-uni-ink/40 hover:text-uni-teal text-xs font-bold" x-text="editing ? \'Cancel\' : \'Edit\'" aria-label="Edit post"></button>
                             <form method="POST" action="{{ route('posts.destroy', $post) }}" onsubmit="return confirm('Delete this post?')">@csrf @method('DELETE')
                                 <button class="text-uni-ink/30 hover:text-red-600 text-lg leading-none" title="Delete">×</button>
                             </form>
@@ -189,7 +189,7 @@
                                     <span class="font-bold shrink-0">{{ $c->user->name }}:</span>
                                     <span class="flex-1">{{ $c->body }}</span>
                                     @if($c->user_id === auth()->id() || auth()->user()->role === 'admin')
-                                        <form method="POST" action="{{ route('posts.comments.destroy', [$post, $c]) }}" class="shrink-0">@csrf @method('DELETE')<button class="text-uni-ink/30 hover:text-red-600 text-xs">×</button></form>
+                                        <form method="POST" action="{{ route('posts.comments.destroy', [$post, $c]) }}" class="shrink-0">@csrf @method('DELETE')<button class="text-uni-ink/30 hover:text-red-600 text-xs" aria-label="Delete">×</button></form>
                                     @endif
                                 </div>
                             @endforeach
@@ -211,7 +211,7 @@
             <h2 class="font-extrabold mt-6 mb-3">Their events <span class="block w-10 h-1.5 bg-uni-gold rounded-full mt-1 uni-draw"></span></h2>
             <div class="grid sm:grid-cols-2 gap-3">
                 @foreach($events as $e)
-                    <a href="{{ route('events.show', $e) }}" class="uni-card p-4 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(0,43,37,0.5)] transition-all duration-300"><div class="font-bold">{{ $e->title }}</div><div class="text-xs text-uni-ink/60 mt-1">{{ $e->starts_at->format('D, j M · g:i A') }} · {{ $e->venue }}</div></a>
+                    <a href="{{ route('events.show', $e) }}" class="uni-card p-4 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(0,43,37,0.5)] transition-all duration-300"><div class="font-bold">{{ $e->title }}</div><div class="text-xs text-uni-ink/70 mt-1">{{ $e->starts_at->format('D, j M · g:i A') }} · {{ $e->venue }}</div></a>
                 @endforeach
             </div>
         @endif

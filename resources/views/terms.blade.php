@@ -1,4 +1,4 @@
-<x-legal title="Terms of Service">
+<x-legal title="Terms of Use">
     <p>Welcome to UniLife. By creating an account you agree to these terms.</p>
 
     <h2>Who can use UniLife</h2>

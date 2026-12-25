@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\County;
+use App\Models\University;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -9,6 +11,41 @@ use Tests\TestCase;
 class ProfileTest extends TestCase
 {
     use RefreshDatabase;
+
+    private function completeUser(): User
+    {
+        $university = University::create([
+            'name' => 'University of Nairobi',
+            'short_name' => 'UoN',
+            'slug' => 'uon-'.fake()->unique()->numberBetween(100, 999),
+            'type' => 'university',
+        ]);
+        $county = County::firstOrCreate(['name' => 'Nairobi'], ['code' => 47]);
+
+        return User::factory()->create([
+            'username' => 'user_'.fake()->unique()->numberBetween(10000, 99999),
+            'university_id' => $university->id,
+            'county_id' => $county->id,
+            'course' => 'BSc Computer Science',
+            'year_of_study' => 1,
+            'profile_visibility' => 'public',
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function profilePayload(User $user, array $overrides = []): array
+    {
+        return array_merge([
+            'name' => $user->name,
+            'username' => $user->username,
+            'email' => $user->email,
+            'university_id' => $user->university_id,
+            'county_id' => $user->county_id,
+            'course' => $user->course,
+            'year_of_study' => $user->year_of_study,
+            'profile_visibility' => $user->profile_visibility,
+        ], $overrides);
+    }
 
     public function test_profile_page_is_displayed(): void
     {
@@ -23,14 +60,14 @@ class ProfileTest extends TestCase
 
     public function test_profile_information_can_be_updated(): void
     {
-        $user = User::factory()->create();
+        $user = $this->completeUser();
 
         $response = $this
             ->actingAs($user)
-            ->patch('/profile', [
+            ->patch('/profile', $this->profilePayload($user, [
                 'name' => 'Test User',
                 'email' => 'test@example.com',
-            ]);
+            ]));
 
         $response
             ->assertSessionHasNoErrors()
@@ -45,14 +82,13 @@ class ProfileTest extends TestCase
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
     {
-        $user = User::factory()->create();
+        $user = $this->completeUser();
 
         $response = $this
             ->actingAs($user)
-            ->patch('/profile', [
+            ->patch('/profile', $this->profilePayload($user, [
                 'name' => 'Test User',
-                'email' => $user->email,
-            ]);
+            ]));
 
         $response
             ->assertSessionHasNoErrors()

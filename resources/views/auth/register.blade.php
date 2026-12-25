@@ -1,4 +1,4 @@
-<x-guest-layout :wide="true">
+<x-guest-layout :wide="true" title="Create your account">
     @php
         $stepFields = [
             1 => ['name', 'email', 'password', 'password_confirmation', 'terms'],
@@ -77,9 +77,14 @@
                         </div>
                         <label class="signup-terms">
                             <input type="checkbox" name="terms" value="1" required>
-                            <span>I agree to the Terms of Use and consent to my data being processed per the Kenya Data Protection Act.</span>
+                            <span>I agree to the <a href="{{ route('terms') }}" target="_blank" rel="noopener">Terms of Use</a> and <a href="{{ route('privacy') }}" target="_blank" rel="noopener">Privacy Policy</a>, and consent to my data being processed per the Kenya Data Protection Act.</span>
                         </label>
                         <x-input-error :messages="$errors->get('terms')" class="mt-1" />
+                        <label class="signup-terms">
+                            <input type="checkbox" name="age_confirmation" value="1" required>
+                            <span>I confirm that I am 18 years of age or older.</span>
+                        </label>
+                        <x-input-error :messages="$errors->get('age_confirmation')" class="mt-1" />
                     </div>
                 </div>
 
@@ -124,7 +129,7 @@
                         <div class="signup-avatar" id="avatarPrev">
                             <span id="avatarInitial">{{ Str::upper(Str::substr(old('name', ''), 0, 1)) ?: '?' }}</span>
                             <img id="avatarImg" alt="" hidden>
-                            <div class="signup-grid" id="avatarGrid" hidden><i></i><i></i><i></i><i></i></div>
+                            <div class="signup-gridlines" id="avatarGrid" hidden><i></i><i></i><i></i><i></i></div>
                         </div>
                         <div class="signup-zoom">
                             <span>Zoom</span>
@@ -239,17 +244,18 @@
         .signup-avatar{width:150px;height:150px;border-radius:50%;border:4px solid #f5bd00;background:linear-gradient(135deg,#dcebe3,#b4d2c3);overflow:hidden;position:relative;display:grid;place-items:center;color:#0b3d3a;font-size:44px;font-weight:800;touch-action:none;user-select:none}
         .signup-avatar img{width:100%;height:100%;object-fit:cover;transform-origin:center;cursor:grab}
         .signup-avatar.dragging img{cursor:grabbing}
-        .signup-grid{position:absolute;inset:0;border-radius:50%;overflow:hidden;pointer-events:none;opacity:.5}
-        .signup-grid i{position:absolute;background:rgba(255,255,255,.9)}
-        .signup-grid i:nth-child(1),.signup-grid i:nth-child(2){top:0;bottom:0;width:1px}
-        .signup-grid i:nth-child(1){left:33.333%}.signup-grid i:nth-child(2){left:66.666%}
-        .signup-grid i:nth-child(3),.signup-grid i:nth-child(4){left:0;right:0;height:1px}
-        .signup-grid i:nth-child(3){top:33.333%}.signup-grid i:nth-child(4){top:66.666%}
+        .signup-gridlines{position:absolute;inset:0;border-radius:50%;overflow:hidden;pointer-events:none;opacity:.5}
+        .signup-gridlines i{position:absolute;background:rgba(255,255,255,.9)}
+        .signup-gridlines i:nth-child(1),.signup-gridlines i:nth-child(2){top:0;bottom:0;width:1px}
+        .signup-gridlines i:nth-child(1){left:33.333%}.signup-gridlines i:nth-child(2){left:66.666%}
+        .signup-gridlines i:nth-child(3),.signup-gridlines i:nth-child(4){left:0;right:0;height:1px}
+        .signup-gridlines i:nth-child(3){top:33.333%}.signup-gridlines i:nth-child(4){top:66.666%}
         .signup-zoom{width:min(300px,100%);display:flex;align-items:center;gap:12px;margin:14px auto 10px;font-size:13px;color:#637773}
         .signup-zoom input{flex:1;accent-color:#087565}
         .signup-upload{display:inline-flex;align-items:center;gap:8px;color:#00564b;font-weight:800;text-decoration:underline;cursor:pointer;padding:8px}
         .signup-hint{font-size:12px;color:#637773;margin-top:7px}
         .signup-terms{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#24423b;cursor:pointer}
+        .signup-terms a{color:#00564b;font-weight:750}
         .signup-terms input{margin-top:3px;accent-color:#087565}
         .signup-actions{display:flex;gap:12px;margin-top:auto;padding-top:22px}
         .signup-btn{border:0;border-radius:11px;padding:14px 20px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;transition:.18s}
@@ -261,11 +267,12 @@
             .signup-shell{border-radius:0;min-height:100vh}
             .signup-brand{padding:16px 20px}
             .signup-main{padding:22px 18px 24px}
-            .signup-step-label{font-size:10px}.signup-bubble{width:32px;height:32px}
+            .signup-step-label{font-size:11px}.signup-bubble{width:32px;height:32px}
+            .signup-input{font-size:16px}
             .signup-step:not(:last-child):after{top:15px;left:calc(50% + 18px);right:calc(-50% + 18px)}
             .signup-avatar{width:160px;height:160px}
         }
-        @media(max-width:380px){.signup-main{padding-left:14px;padding-right:14px}.signup-step-label{font-size:9px}.signup-bubble{width:29px;height:29px}}
+        @media(max-width:380px){.signup-main{padding-left:14px;padding-right:14px}.signup-step-label{font-size:10px}.signup-bubble{width:29px;height:29px}}
     </style>
 
     <script>

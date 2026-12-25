@@ -14,7 +14,7 @@
         @foreach($stats as $k => $v)
             <a href="{{ $statLinks[$k][0] }}" title="View {{ $statLinks[$k][1] }}" class="bg-uni-cream text-uni-ink rounded-2xl p-4 text-center transition hover:bg-uni-gold/20 hover:shadow-md">
                 <div class="text-2xl font-extrabold">{{ $v }}</div>
-                <div class="text-xs text-uni-ink/60 capitalize">{{ str_replace('_',' ',$k) }}</div>
+                <div class="text-xs text-uni-ink/70 capitalize">{{ str_replace('_',' ',$k) }}</div>
             </a>
         @endforeach
     </div>
@@ -23,7 +23,7 @@
             <h2 class="font-extrabold mb-3">Open reports</h2>
             @forelse($reports as $r)
                 <div class="py-2.5 border-b border-uni-ink/10 last:border-0 flex items-start gap-3">
-                    <div class="flex-1"><div class="text-sm font-bold">{{ $r->reason }}</div><div class="text-xs text-uni-ink/60">by {{ $r->reporter->name }} · {{ $r->reportable_type }} #{{ $r->reportable_id }} · {{ $r->created_at->diffForHumans() }}</div>@if($r->details)<div class="text-xs text-uni-ink/70 mt-1">{{ $r->details }}</div>@endif</div>
+                    <div class="flex-1"><div class="text-sm font-bold">{{ $r->reason }}</div><div class="text-xs text-uni-ink/70">by {{ $r->reporter->name }} · {{ $r->reportable_type }} #{{ $r->reportable_id }} · {{ $r->created_at->diffForHumans() }}</div>@if($r->details)<div class="text-xs text-uni-ink/70 mt-1">{{ $r->details }}</div>@endif</div>
                     <form method="POST" action="{{ route('admin.reports.resolve', $r) }}">@csrf<button class="text-xs font-bold text-green-700 border border-green-300 rounded-full px-3 py-1">Resolve</button></form>
                 </div>
             @empty<p class="text-sm text-uni-ink/50">No open reports 🎉</p>@endforelse
@@ -32,7 +32,7 @@
             <h2 class="font-extrabold mb-3">Latest users</h2>
             @foreach($users as $u)
                 <div class="py-2 border-b border-uni-ink/10 last:border-0 flex items-center gap-3">
-                    <div class="flex-1"><div class="text-sm font-bold">{{ $u->name }}</div><div class="text-xs text-uni-ink/60">{{ $u->university?->displayName() }} · {{ $u->email }}</div></div>
+                    <div class="flex-1"><div class="text-sm font-bold">{{ $u->name }}</div><div class="text-xs text-uni-ink/70">{{ $u->university?->displayName() }} · {{ $u->email }}</div></div>
                     @if($u->role !== 'admin')<form method="POST" action="{{ route('admin.users.suspend', $u) }}">@csrf<button class="text-xs font-bold text-red-600 border border-red-200 rounded-full px-3 py-1">Suspend</button></form>@endif
                 </div>
             @endforeach
@@ -67,7 +67,7 @@
                     @if($e->coverUrl())<img src="{{ $e->coverUrl() }}" class="w-14 h-10 rounded-lg object-cover bg-uni-ink/10" alt="">@else<div class="w-14 h-10 rounded-lg bg-uni-ink/10"></div>@endif
                     <div class="flex-1 min-w-0">
                         <div class="text-sm font-bold truncate">{{ $e->title }}</div>
-                        <div class="text-xs text-uni-ink/60">{{ $e->starts_at?->format('j M Y, g:ia') }} · {{ $e->venue ?: 'no venue' }} · by {{ $e->organizer?->name }} · {{ $e->status }}</div>
+                        <div class="text-xs text-uni-ink/70">{{ $e->starts_at?->format('j M Y, g:ia') }} · {{ $e->venue ?: 'no venue' }} · by {{ $e->organizer?->name }} · {{ $e->status }}</div>
                     </div>
                     <span class="text-xs font-bold text-uni-ink/40">manage ▾</span>
                 </summary>
@@ -122,7 +122,7 @@
                 <summary class="flex items-center gap-3 cursor-pointer list-none">
                     <div class="flex-1 min-w-0">
                         <div class="text-sm font-bold truncate">{{ $v->name }} @if($v->is_featured)<span class="text-uni-golddark">★</span>@endif @unless($v->is_active)<span class="text-xs text-red-600">(hidden)</span>@endunless</div>
-                        <div class="text-xs text-uni-ink/60">{{ $v->location ?: '—' }} · {{ $v->upcoming_events_count }} upcoming · {{ $v->university?->displayName() ?? 'All universities' }}</div>
+                        <div class="text-xs text-uni-ink/70">{{ $v->location ?: '—' }} · {{ $v->upcoming_events_count }} upcoming · {{ $v->university?->displayName() ?? 'All universities' }}</div>
                     </div>
                     <span class="text-xs font-bold text-uni-ink/40">manage ▾</span>
                 </summary>

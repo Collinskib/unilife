@@ -60,10 +60,10 @@ class ProfileController extends Controller
         ]);
         $user = $request->user();
         if ($request->hasFile('avatar')) {
-            $user->avatar = ImageUploads::normalize($request->file('avatar'))->store('avatars', 'public');
+            $user->avatar = ImageUploads::normalizeAndCompress($request->file('avatar'), 800)->store('avatars', 'public');
         }
         if ($request->hasFile('cover_photo')) {
-            $user->cover_photo = ImageUploads::normalize($request->file('cover_photo'))->store('covers', 'public');
+            $user->cover_photo = ImageUploads::normalizeAndCompress($request->file('cover_photo'))->store('covers', 'public');
         }
         $user->save();
 

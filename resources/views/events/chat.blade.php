@@ -308,20 +308,20 @@
     document.getElementById('eselfwd').addEventListener('click',function(){
         var ids=efwdIds();if(!ids.length){exitSel();return;}
         efwdCount.textContent=ids.length+' message'+(ids.length===1?'':'s');
-        efwdList.innerHTML='<p class="text-sm text-uni-ink/60 text-center py-4">Loading chats…</p>';
+        efwdList.innerHTML='<p class="text-sm text-uni-ink/70 text-center py-4">Loading chats…</p>';
         efwdDlg.showModal();
         fetch(efwdTargetsUrl,{headers:{'X-Requested-With':'fetch'}})
             .then(function(r){return r.json()})
             .then(function(j){
                 var ts=(j.targets||[]).filter(function(t){return !(t.type==='event'&&+t.id===CUR_EVENT);});
-                if(!ts.length){efwdList.innerHTML='<p class="text-sm text-uni-ink/60 text-center py-4">No other chats yet.</p>';return;}
+                if(!ts.length){efwdList.innerHTML='<p class="text-sm text-uni-ink/70 text-center py-4">No other chats yet.</p>';return;}
                 efwdList.innerHTML=ts.map(function(t){
                     return '<button type="button" class="pickitem fwdt" data-type="'+t.type+'" data-id="'+t.id+'">'
                         +(t.type==='event'?'🎉':'💬')+'<span><b>'+esc(t.title)+'</b>'
                         +(t.sub?'<small>'+esc(t.sub)+'</small>':'')+'</span></button>';
                 }).join('');
             })
-            .catch(function(){efwdList.innerHTML='<p class="text-sm text-uni-ink/60 text-center py-4">Couldn\'t load chats — close and try again.</p>';});
+            .catch(function(){efwdList.innerHTML='<p class="text-sm text-uni-ink/70 text-center py-4">Couldn\'t load chats — close and try again.</p>';});
     });
     efwdList.addEventListener('click',function(ev){
         var b=ev.target.closest('.fwdt');if(!b||b.disabled)return;

@@ -144,5 +144,6 @@
     </div>
     <div class="lp-container pub-footer-bottom">© {{ date('Y') }} UniLife. Built for Kenyan university students.</div>
 </footer>
+@include('partials.cookie-consent')
 </body>
 </html>

@@ -24,7 +24,7 @@
                             <div class="text-xs text-white/70 mt-0.5">📍 {{ $v->location ?: 'Kenya' }}</div>
                         </div>
                     </div>
-                    @if($v->description)<p class="px-4 pt-3 text-xs text-uni-ink/60 line-clamp-2">{{ $v->description }}</p>@endif
+                    @if($v->description)<p class="px-4 pt-3 text-xs text-uni-ink/70 line-clamp-2">{{ $v->description }}</p>@endif
                     <div class="p-4 pt-2 text-xs font-bold text-uni-teal">What's on →</div>
                 </a>
             @endforeach
@@ -42,7 +42,7 @@
                 @endif
                 <div class="flex-1 min-w-0">
                     <div class="font-bold text-sm truncate">{{ $v->name }}</div>
-                    <div class="text-xs text-uni-ink/60">{{ $v->location ?: 'Kenya' }}@if($v->university) · {{ $v->university->displayName() }}@endif</div>
+                    <div class="text-xs text-uni-ink/70">{{ $v->location ?: 'Kenya' }}@if($v->university) · {{ $v->university->displayName() }}@endif</div>
                 </div>
                 <span class="text-[11px] font-bold text-uni-teal bg-uni-teal/10 rounded-full px-2.5 py-1 shrink-0">{{ $v->upcoming_events_count }} event{{ $v->upcoming_events_count === 1 ? '' : 's' }}</span>
             </a>

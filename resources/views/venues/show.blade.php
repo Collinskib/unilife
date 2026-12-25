@@ -40,7 +40,7 @@
                     @if($event->is_editors_pick)<span class="absolute top-2 left-2 mt-7 bg-uni-gold text-uni-tealdeep text-[10px] font-bold px-2 py-0.5 rounded-full">★ Pick</span>@endif
                     <form method="POST" action="{{ route('events.save', $event) }}" class="absolute top-2 right-2">
                         @csrf
-                        <button class="w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center text-uni-ink/50 hover:text-uni-golddark transition" data-tooltip="{{ $saved ? 'Remove from saved' : 'Save for later' }}"><svg class="w-4 h-4" fill="{{ $saved ? '#F5B800' : 'none' }}" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg></button>
+                        <button class="w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center text-uni-ink/50 hover:text-uni-golddark transition" aria-label="{{ $saved ? 'Remove from saved' : 'Save for later' }}" data-tooltip="{{ $saved ? 'Remove from saved' : 'Save for later' }}"><svg class="w-4 h-4" fill="{{ $saved ? '#F5B800' : 'none' }}" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg></button>
                     </form>
                 </a>
                 <div class="p-4">
@@ -54,7 +54,7 @@
                             <button class="px-4 py-1.5 rounded-full text-sm font-bold transition {{ $st === 'going' ? 'bg-uni-teal text-uni-gold border border-uni-gold/40' : 'bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark' }}">{{ $st === 'going' ? '✓ Joined' : 'Join' }}</button>
                         </form>
                         <form method="POST" action="{{ route('events.play', $event) }}">@csrf
-                            <button class="px-3 py-1.5 rounded-full text-sm font-bold border transition {{ $inPlay ? 'bg-uni-teal text-uni-gold border-uni-gold/40' : 'border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold' }}" data-tooltip="{{ $inPlay ? 'In my weekend' : 'Add to weekend' }}">
+                            <button class="px-3 py-1.5 rounded-full text-sm font-bold border transition {{ $inPlay ? 'bg-uni-teal text-uni-gold border-uni-gold/40' : 'border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold' }}" aria-label="{{ $inPlay ? 'In my weekend' : 'Add to weekend' }}" data-tooltip="{{ $inPlay ? 'In my weekend' : 'Add to weekend' }}">
                                 <svg class="w-4 h-4 inline -mt-0.5" fill="{{ $inPlay ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
                             </button>
                         </form>

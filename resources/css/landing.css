@@ -1,3 +1,4 @@
+@import 'fonts.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -73,8 +74,10 @@ html { scroll-behavior: smooth; }
     padding: .75rem 1.25rem 1.25rem; display: flex; flex-direction: column; gap: .25rem;
 }
 .lp-mobile-menu a { padding: .8rem .9rem; border-radius: 14px; font-weight: 600; color: rgba(255,255,255,.85); text-decoration: none; }
-.lp-mobile-menu a:hover { background: rgba(255,255,255,.1); color: #fff; }
+.lp-mobile-menu a:not(.lp-btn):hover { background: rgba(255,255,255,.1); color: #fff; }
 .lp-mobile-menu .lp-btn { margin-top: .6rem; }
+.lp-mobile-menu a.lp-btn-primary { color: #08302E; }
+.lp-mobile-menu a.lp-btn-primary:hover { color: #08302E; }
 
 /* ---------- Hero ---------- */
 .lp-hero { position: relative; overflow: hidden; }

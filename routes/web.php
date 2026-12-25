@@ -20,6 +20,7 @@ use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicSeoController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SearchSuggestController;
 use App\Http\Controllers\StudyController;
 use App\Http\Controllers\VenueController;
@@ -112,7 +113,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/people/{user}/follow', [PeopleController::class, 'follow'])->name('people.follow');
     Route::post('/people/{user}/block', [PeopleController::class, 'block'])->name('people.block');
 
-    // Command palette suggestions (JSON)
+    // Unified search + command palette suggestions (JSON)
+    Route::get('/search', [SearchController::class, 'index'])->name('search');
     Route::get('/search/suggest', [SearchSuggestController::class, 'index'])->name('search.suggest');
 
     // Marketplace

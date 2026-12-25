@@ -44,6 +44,7 @@ class RegisteredUserController extends Controller
             'avatar' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif,heic,heif', 'max:5120'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'terms' => ['accepted'],
+            'age_confirmation' => ['accepted'],
         ]);
 
         $username = $request->username ?: $this->generateUsername($request->name, $request->email);
@@ -64,7 +65,7 @@ class RegisteredUserController extends Controller
         ]);
 
         if ($request->hasFile('avatar')) {
-            $user->avatar = ImageUploads::normalize($request->file('avatar'))->store('avatars', 'public');
+            $user->avatar = ImageUploads::normalizeAndCompress($request->file('avatar'), 800)->store('avatars', 'public');
             $user->save();
         }
 
