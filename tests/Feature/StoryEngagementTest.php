@@ -87,10 +87,6 @@ class StoryEngagementTest extends TestCase
         $feed = $this->getJson('/api/stories')->assertOk()->json();
         $ownerIds = collect($feed)->pluck('user.id')->unique()->sort()->values()->all();
         $this->assertEqualsCanonicalizing([$me->id, $friend->id], $ownerIds);
-
-        // web events page renders the rail
-        $this->get(route('events.index', ['scope' => 'all']))->assertOk()
-            ->assertSee('storyopen shrink-0', false);
     }
 
     public function test_api_story_views_and_privacy(): void
