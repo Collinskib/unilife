@@ -71,7 +71,7 @@
 
         <div class="bg-uni-cream text-uni-ink rounded-[20px] p-5 ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)]">
             <h2 class="font-extrabold mb-3">{{ $user->password ? 'Change password' : 'Set a password' }}</h2>
-            @unless($user->password)<p class="text-xs text-uni-ink/60 mb-3">You signed up with Google — set a password if you also want to log in with email.</p>@endunless
+            @unless($user->password)<p class="text-xs text-uni-ink/70 mb-3">You signed up with Google — set a password if you also want to log in with email.</p>@endunless
             <form method="POST" action="{{ route('password.update') }}" class="space-y-3">
                 @csrf @method('PUT')
                 @if($user->password)<input type="password" name="current_password" placeholder="Current password" class="w-full rounded-xl bg-black/5 border-none focus:ring-2 focus:ring-uni-gold text-uni-ink placeholder-uni-ink/40 text-sm">@endif
@@ -84,7 +84,7 @@
 
         <div class="bg-uni-cream text-uni-ink rounded-[20px] p-5 ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)]">
             <h2 class="font-extrabold mb-1 text-red-600">Delete account</h2>
-            <p class="text-xs text-uni-ink/60 mb-3">This permanently removes your account and data, per the Kenya Data Protection Act.</p>
+            <p class="text-xs text-uni-ink/70 mb-3">This permanently removes your account and data, per the Kenya Data Protection Act.</p>
             <form method="POST" action="{{ route('profile.destroy') }}" onsubmit="return confirm('Delete your account permanently?')">
                 @csrf @method('DELETE')
                 @if($user->password)

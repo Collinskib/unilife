@@ -5,9 +5,9 @@
         <a href="{{ route('listings.create', ['type' => $type]) }}" class="bg-uni-gold text-uni-tealdeep font-bold text-sm px-4 py-2 rounded-full hover:bg-uni-golddark transition shrink-0">{{ $type === 'product' ? '+ List an Item' : ($type === 'service' ? '+ Offer a Service' : '+ Post Housing') }}</a>
     </div>
 
-    <div class="inline-flex bg-white/5 border border-white/10 rounded-full p-1 mb-5 gap-1">
+    <div class="flex overflow-x-auto max-w-full bg-white/5 border border-white/10 rounded-full p-1 mb-5 gap-1">
         @foreach($types as $t => $label)
-            <a href="{{ route('listings.index', ['type' => $t]) }}" class="px-4 py-1.5 rounded-full text-sm font-bold transition {{ $type === $t ? 'bg-uni-gold text-uni-tealdeep shadow-sm' : 'text-white/60 hover:text-white' }}">{{ $label }}</a>
+            <a href="{{ route('listings.index', ['type' => $t]) }}" class="shrink-0 whitespace-nowrap px-4 py-1.5 rounded-full text-sm font-bold transition {{ $type === $t ? 'bg-uni-gold text-uni-tealdeep shadow-sm' : 'text-white/60 hover:text-white' }}">{{ $label }}</a>
         @endforeach
     </div>
 
@@ -28,8 +28,8 @@
             </select>
             <input type="number" name="max_price" value="{{ $filters['maxPrice'] }}" placeholder="Max KSh" class="bg-uni-cream text-uni-ink rounded-full px-3 py-1.5 text-xs border-0 w-28">
             <select name="scope" onchange="this.form.submit()" class="bg-uni-cream text-uni-ink rounded-full px-3 py-1.5 text-xs border-0">
-                <option value="campus" @selected($filters['scope']==='campus')>My campus</option>
-                <option value="all" @selected($filters['scope']==='all')>All universities</option>
+                <option value="campus" @selected($filters['scope']==='campus')>Show: my campus</option>
+                <option value="all" @selected($filters['scope']==='all')>Show: everywhere</option>
             </select>
         </div>
     </form>
@@ -50,7 +50,7 @@
                 </a>
                 <div class="flex-1 min-w-0 flex flex-col py-1">
                     <a href="{{ route('listings.show', $l) }}" class="font-extrabold text-[16px] leading-snug line-clamp-2 hover:text-uni-teal">{{ $l->title }}</a>
-                    <div class="text-xs text-uni-ink/60 mt-0.5">{{ $type === 'product' ? ucfirst($l->condition).' · ' : '' }}{{ $l->seller?->name ?? 'Student' }} · {{ $l->university?->displayName() }}</div>
+                    <div class="text-xs text-uni-ink/70 mt-0.5">{{ $type === 'product' ? ucfirst($l->condition).' · ' : '' }}{{ $l->seller?->name ?? 'Student' }} · {{ $l->university?->displayName() }}</div>
                     @if($l->reviews_count)
                         <div class="mt-1.5 flex items-center gap-1.5">
                             <x-rating-stars :rating="$l->reviews_avg_rating" class="[&_svg]:w-3 [&_svg]:h-3" />
@@ -69,7 +69,13 @@
                 <svg class="uni-bob w-20 h-20 mx-auto mb-4 text-uni-gold/40" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z"/>
                 </svg>
-                <p class="text-lg font-semibold">Nothing here yet</p><p class="text-sm mt-1">Be the first to {{ $type === 'housing' ? 'post a place' : ($type === 'service' ? 'offer a service' : 'list something') }}.</p>
+                @if($filters['search'] || $filters['category'] || $filters['universityId'] || $filters['maxPrice'])
+                    <p class="text-lg font-semibold">No results{{ $filters['search'] ? ' for “'.$filters['search'].'”' : '' }}</p>
+                    <p class="text-sm mt-1">Try a different search or clear the filters.</p>
+                    <a href="{{ route('listings.index', ['type' => $type]) }}" class="inline-block mt-4 bg-uni-gold text-uni-tealdeep font-bold px-5 py-2 rounded-full text-sm hover:bg-uni-golddark transition">Clear search & filters</a>
+                @else
+                    <p class="text-lg font-semibold">Nothing here yet</p><p class="text-sm mt-1">Be the first to {{ $type === 'housing' ? 'post a place' : ($type === 'service' ? 'offer a service' : 'list something') }}.</p>
+                @endif
             </div>
         @endforelse
     </div>

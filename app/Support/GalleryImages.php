@@ -43,7 +43,7 @@ class GalleryImages
 
             $items[] = [
                 'key' => 'new:'.$newIndex,
-                'path' => ImageUploads::normalize($file)->store($directory, 'public'),
+                'path' => ImageUploads::normalizeAndCompress($file)->store($directory, 'public'),
             ];
             $newIndex++;
         }

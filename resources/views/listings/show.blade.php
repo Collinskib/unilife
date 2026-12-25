@@ -14,12 +14,12 @@
             <div class="p-5 md:p-7">
                 <div class="flex flex-wrap items-center gap-2 mb-2">
                     <span class="bg-uni-teal text-uni-gold text-xs font-bold px-3 py-1 rounded-full">{{ $listing->category }}</span>
-                    @if(($listing->type ?? 'product') === 'product')<span class="text-xs text-uni-ink/60 font-semibold capitalize">{{ $listing->condition }}</span>@endif
+                    @if(($listing->type ?? 'product') === 'product')<span class="text-xs text-uni-ink/70 font-semibold capitalize">{{ $listing->condition }}</span>@endif
                     <span class="text-xs text-uni-ink/50 font-semibold">{{ \App\Models\Listing::TYPES[$listing->type ?? 'product'] ?? '' }}</span>
                     @if($listing->negotiable)<span class="text-xs text-uni-golddark font-bold">Negotiable</span>@endif
                 </div>
                 <h1 class="text-2xl md:text-3xl font-extrabold">{{ $listing->title }}</h1>
-                <div class="mt-2 text-3xl font-extrabold text-uni-golddark">KSh {{ number_format($listing->price) }}<span class="text-base font-bold text-uni-ink/60">{{ $listing->priceSuffix() }}</span></div>
+                <div class="mt-2 text-3xl font-extrabold text-uni-golddark">KSh {{ number_format($listing->price) }}<span class="text-base font-bold text-uni-ink/70">{{ $listing->priceSuffix() }}</span></div>
                 @if($reviews->isNotEmpty())
                     <div class="mt-2 flex items-center gap-2">
                         <x-rating-stars :rating="$averageRating" class="text-base" />
@@ -52,7 +52,7 @@
                     <a href="{{ route('people.show', $listing->seller->username ?: $listing->seller->id) }}" class="w-11 h-11 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center font-bold overflow-hidden">@if($listing->seller->avatar)<img src="{{ Storage::url($listing->seller->avatar) }}" class="w-full h-full object-cover">@else{{ $listing->seller->initials() }}@endif</a>
                     <div>
                         <a href="{{ route('people.show', $listing->seller->username ?: $listing->seller->id) }}" class="font-bold hover:underline">{{ $listing->seller->name }}</a>
-                        <div class="text-xs text-uni-ink/60">{{ $listing->seller->university?->displayName() }} · {{ $listing->seller->course }}</div>
+                        <div class="text-xs text-uni-ink/70">{{ $listing->seller->university?->displayName() }} · {{ $listing->seller->course }}</div>
                     </div>
                 </div>
                 <form method="POST" action="{{ route('reports.store') }}" class="mt-4">@csrf

@@ -24,7 +24,7 @@
         </div>
         <div class="pt-2 flex items-center gap-3 sticky bottom-3 z-20 md:static">
             <button class="bg-uni-gold text-uni-tealdeep font-extrabold px-6 py-2.5 rounded-full hover:bg-uni-golddark active:scale-95 transition-all shadow-md" data-uni-pop>{{ $type === 'product' ? 'Publish listing' : 'Publish' }}</button>
-            <a href="{{ route('listings.index', ['type' => $type]) }}" class="px-6 py-2.5 rounded-full font-semibold text-uni-ink/60 hover:text-uni-ink transition">Cancel</a>
+            <a href="{{ route('listings.index', ['type' => $type]) }}" class="px-6 py-2.5 rounded-full font-semibold text-uni-ink/70 hover:text-uni-ink transition">Cancel</a>
         </div>
     </form>
 

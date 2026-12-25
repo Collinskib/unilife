@@ -50,7 +50,7 @@
             </div>
 
             {{-- Section head --}}
-            <div id="upcoming" class="flex items-end justify-between gap-3 scroll-mt-24">
+            <div id="upcoming" class="flex flex-wrap items-end justify-between gap-3 scroll-mt-24">
                 <div>
                     <h2 class="text-xl md:text-2xl font-extrabold tracking-[-0.02em]">
                         {{ $dashboard ? 'Upcoming Campus Events' : ($scope === 'campus' ? 'Campus Events' : 'All Events') }}
@@ -134,7 +134,7 @@
                                 </div>
                                 <div class="p-3">
                                     <div class="font-bold text-sm leading-snug line-clamp-2">{{ $pick->title }}</div>
-                                    <div class="text-xs text-uni-ink/60 mt-1 leading-tight">{{ $pick->starts_at->format('D, j M · g:i A') }} · {{ $pick->venue }}</div>
+                                    <div class="text-xs text-uni-ink/70 mt-1 leading-tight">{{ $pick->starts_at->format('D, j M · g:i A') }} · {{ $pick->venue }}</div>
                                 </div>
                             </a>
                         @endforeach
@@ -165,7 +165,7 @@
                                         </a>
                                         <div class="p-4 flex-1 flex flex-col">
                                             <a href="{{ route('events.show', $we) }}" class="font-extrabold text-base leading-snug line-clamp-2 hover:text-uni-teal">{{ $we->title }}</a>
-                                            <div class="text-[13px] text-uni-ink/60 mt-1 truncate">📍 {{ $we->venue }}</div>
+                                            <div class="text-[13px] text-uni-ink/70 mt-1 truncate">📍 {{ $we->venue }}</div>
                                             <form method="POST" action="{{ route('events.play', $we) }}" class="mt-auto pt-3">
                                                 @csrf
                                                 <button class="w-full py-2.5 rounded-full text-sm font-extrabold transition whitespace-nowrap active:scale-[0.98] duration-200 {{ $inPlay ? 'bg-uni-teal text-uni-gold border border-uni-gold/50' : 'bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark shadow-[0_4px_14px_rgba(245,184,0,0.25)]' }}">
@@ -249,7 +249,7 @@
                                 <form method="POST" action="{{ route('events.rsvp', $event) }}">
                                     @csrf
                                     <input type="hidden" name="type" value="interested">
-                                    <button class="h-10 px-4 rounded-full text-xs font-bold border transition active:scale-[0.97] duration-200 {{ $st === 'interested' ? 'bg-uni-teal text-uni-gold border-uni-gold/40' : 'border-uni-ink/20 text-uni-ink/60 hover:border-uni-gold' }}">
+                                    <button class="h-10 px-4 rounded-full text-xs font-bold border transition active:scale-[0.97] duration-200 {{ $st === 'interested' ? 'bg-uni-teal text-uni-gold border-uni-gold/40' : 'border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold' }}">
                                         Interested
                                     </button>
                                 </form>

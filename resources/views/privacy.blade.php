@@ -15,6 +15,9 @@
         <li>Keep the community safe: moderation, reports, blocking.</li>
     </ul>
 
+    <h2>Cookies &amp; analytics</h2>
+    <p>With your consent, we use <strong>Google Analytics</strong> to understand how the site is used (pages visited, approximate location, device type). Analytics cookies are only set if you choose "Accept" on the cookie notice; choosing "Decline" means no analytics data is collected. IP addresses are anonymised.</p>
+
     <h2>Who sees your data</h2>
     <p>Your profile is visible to other UniLife members according to your profile visibility setting (public / students only / private). We do not sell personal data. Messages are private between participants and event group members.</p>
 

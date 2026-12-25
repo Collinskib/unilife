@@ -23,8 +23,6 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet">
     <script type="application/ld+json">{!! json_encode([
         '@'.'context' => 'https://schema.org',
         '@type' => 'Organization',
@@ -53,10 +51,11 @@
             <b>Uni<span>Life</span></b>
         </a>
         <nav class="lp-links" aria-label="Primary">
-            <a href="#features">Discover</a>
+            <a href="{{ route('public.universities.index') }}">Universities</a>
+            <a href="{{ route('public.guides.index') }}">Student guides</a>
             <a href="{{ route('public.events.index') }}">Events</a>
-            <a href="{{ route('listings.index') }}">Marketplace</a>
-            <a href="{{ route('study.index') }}">Study</a>
+            <a href="{{ route('public.marketplace.index') }}">Marketplace</a>
+            <a href="{{ route('public.tools.index') }}">Tools</a>
         </nav>
         <div class="lp-cta">
             <a href="{{ route('login') }}" class="lp-login">Log in</a>
@@ -68,10 +67,11 @@
         </div>
     </div>
     <div class="lp-mobile-menu" x-show="m" x-cloak>
-        <a href="#features" @click="m=false">Discover</a>
-        <a href="{{ route('public.events.index') }}">Events</a>
-        <a href="{{ route('listings.index') }}">Marketplace</a>
-        <a href="{{ route('study.index') }}">Study</a>
+        <a href="{{ route('public.universities.index') }}" @click="m=false">Universities</a>
+        <a href="{{ route('public.guides.index') }}" @click="m=false">Student guides</a>
+        <a href="{{ route('public.events.index') }}" @click="m=false">Events</a>
+        <a href="{{ route('public.marketplace.index') }}" @click="m=false">Marketplace</a>
+        <a href="{{ route('public.tools.index') }}" @click="m=false">Tools</a>
         <a href="{{ route('login') }}">Log in</a>
         <a href="{{ route('register') }}" class="lp-btn lp-btn-primary">Join UniLife — Free</a>
     </div>

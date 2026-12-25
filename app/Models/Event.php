@@ -80,6 +80,32 @@ class Event extends Model
             : Storage::url($path);
     }
 
+    public function hasEnded(): bool
+    {
+        return ($this->ends_at ?? $this->starts_at)?->isPast() ?? false;
+    }
+
+    public function displayStatus(): string
+    {
+        return $this->status === 'active' && $this->hasEnded() ? 'ended' : $this->status;
+    }
+
+    /**
+     * Human time range that always carries the end date when it differs from
+     * the start date, so overnight events don't read as "6 PM–10 AM".
+     */
+    public function timeRangeLabel(): string
+    {
+        if (! $this->ends_at) {
+            return $this->starts_at->format('D, j M Y · g:i A');
+        }
+        if ($this->starts_at->isSameDay($this->ends_at)) {
+            return $this->starts_at->format('D, j M Y · g:i A').'–'.$this->ends_at->format('g:i A');
+        }
+
+        return $this->starts_at->format('D, j M · g:i A').' – '.$this->ends_at->format('D, j M · g:i A');
+    }
+
     public function coverUrl(): ?string
     {
         return $this->imageUrl($this->cover_image);

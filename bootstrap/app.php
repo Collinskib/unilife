@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrackSeoVisit;
 use App\Http\Middleware\UpdateLastSeen;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
         $middleware->appendToGroup('web', UpdateLastSeen::class);
+        $middleware->appendToGroup('web', SecurityHeaders::class);
         $middleware->alias(['seo.analytics' => TrackSeoVisit::class]);
         // Apple posts the OAuth callback cross-site — no CSRF token.
         $middleware->validateCsrfTokens(except: ['auth/apple/callback']);

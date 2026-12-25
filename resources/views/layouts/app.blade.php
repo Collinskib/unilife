@@ -104,7 +104,7 @@
 
     {{-- Desktop topbar --}}
     <header class="hidden md:flex h-[72px] items-center gap-6 px-7 lg:px-10 bg-[#002B27]/50 border-b border-[#5ca292]/15">
-        <form method="GET" action="{{ route('events.index') }}" class="uni-bloom flex-1 max-w-[815px] h-[46px] border border-[#347d70] bg-[#105b50]/55 rounded-full flex items-center gap-3.5 px-4 text-[#d9eee8] transition focus-within:ring-2 focus-within:ring-uni-gold/60 focus-within:border-uni-gold">
+        <form method="GET" action="{{ route('search') }}" class="uni-bloom flex-1 max-w-[815px] h-[46px] border border-[#347d70] bg-[#105b50]/55 rounded-full flex items-center gap-3.5 px-4 text-[#d9eee8] transition focus-within:ring-2 focus-within:ring-uni-gold/60 focus-within:border-uni-gold">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Search for people, events, items or study materials..."
                    class="flex-1 bg-transparent border-0 text-[15px] text-white placeholder-[#d9eee8]/70 focus:ring-0 focus:outline-none p-0">
@@ -126,7 +126,7 @@
                     <span class="w-[45px] h-[45px] rounded-full bg-[#d5ded6] overflow-hidden flex items-center justify-center text-uni-teal text-xs font-bold shrink-0 ring-2 ring-white/10 hover:ring-uni-gold/60 transition">
                         @if($navUser?->avatar)<img src="{{ Storage::url($navUser->avatar) }}" class="w-full h-full object-cover">@else{{ $navUser?->initials() }}@endif
                     </span>
-                    <strong class="text-[17px] font-bold whitespace-nowrap">Hi, {{ $navUser ? explode(' ', trim($navUser->name))[0] : 'there' }} ⌄</strong>
+                    <strong class="hidden lg:inline text-[17px] font-bold whitespace-nowrap">Hi, {{ $navUser ? explode(' ', trim($navUser->name))[0] : 'there' }} ⌄</strong>
                 </button>
                 <div x-show="open" x-transition.opacity.duration.150ms x-cloak
                      class="uni-pop absolute right-0 top-full mt-2 w-48 rounded-2xl bg-uni-tealdeep border border-white/10 ring-1 ring-white/10 shadow-2xl overflow-hidden py-1.5 z-50">
@@ -282,7 +282,7 @@
         <div class="max-w-6xl mx-auto w-full px-4 mt-3 uni-flash" x-data="{show:true}" x-show="show" x-transition.opacity.duration.200ms x-init="setTimeout(()=>show=false,4000)">
             <div class="{{ session('error') ? 'bg-red-500/90' : 'bg-uni-gold text-uni-tealdeep' }} rounded-2xl px-4 py-2.5 text-sm font-semibold shadow-2xl ring-1 ring-white/10 backdrop-blur flex justify-between items-center">
                 <span>{{ session('status') ?? session('error') }}</span>
-                <button @click="show=false" class="opacity-60 hover:opacity-100">✕</button>
+                <button @click="show=false" class="opacity-60 hover:opacity-100" aria-label="Dismiss">✕</button>
             </div>
         </div>
     @endif
@@ -338,5 +338,6 @@
 </div>
 
 @include('partials.ui-extras')
+@include('partials.cookie-consent')
 </body>
 </html>

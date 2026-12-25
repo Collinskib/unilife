@@ -16,7 +16,7 @@
                 <h1>{{ $event->title }}</h1>
                 <div class="pub-card-meta" style="margin-top:1rem">
                     <span class="pub-pill">{{ $event->starts_at->format('l, j F Y') }}</span>
-                    <span class="pub-pill">{{ $event->starts_at->format('g:i A') }}@if($event->ends_at)–{{ $event->ends_at->format('g:i A') }}@endif</span>
+                    <span class="pub-pill">{{ $event->timeRangeLabel() }}</span>
                     <span class="pub-pill">{{ $event->venue }}</span>
                     @if($event->university)<span class="pub-pill">{{ $event->university->displayName() }}</span>@endif
                     <span class="pub-pill">{{ $event->attendees_count }} going</span>

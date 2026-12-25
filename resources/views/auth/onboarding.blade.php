@@ -15,7 +15,7 @@
 
     <div x-data="formWizard({{ $initStep }}, 5, ['About you', 'How we reach you', 'Your studies', 'Where you\u2019re from', 'Your photo'])">
         <h1 class="text-xl font-extrabold text-center">Karibu, {{ Str::before($user->name, ' ') }} 👋</h1>
-        <p class="text-sm text-uni-ink/60 text-center mb-4">Just a few details and you're in.</p>
+        <p class="text-sm text-uni-ink/70 text-center mb-4">Just a few details and you're in.</p>
 
         {{-- Progress --}}
         <div class="flex gap-1.5 mb-2" aria-hidden="true">
@@ -131,7 +131,7 @@
             {{-- Navigation --}}
             <div class="flex items-center gap-3 pt-1">
                 <button type="button" x-show="step > 1" x-on:click="prev()"
-                        class="text-sm font-bold text-uni-ink/60 hover:text-uni-teal transition px-3 py-2">
+                        class="text-sm font-bold text-uni-ink/70 hover:text-uni-teal transition px-3 py-2">
                     ← Back
                 </button>
                 <button type="button" x-show="step < total" x-on:click="next()"

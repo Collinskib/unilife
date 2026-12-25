@@ -18,7 +18,7 @@
         <div class="bg-uni-cream text-uni-ink rounded-[20px] p-10 text-center ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35)]">
             <svg class="uni-bob w-16 h-16 mx-auto mb-3 text-uni-teal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
             <p class="font-extrabold text-lg">No plays planned yet</p>
-            <p class="text-sm text-uni-ink/60 mt-1">Browse events and tap “Add to weekend” to build your itinerary.</p>
+            <p class="text-sm text-uni-ink/70 mt-1">Browse events and tap “Add to weekend” to build your itinerary.</p>
             <a href="{{ route('events.index') }}" class="inline-block mt-4 bg-uni-gold text-uni-tealdeep font-bold px-6 py-2 rounded-full text-sm hover:bg-uni-golddark transition-colors">Browse events</a>
         </div>
     @else
@@ -37,7 +37,7 @@
                                 <div class="cursor-grab active:cursor-grabbing text-uni-ink/25 hover:text-uni-ink/50 transition-colors shrink-0 select-none" data-tooltip="Drag to reorder">⠿</div>
                                 <div class="flex-1 min-w-0">
                                     <a href="{{ route('events.show', $e) }}" class="font-bold text-sm hover:text-uni-teal transition-colors">{{ $e->title }}</a>
-                                    <div class="text-xs text-uni-ink/60 mt-0.5">
+                                    <div class="text-xs text-uni-ink/70 mt-0.5">
                                         {{ $e->starts_at->format('g:i A') }} · {{ $e->venue }}@if($e->venuePlace) · <a href="{{ route('venues.show', $e->venuePlace) }}" class="text-uni-teal hover:underline">{{ $e->venuePlace->name }}</a>@endif
                                     </div>
                                 </div>
@@ -64,7 +64,7 @@
                         <h3 class="text-lg font-extrabold">Your route</h3>
                         <p class="text-xs text-uni-ink/50 mt-0.5">Tap a stop to open it in Google Maps.</p>
                     </div>
-                    <button type="button" onclick="document.getElementById('route-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-black/5 hover:bg-black/10 flex items-center justify-center font-bold text-uni-ink/60 transition-colors">✕</button>
+                    <button type="button" onclick="document.getElementById('route-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-black/5 hover:bg-black/10 flex items-center justify-center font-bold text-uni-ink/70 transition-colors" aria-label="Close">✕</button>
                 </div>
                 <div class="space-y-4">
                     @foreach($days as $day => $dayEvents)

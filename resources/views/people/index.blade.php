@@ -3,9 +3,9 @@
     @php $hasFilters = $filters['search'] || $filters['universityId'] || $filters['countyId'] || $filters['course'] || $filters['year'] || $filters['scope'] !== 'all'; @endphp
     <h1 class="text-2xl font-extrabold mb-4">Find People <span class="block w-12 h-1.5 bg-uni-gold rounded-full mt-1.5 shadow-[0_0_12px_rgba(245,184,0,0.4)] uni-draw"></span></h1>
 
-    <div class="inline-flex items-center gap-1 bg-white/5 border border-white/10 rounded-full p-1 mb-5">
-        <a href="{{ route('people.index') }}" class="px-5 py-1.5 rounded-full text-sm font-bold bg-uni-gold text-uni-tealdeep shadow-sm">Find People</a>
-        <a href="{{ route('friends.index') }}" class="px-5 py-1.5 rounded-full text-sm font-semibold text-white/60 hover:text-white transition">Friends</a>
+    <div class="flex overflow-x-auto max-w-full items-center gap-1 bg-white/5 border border-white/10 rounded-full p-1 mb-5">
+        <a href="{{ route('people.index') }}" class="shrink-0 whitespace-nowrap px-5 py-1.5 rounded-full text-sm font-bold bg-uni-gold text-uni-tealdeep shadow-sm">Find People</a>
+        <a href="{{ route('friends.index') }}" class="shrink-0 whitespace-nowrap px-5 py-1.5 rounded-full text-sm font-semibold text-white/60 hover:text-white transition">Friends</a>
     </div>
 
     <form method="GET" class="mb-5 {{ $hasFilters ? 'uni-filter-flash' : '' }}">
@@ -18,11 +18,11 @@
             </div>
         </div>
         <div class="flex flex-wrap gap-2">
-            <select name="university_id" onchange="this.form.submit()" class="bg-white/5 border border-white/10 rounded-full px-4 py-2 text-xs text-white/80 hover:border-uni-gold/50 focus:ring-1 focus:ring-uni-gold transition cursor-pointer">
+            <select name="university_id" onchange="this.form.submit()" class="max-w-full bg-white/5 border border-white/10 rounded-full px-4 py-2 text-xs text-white/80 hover:border-uni-gold/50 focus:ring-1 focus:ring-uni-gold transition cursor-pointer">
                 <option value="">All universities</option>
                 @foreach($universities as $u)<option value="{{ $u->id }}" @selected($filters['universityId']==$u->id)>{{ $u->short_name ?: $u->name }}</option>@endforeach
             </select>
-            <select name="county_id" onchange="this.form.submit()" class="bg-white/5 border border-white/10 rounded-full px-4 py-2 text-xs text-white/80 hover:border-uni-gold/50 focus:ring-1 focus:ring-uni-gold transition cursor-pointer">
+            <select name="county_id" onchange="this.form.submit()" class="max-w-full bg-white/5 border border-white/10 rounded-full px-4 py-2 text-xs text-white/80 hover:border-uni-gold/50 focus:ring-1 focus:ring-uni-gold transition cursor-pointer">
                 <option value="">All counties</option>
                 @foreach($counties as $c)<option value="{{ $c->id }}" @selected($filters['countyId']==$c->id)>{{ $c->name }}</option>@endforeach
             </select>
@@ -31,9 +31,9 @@
                 <option value="">Any year</option>
                 @for($y=1;$y<=6;$y++)<option value="{{ $y }}" @selected($filters['year']==$y)>Year {{ $y }}</option>@endfor
             </select>
-            <select name="scope" onchange="this.form.submit()" class="bg-white/5 border border-white/10 rounded-full px-4 py-2 text-xs text-white/80 hover:border-uni-gold/50 focus:ring-1 focus:ring-uni-gold transition cursor-pointer">
-                <option value="campus" @selected($filters['scope']==='campus')>My campus</option>
-                <option value="all" @selected($filters['scope']==='all')>All universities</option>
+            <select name="scope" onchange="this.form.submit()" class="max-w-full bg-white/5 border border-white/10 rounded-full px-4 py-2 text-xs text-white/80 hover:border-uni-gold/50 focus:ring-1 focus:ring-uni-gold transition cursor-pointer">
+                <option value="campus" @selected($filters['scope']==='campus')>Show: my campus</option>
+                <option value="all" @selected($filters['scope']==='all')>Show: everywhere</option>
             </select>
         </div>
     </form>
@@ -45,19 +45,19 @@
         </div>
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-6">
             @foreach($suggestions as $s)
-                <div class="uni-reveal group bg-uni-cream text-uni-ink rounded-[20px] p-3 flex items-center gap-3 ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35),inset_0_1px_0_rgba(255,255,255,0.4)] hover:shadow-[0_16px_34px_rgba(0,43,37,0.5)] hover:-translate-y-1 transition-all duration-300 ease-out" style="--i:{{ $loop->index }}">
+                <div class="uni-reveal group bg-uni-cream text-uni-ink rounded-[20px] p-3 flex flex-wrap items-center gap-3 ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35),inset_0_1px_0_rgba(255,255,255,0.4)] hover:shadow-[0_16px_34px_rgba(0,43,37,0.5)] hover:-translate-y-1 transition-all duration-300 ease-out" style="--i:{{ $loop->index }}">
                     <a href="{{ route('people.show', $s->username ?: $s->id) }}" class="relative w-12 h-12 rounded-full bg-gradient-to-br from-uni-teal to-uni-tealdeep text-uni-gold flex items-center justify-center font-bold shrink-0 overflow-visible ring-2 ring-uni-gold/50 group-hover:ring-uni-gold group-hover:shadow-[0_0_15px_rgba(245,184,0,0.4)] transition-all duration-300">
                         <span class="w-full h-full rounded-full overflow-hidden flex items-center justify-center">@if($s->avatar)<img src="{{ Storage::url($s->avatar) }}" class="w-full h-full object-cover">@else{{ $s->initials() }}@endif</span>
                         @if($s->last_seen_at?->gt(now()->subMinutes(15)))<span class="uni-presence online"></span>@elseif($s->last_seen_at?->gt(now()->subDay()))<span class="uni-presence today"></span>@endif
                     </a>
                     <div class="min-w-0 flex-1">
-                        <a href="{{ route('people.show', $s->username ?: $s->id) }}" class="font-extrabold text-sm truncate block hover:text-uni-teal">{{ $s->name }}@if($s->is_verified) <span class="text-uni-golddark">✓</span>@endif <span class="text-[9px] font-bold text-uni-golddark uppercase tracking-widest">✨ Suggested</span></a>
+                        <a href="{{ route('people.show', $s->username ?: $s->id) }}" class="font-extrabold text-sm truncate block hover:text-uni-teal">{{ $s->name }}@if($s->is_verified) <span class="text-uni-golddark">✓</span>@endif <span class="text-[11px] font-bold text-uni-golddark uppercase tracking-widest">✨ Suggested</span></a>
                         @if($s->shared_events)
                             <div class="mt-1"><span class="inline-block bg-uni-teal/5 text-uni-teal/80 text-[10px] font-bold px-2 py-0.5 rounded-md border border-uni-teal/10">⚡ {{ $s->shared_events }} {{ Str::plural('event', $s->shared_events) }} in common</span></div>
                         @elseif($s->same_campus)
                             <div class="mt-1"><span class="inline-block bg-uni-teal/5 text-uni-teal/80 text-[10px] font-bold px-2 py-0.5 rounded-md border border-uni-teal/10">🎓 Same campus</span></div>
                         @endif
-                        <div class="text-[11px] text-uni-ink/60 truncate mt-0.5">{{ $s->course }}</div>
+                        <div class="text-[11px] text-uni-ink/70 truncate mt-0.5">{{ $s->course }}</div>
                     </div>
                     <form method="POST" action="{{ route('people.follow', $s) }}" class="shrink-0">
                         @csrf
@@ -72,14 +72,14 @@
 
     <div class="grid gap-3">
         @forelse($people as $p)
-            <div class="uni-reveal uni-pickcard group relative bg-uni-cream text-uni-ink rounded-[20px] p-3 pr-4 flex items-center gap-4 min-h-[132px] ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35),inset_0_1px_0_rgba(255,255,255,0.4)] hover:shadow-[0_16px_34px_rgba(0,43,37,0.5)] hover:-translate-y-1 transition-all duration-300 ease-out" style="--i:{{ $loop->index % 12 }}" data-pid="{{ $p->id }}">
+            <div class="uni-reveal uni-pickcard group relative bg-uni-cream text-uni-ink rounded-[20px] p-3 pr-4 flex flex-wrap items-center gap-3 sm:gap-4 min-h-[132px] ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35),inset_0_1px_0_rgba(255,255,255,0.4)] hover:shadow-[0_16px_34px_rgba(0,43,37,0.5)] hover:-translate-y-1 transition-all duration-300 ease-out" style="--i:{{ $loop->index % 12 }}" data-pid="{{ $p->id }}">
                 <label class="shrink-0 cursor-pointer">
                     <input type="checkbox" class="uni-pick peer sr-only" data-pid="{{ $p->id }}">
                     <span class="block w-5 h-5 rounded-md border-2 border-uni-ink/20 bg-white/60 peer-checked:bg-uni-gold peer-checked:border-uni-gold transition flex items-center justify-center">
                         <svg class="w-3 h-3 text-uni-tealdeep opacity-0 peer-checked:opacity-100" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
                     </span>
                 </label>
-                <a href="{{ route('people.show', $p->username ?: $p->id) }}" class="relative w-20 h-20 rounded-full bg-gradient-to-br from-uni-teal to-uni-tealdeep text-uni-gold flex items-center justify-center font-bold text-2xl shrink-0 overflow-visible ring-2 ring-uni-gold/40 ring-offset-2 ring-offset-uni-cream group-hover:scale-105 group-hover:ring-uni-gold group-hover:shadow-[0_0_15px_rgba(245,184,0,0.4)] transition-all duration-300">
+                <a href="{{ route('people.show', $p->username ?: $p->id) }}" class="relative w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-uni-teal to-uni-tealdeep text-uni-gold flex items-center justify-center font-bold text-2xl shrink-0 overflow-visible ring-2 ring-uni-gold/40 ring-offset-2 ring-offset-uni-cream group-hover:scale-105 group-hover:ring-uni-gold group-hover:shadow-[0_0_15px_rgba(245,184,0,0.4)] transition-all duration-300">
                     <span class="w-full h-full rounded-full overflow-hidden flex items-center justify-center">
                         @if($p->avatar)<img src="{{ Storage::url($p->avatar) }}" class="w-full h-full object-cover">@else{{ $p->initials() }}@endif
                     </span>
@@ -87,8 +87,8 @@
                 </a>
                 <div class="flex-1 min-w-0">
                     <a href="{{ route('people.show', $p->username ?: $p->id) }}" class="font-extrabold text-[15px] leading-tight hover:text-uni-teal">{{ $p->name }}@if($p->is_verified) <span class="text-uni-golddark text-xs align-super" title="Verified student">✓</span>@endif</a>
-                    <div class="text-xs text-uni-ink/60 font-semibold mt-0.5">🎓 {{ $p->course }}{{ $p->year_of_study ? ' · Year '.$p->year_of_study : '' }}</div>
-                    @if($p->university)<div class="text-xs text-uni-ink/60 font-semibold">🏛️ {{ $p->university->displayName() }}</div>@endif
+                    <div class="text-xs text-uni-ink/70 font-semibold mt-0.5">🎓 {{ $p->course }}{{ $p->year_of_study ? ' · Year '.$p->year_of_study : '' }}</div>
+                    @if($p->university)<div class="text-xs text-uni-ink/70 font-semibold">🏛️ {{ $p->university->displayName() }}</div>@endif
                     @if($p->shared_events || $p->same_campus)
                         <div class="flex flex-wrap gap-1.5 mt-1.5">
                             @if($p->shared_events)<span class="bg-uni-teal/5 text-uni-teal/70 text-[10px] font-bold px-2 py-0.5 rounded-md border border-uni-teal/10">⚡ {{ $p->shared_events }} {{ Str::plural('event', $p->shared_events) }}</span>@endif

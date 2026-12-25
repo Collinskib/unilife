@@ -1,11 +1,11 @@
-@props(['wide' => false])
+@props(['wide' => false, 'title' => null])
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('app.name', 'UniLife') }}</title>
+    <title>{{ $title ? $title.' · ' : '' }}{{ config('app.name', 'UniLife') }}</title>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -29,5 +29,6 @@
         <div class="w-full uni-reveal">{{ $slot }}</div>
         @endunless
     </div>
+@include('partials.cookie-consent')
 </body>
 </html>

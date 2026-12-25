@@ -17,7 +17,7 @@ export default {
                     tealdeep: '#08302E',
                     teallight: '#11504C',
                     gold: '#F5B800',
-                    golddark: '#D9A100',
+                    golddark: '#735000',
                     cream: '#F7F4E8',
                     ink: '#1A2E2C',
                 },

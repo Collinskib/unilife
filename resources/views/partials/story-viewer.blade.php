@@ -8,7 +8,7 @@
         <div class="absolute top-0 inset-x-0 h-1 bg-white/25 rounded-t-3xl"><div id="storybar" class="h-full bg-uni-gold rounded-full" style="width:0%"></div></div>
         <div class="absolute top-3 inset-x-3 flex items-center justify-between text-white text-sm font-bold drop-shadow">
             <span id="storyviewername"></span>
-            <button type="button" id="storyclose" class="w-8 h-8 rounded-full bg-black/40 backdrop-blur text-lg leading-none hover:bg-black/60 transition">×</button>
+            <button type="button" id="storyclose" class="w-8 h-8 rounded-full bg-black/40 backdrop-blur text-lg leading-none hover:bg-black/60 transition" aria-label="Close">×</button>
         </div>
         <div class="absolute bottom-0 inset-x-0 p-3 flex items-center gap-2 text-white text-xs font-semibold">
             <span id="storyviews" class="bg-black/40 backdrop-blur rounded-full px-3 py-1.5 hidden"></span>

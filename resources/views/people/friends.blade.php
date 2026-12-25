@@ -2,9 +2,9 @@
     <x-slot:title>Friends</x-slot:title>
     <h1 class="text-2xl font-extrabold text-white tracking-tight mb-4">Friends <span class="block w-12 h-1.5 bg-uni-gold rounded-full shadow-[0_0_12px_rgba(245,184,0,0.4)] mt-1.5 uni-draw"></span></h1>
 
-    <div class="inline-flex bg-white/5 border border-white/10 rounded-full p-1 mb-5 gap-1">
-        <a href="{{ route('people.index') }}" class="px-4 py-1.5 rounded-full text-sm font-bold transition text-white/60 hover:text-white">Find People</a>
-        <a href="{{ route('friends.index') }}" class="px-4 py-1.5 rounded-full text-sm font-bold transition bg-uni-gold text-uni-tealdeep shadow-sm">Friends</a>
+    <div class="flex overflow-x-auto max-w-full bg-white/5 border border-white/10 rounded-full p-1 mb-5 gap-1">
+        <a href="{{ route('people.index') }}" class="shrink-0 whitespace-nowrap px-4 py-1.5 rounded-full text-sm font-bold transition text-white/60 hover:text-white">Find People</a>
+        <a href="{{ route('friends.index') }}" class="shrink-0 whitespace-nowrap px-4 py-1.5 rounded-full text-sm font-bold transition bg-uni-gold text-uni-tealdeep shadow-sm">Friends</a>
     </div>
 
     <div class="grid gap-3 md:grid-cols-2">
@@ -16,8 +16,8 @@
                 <div class="flex-1 min-w-0">
                     <a href="{{ route('people.show', $f->username ?: $f->id) }}" class="font-extrabold hover:text-uni-teal transition-colors">{{ $f->name }}</a>
                     @if($f->is_verified)<span class="text-uni-golddark" title="Verified student">✓</span>@endif
-                    <div class="text-xs text-uni-ink/60 mt-0.5">🎓 {{ $f->course }}{{ $f->year_of_study ? ' · Year '.$f->year_of_study : '' }}</div>
-                    @if($f->university)<div class="text-xs text-uni-ink/60">🏛️ {{ $f->university->displayName() }}</div>@endif
+                    <div class="text-xs text-uni-ink/70 mt-0.5">🎓 {{ $f->course }}{{ $f->year_of_study ? ' · Year '.$f->year_of_study : '' }}</div>
+                    @if($f->university)<div class="text-xs text-uni-ink/70">🏛️ {{ $f->university->displayName() }}</div>@endif
                     @if($f->fun_fact)<div class="text-xs text-uni-ink/70 mt-1 italic">"{{ Str::limit($f->fun_fact, 60) }}"</div>@endif
                 </div>
                 <div class="flex flex-col gap-2 shrink-0">

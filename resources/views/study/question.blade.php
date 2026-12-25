@@ -19,12 +19,12 @@
             </div>
             <div class="flex-1 min-w-0">
                 <h1 class="text-xl font-extrabold">{{ $question->title }}</h1>
-                <div class="text-xs text-uni-ink/60 mt-1">{{ $question->author->name }} · {{ $question->author->university?->displayName() }} · {{ $question->course ?: 'General' }} · {{ $question->created_at->diffForHumans() }}</div>
+                <div class="text-xs text-uni-ink/70 mt-1">{{ $question->author->name }} · {{ $question->author->university?->displayName() }} · {{ $question->course ?: 'General' }} · {{ $question->created_at->diffForHumans() }}</div>
                 <p class="mt-3 whitespace-pre-line text-uni-ink/85">{{ $question->body }}</p>
                 @if($question->user_id === $user->id)
                     <form method="POST" action="{{ route('study.questions.close', $question) }}" class="mt-4">
                         @csrf
-                        <button class="px-4 py-1.5 rounded-full text-xs font-bold border {{ $question->isClosed() ? 'border-uni-teal text-uni-teal' : 'border-uni-ink/20 text-uni-ink/60' }}">
+                        <button class="px-4 py-1.5 rounded-full text-xs font-bold border {{ $question->isClosed() ? 'border-uni-teal text-uni-teal' : 'border-uni-ink/20 text-uni-ink/70' }}">
                             {{ $question->isClosed() ? 'Reopen question' : 'Close question' }}
                         </button>
                     </form>
@@ -49,7 +49,7 @@
                         </form>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <div class="text-xs text-uni-ink/60"><strong>{{ $a->author->name }}</strong> · {{ $a->author->university?->displayName() }} · {{ $a->created_at->diffForHumans() }}</div>
+                        <div class="text-xs text-uni-ink/70"><strong>{{ $a->author->name }}</strong> · {{ $a->author->university?->displayName() }} · {{ $a->created_at->diffForHumans() }}</div>
                         <p class="mt-1.5 text-sm whitespace-pre-line">{{ $a->body }}</p>
                     </div>
                 </div>

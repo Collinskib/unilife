@@ -65,8 +65,20 @@ Hosted on the same cPanel account as nipange.co.ke (`/home/nipangec`, host
   issues ... PHP version ">= 8.3.0"`, re-apply `alt-php84` in MultiPHP Manager
   and verify the block is still in `.htaccess`.
 - **MySQL**: `nipangec_unilife` DB + user (created via cPanel MySQL Wizard — uapi is
-  unavailable in the jailed shell). `DB_HOST=127.0.0.1` (TCP; the `localhost`
-  socket fails under CLI PHP on this host).
+  unavailable in the jailed shell). `DB_HOST=localhost` (unix socket — verified
+  working under both `ea-php84` cron CLI and the alt-php84 web SAPI as of
+  2026-12-25; faster than TCP and same failure domain). `CACHE_STORE=file` and
+  `SESSION_DRIVER=file` in production — the shared MySQL has intermittent
+  "connection refused" bursts (host-side restarts/overload), so keeping
+  sessions/cache off the database reduces exposure. `bootstrap/cache/config.php`
+  IS cached on production — after any `.env` edit, run
+  `/usr/local/bin/ea-php84 artisan config:clear && artisan config:cache`.
+- **Server access**: SSH port 22 is unreachable externally. Use the cPanel web
+  Terminal (Jupiter) via CDP on the user's Chromium, or write a self-deleting
+  PHP orchestrator into `public/` via UAPI `Fileman/save_file_content` and
+  trigger it with curl — deterministic, unlike xterm typing. UAPI file reads
+  cap at 1 MB; use the terminal/script approach for bigger files. Cron uses
+  `/usr/local/bin/ea-php84` (web uses alt-php84).
 - **Git auth**: outbound port 22 is blocked — `~/.ssh/config` on the server routes
   github.com via `ssh.github.com:443` with a read-only deploy key on the repo.
 - **Cron** (installed by deploy.sh): `artisan schedule:run` + `queue:work

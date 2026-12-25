@@ -23,7 +23,7 @@
                 </div>
                 @if($event->starts_at->isFuture())
                     @php $hoursLeft = now()->diffInHours($event->starts_at, false); @endphp
-                    <div class="mb-3"><span class="uni-count inline-block bg-uni-gold/15 border border-uni-gold/50 text-uni-gold px-3 py-1 rounded-full text-xs font-bold {{ $hoursLeft < 24 ? 'animate-pulse' : '' }}">⏱ {{ $event->starts_at->isToday() ? 'Today' : ($event->starts_at->isTomorrow() ? 'Tomorrow' : $event->starts_at->format('D j M')) }} · {{ $event->starts_at->format('g:i A') }}@if($hoursLeft < 24 && $hoursLeft > 0) · in {{ $hoursLeft }}h @endif</span></div>
+                    <div class="mb-3"><span class="uni-count inline-block bg-uni-gold/15 border border-uni-gold/50 text-uni-golddark px-3 py-1 rounded-full text-xs font-bold {{ $hoursLeft < 24 ? 'animate-pulse' : '' }}">⏱ {{ $event->starts_at->isToday() ? 'Today' : ($event->starts_at->isTomorrow() ? 'Tomorrow' : $event->starts_at->format('D j M')) }} · {{ $event->starts_at->format('g:i A') }}@if($hoursLeft < 24 && $hoursLeft > 0) · in {{ $hoursLeft }}h @endif</span></div>
                 @endif
                 <h1 class="text-2xl md:text-3xl font-extrabold">{{ $event->title }}</h1>
                 <div class="mt-3 grid sm:grid-cols-2 gap-2 text-sm text-uni-ink/75">
@@ -40,7 +40,7 @@
                 @if($event->status === 'active' && !$canAccess)
                     <div class="mt-6 rounded-2xl border border-uni-teal/20 bg-uni-teal/5 p-5">
                         <p class="font-extrabold">🔒 Invite-only event</p>
-                        <p class="text-sm text-uni-ink/60 mt-1">You can view this because someone shared the link. Ask the organizer to let you in.</p>
+                        <p class="text-sm text-uni-ink/70 mt-1">You can view this because someone shared the link. Ask the organizer to let you in.</p>
                         @if(!$joinRequest)
                             <form method="POST" action="{{ route('events.join-request', $event) }}" class="mt-3">@csrf
                                 <button class="hover:-translate-y-0.5 hover:shadow-lg active:scale-95 transition-all px-6 py-2 rounded-full font-bold text-sm bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark">✋ Request to join</button>
@@ -111,8 +111,8 @@
 
             <div class="inline-flex items-center gap-1 bg-black/5 rounded-full p-1 mb-3" id="invtabs">
                 <button type="button" data-invtab="friends" class="px-4 py-1.5 rounded-full text-xs font-bold bg-uni-teal text-uni-gold">👥 Friends</button>
-                <button type="button" data-invtab="university" class="px-4 py-1.5 rounded-full text-xs font-bold text-uni-ink/60">🏛️ University</button>
-                <button type="button" data-invtab="search" class="px-4 py-1.5 rounded-full text-xs font-bold text-uni-ink/60">🔍 Search</button>
+                <button type="button" data-invtab="university" class="px-4 py-1.5 rounded-full text-xs font-bold text-uni-ink/70">🏛️ University</button>
+                <button type="button" data-invtab="search" class="px-4 py-1.5 rounded-full text-xs font-bold text-uni-ink/70">🔍 Search</button>
             </div>
 
             <div id="invuniwrap" class="mb-2" hidden>
@@ -232,7 +232,7 @@
                 mode=m;
                 tabs.querySelectorAll('[data-invtab]').forEach(function(b){
                     var on=b.getAttribute('data-invtab')===m;
-                    b.className='px-4 py-1.5 rounded-full text-xs font-bold '+(on?'bg-uni-teal text-uni-gold':'text-uni-ink/60');
+                    b.className='px-4 py-1.5 rounded-full text-xs font-bold '+(on?'bg-uni-teal text-uni-gold':'text-uni-ink/70');
                 });
                 uniwrap.hidden=m!=='university';
                 searchwrap.hidden=m==='friends';

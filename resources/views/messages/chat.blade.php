@@ -3,7 +3,7 @@
 
     <div class="flex items-center justify-between mb-3">
         <h1 class="text-2xl font-extrabold">Messages <span class="block w-10 h-1 bg-uni-gold rounded-full mt-1"></span></h1>
-        <div class="inline-flex items-center gap-1 bg-white/5 border border-white/10 rounded-full p-1">
+        <div class="flex overflow-x-auto max-w-full items-center gap-1 bg-white/5 border border-white/10 rounded-full p-1">
             <a href="{{ route('messages.index') }}" class="px-5 py-1.5 rounded-full text-sm font-bold {{ $tab === 'chats' ? 'bg-uni-gold text-uni-tealdeep shadow-sm' : 'text-white/60 hover:text-white transition' }}">Chats</a>
             <a href="{{ route('messages.index', ['tab' => 'groups']) }}" class="px-5 py-1.5 rounded-full text-sm font-bold {{ $tab === 'groups' ? 'bg-uni-gold text-uni-tealdeep shadow-sm' : 'text-white/60 hover:text-white transition' }}">Groups</a>
         </div>
@@ -15,7 +15,7 @@
                 <a href="{{ route('events.show', $g) }}#chat" class="flex items-center gap-3 p-4 border-b border-uni-ink/10 last:border-0 hover:bg-white transition">
                     <span class="w-12 h-12 rounded-2xl bg-uni-teal text-uni-gold flex items-center justify-center text-xl shrink-0">🎉</span>
                     <span class="flex-1 min-w-0"><b class="block">{{ $g->title }}</b>
-                        <small class="text-uni-ink/60 block truncate">{{ $g->user_id === auth()->id() ? 'You host · ' : '' }}{{ $g->last_msg ? Str::limit($g->last_msg, 40) : 'Event '.$g->starts_at->format('j M') }}</small></span>
+                        <small class="text-uni-ink/70 block truncate">{{ $g->user_id === auth()->id() ? 'You host · ' : '' }}{{ $g->last_msg ? Str::limit($g->last_msg, 40) : 'Event '.$g->starts_at->format('j M') }}</small></span>
                     @if($g->unread)<span class="bg-uni-gold text-uni-tealdeep text-[11px] font-extrabold min-w-5 h-5 rounded-full flex items-center justify-center px-1.5">{{ $g->unread }}</span>@endif
                     @if($g->muted)<small title="Muted">🔇</small>@endif
                     <button type="button" class="delchat" data-url="{{ route('events.chat.post', $g) }}" data-do="hide" title="Delete chat" aria-label="Delete chat">🗑</button>
@@ -534,20 +534,20 @@
       document.getElementById('selfwd').addEventListener('click',function(){
         var ids=fwdIds();if(!ids.length){exitSel();return;}
         fwdCount.textContent=ids.length+' message'+(ids.length===1?'':'s');
-        fwdList.innerHTML='<p class="text-sm text-uni-ink/60 text-center py-4">Loading chats…</p>';
+        fwdList.innerHTML='<p class="text-sm text-uni-ink/70 text-center py-4">Loading chats…</p>';
         fwdDlg.showModal();
         fetch(fwdTargetsUrl,{headers:{'X-Requested-With':'fetch'}})
           .then(function(r){return r.json()})
           .then(function(j){
             var ts=(j.targets||[]).filter(function(t){return !(t.type==='conversation'&&+t.id===conv);});
-            if(!ts.length){fwdList.innerHTML='<p class="text-sm text-uni-ink/60 text-center py-4">No other chats yet.</p>';return;}
+            if(!ts.length){fwdList.innerHTML='<p class="text-sm text-uni-ink/70 text-center py-4">No other chats yet.</p>';return;}
             fwdList.innerHTML=ts.map(function(t){
               return '<button type="button" class="pickitem fwdt" data-type="'+t.type+'" data-id="'+t.id+'">'
                 +(t.type==='event'?'🎉':'💬')+'<span><b>'+esc(t.title)+'</b>'
                 +(t.sub?'<small>'+esc(t.sub)+'</small>':'')+'</span></button>';
             }).join('');
           })
-          .catch(function(){fwdList.innerHTML='<p class="text-sm text-uni-ink/60 text-center py-4">Couldn\'t load chats — close and try again.</p>';});
+          .catch(function(){fwdList.innerHTML='<p class="text-sm text-uni-ink/70 text-center py-4">Couldn\'t load chats — close and try again.</p>';});
       });
       fwdList.addEventListener('click',function(ev){
         var b=ev.target.closest('.fwdt');if(!b||b.disabled)return;
@@ -759,15 +759,15 @@
         return '<div class="flex items-center gap-3 py-2 border-b border-uni-ink/10">'
           +'<span style="color:'+color+';font-weight:800;width:22px;text-align:center">'+icon+'</span>'
           +'<b class="text-sm text-uni-ink flex-1">'+label+'</b>'
-          +'<span class="text-sm text-uni-ink/60">'+when+'</span></div>';
+          +'<span class="text-sm text-uni-ink/70">'+when+'</span></div>';
       }
       function openInfo(mid){
-        infoBody.innerHTML='<p class="text-sm text-uni-ink/60 text-center py-3">Loading…</p>';
+        infoBody.innerHTML='<p class="text-sm text-uni-ink/70 text-center py-3">Loading…</p>';
         infoDlg.showModal();
         fetch('{{ url('/chat') }}/'+conv+'/info/'+mid,{headers:{'X-Requested-With':'fetch'}})
           .then(function(r){return r.json()})
           .then(function(j){
-            if(!j||!j.id){infoBody.innerHTML='<p class="text-sm text-center py-3 text-uni-ink/60">Not available for this message.</p>';return;}
+            if(!j||!j.id){infoBody.innerHTML='<p class="text-sm text-center py-3 text-uni-ink/70">Not available for this message.</p>';return;}
             var h='<div class="rounded-xl bg-uni-ink/[.03] px-3">'
               +infoRow('✓✓','Read',fmtWhen(j.read_at),'#25c5b4')
               +infoRow('✓✓','Delivered',fmtWhen(j.delivered_at),'#8FA6A0')
@@ -784,7 +784,7 @@
             }
             infoBody.innerHTML=h;
           })
-          .catch(function(){infoBody.innerHTML='<p class="text-sm text-center py-3 text-uni-ink/60">Couldn\'t load — try again.</p>';});
+          .catch(function(){infoBody.innerHTML='<p class="text-sm text-center py-3 text-uni-ink/70">Couldn\'t load — try again.</p>';});
       }
 
       // 📱 long-press action sheet — reaction strip + message actions

@@ -81,7 +81,7 @@
 
 /* Countdown chip */
 .uni-count{display:inline-flex;align-items:center;gap:4px;background:rgba(245,184,0,.15);
-  border:1px solid rgba(245,184,0,.4);color:#F5B800;font-size:10px;font-weight:800;
+  border:1px solid rgba(245,184,0,.4);color:#735000;font-size:11px;font-weight:800;
   padding:2px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.04em}
 
 /* Presence dot */
@@ -117,6 +117,7 @@
   background:#F5B800;color:#0B3D3A;display:flex;align-items:center;justify-content:center;
   font-size:26px;font-weight:800;box-shadow:0 10px 28px rgba(245,184,0,.45),0 2px 8px rgba(0,43,37,.3);
   transition:transform .25s var(--ease-spring),box-shadow .25s;border:none;cursor:pointer}
+@media(max-width:767px){.uni-fab{bottom:calc(5rem + env(safe-area-inset-bottom))}.uni-fab-menu{bottom:calc(9.25rem + env(safe-area-inset-bottom))}}
 .uni-fab:hover{transform:scale(1.07)}
 .uni-fab.open{transform:rotate(45deg)}
 .uni-fab-menu{position:fixed;right:1.25rem;bottom:5.5rem;z-index:45;display:flex;flex-direction:column;gap:8px;

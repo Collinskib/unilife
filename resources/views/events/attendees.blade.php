@@ -8,7 +8,7 @@
                 <span class="w-10 h-10 rounded-full bg-uni-teal text-uni-gold flex items-center justify-center text-xs font-bold overflow-hidden ring-2 ring-uni-gold/30 ring-offset-1 ring-offset-uni-cream shrink-0">@if($a->avatar)<img src="{{ Storage::url($a->avatar) }}" class="w-full h-full object-cover">@else{{ $a->initials() }}@endif</span>
                 <div class="flex-1 min-w-0">
                     <a href="{{ route('people.show', $a->username ?: $a->id) }}" class="font-bold hover:text-uni-teal transition-colors">{{ $a->name }}</a>
-                    <div class="text-xs text-uni-ink/60">{{ $a->university?->displayName() }} · {{ $a->course }}</div>
+                    <div class="text-xs text-uni-ink/70">{{ $a->university?->displayName() }} · {{ $a->course }}</div>
                 </div>
                 <a href="{{ route('messages.to', $a->username ?: $a->id) }}" class="text-xs font-bold text-uni-teal border-[1.5px] border-uni-teal/30 rounded-full px-3.5 py-1.5 hover:bg-uni-teal hover:text-white transition-colors shrink-0">Message</a>
             </div>
