@@ -81,3 +81,9 @@ a.pub-pill { transition:background .15s ease, color .15s ease; }
 .pub-footer a:not(.lp-logo):hover { color:#F5B800; }
 .pub-footer-bottom { margin-top:2rem; padding-top:1rem; border-top:1px solid rgba(255,255,255,.08); color:rgba(255,255,255,.45); font-size:.82rem; }
 @media (prefers-reduced-motion: reduce) { .pub-card,.pub-list-item { transition:none; } }
+
+/* empty-state actions sit on the dark page background, not cream cards */
+.pub-empty .pub-pill { background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.4); }
+.pub-empty .pub-pill.gold { background:#F5B800; color:#08302E; border-color:#F5B800; }
+.pub-empty a.pub-pill:hover { background:rgba(255,255,255,.22); }
+.pub-empty a.pub-pill.gold:hover { background:#D9A100; color:#08302E; }
