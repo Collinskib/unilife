@@ -1,0 +1,125 @@
+{
+  "base_url": "https://unilife.co.ke",
+  "checks": [
+    {
+      "name": "homepage",
+      "path": "/",
+      "expect_status": 200,
+      "expect_contains": "UniLife",
+      "severity": "critical",
+      "feature": "availability"
+    },
+    {
+      "name": "universities index",
+      "path": "/universities",
+      "expect_status": 200,
+      "expect_contains": "Universit",
+      "severity": "high",
+      "feature": "university-discovery"
+    },
+    {
+      "name": "public events index",
+      "path": "/campus-events",
+      "expect_status": 200,
+      "expect_contains": "event",
+      "severity": "high",
+      "feature": "events"
+    },
+    {
+      "name": "public marketplace index",
+      "path": "/marketplace",
+      "expect_status": 200,
+      "expect_contains": "marketplace",
+      "severity": "high",
+      "feature": "marketplace"
+    },
+    {
+      "name": "student guides",
+      "path": "/student-guides",
+      "expect_status": 200,
+      "expect_contains": "Student",
+      "severity": "medium",
+      "feature": "content"
+    },
+    {
+      "name": "student tools",
+      "path": "/tools",
+      "expect_status": 200,
+      "expect_contains": "tool",
+      "severity": "medium",
+      "feature": "tools"
+    },
+    {
+      "name": "login page",
+      "path": "/login",
+      "expect_status": 200,
+      "expect_contains": "email",
+      "severity": "high",
+      "feature": "authentication"
+    },
+    {
+      "name": "privacy page",
+      "path": "/privacy",
+      "expect_status": 200,
+      "expect_contains": "privacy",
+      "severity": "medium",
+      "feature": "legal"
+    },
+    {
+      "name": "terms page",
+      "path": "/terms",
+      "expect_status": 200,
+      "expect_contains": "terms",
+      "severity": "medium",
+      "feature": "legal"
+    },
+    {
+      "name": "public api metadata",
+      "path": "/api/meta",
+      "expect_status": 200,
+      "expect_contains": "listing_types",
+      "severity": "high",
+      "feature": "api",
+      "accept": "application/json"
+    },
+    {
+      "name": "sitemap",
+      "path": "/sitemap.xml",
+      "expect_status": 200,
+      "expect_contains": "urlset",
+      "severity": "medium",
+      "feature": "seo"
+    },
+    {
+      "name": "robots",
+      "path": "/robots.txt",
+      "expect_status": 200,
+      "expect_contains": "sitemap",
+      "severity": "low",
+      "feature": "seo"
+    },
+    {
+      "name": "deployment status",
+      "path": "/deploy-status.txt",
+      "expect_status": 200,
+      "expect_contains": "deploy",
+      "severity": "medium",
+      "feature": "deployment"
+    }
+  ],
+  "security_headers": [
+    {
+      "header": "x-content-type-options",
+      "expected": "nosniff",
+      "severity": "medium"
+    },
+    {
+      "header": "x-frame-options",
+      "expected_any": [
+        "DENY",
+        "SAMEORIGIN"
+      ],
+      "severity": "medium"
+    }
+  ]
+}

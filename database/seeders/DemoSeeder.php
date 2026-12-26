@@ -39,6 +39,18 @@ class DemoSeeder extends Seeder
             ['Collins Kibowen', 'collins', 'collins@uni.test', $uon->id, 'BSc Computer Science', 3, 'Building UniLife.'],
         ];
 
+        User::firstOrCreate(['email' => 'qa@uni.test'], [
+            'name' => 'UniLife QA', 'username' => 'unilifeqa',
+            'password' => Hash::make('UniLifeQa@2026'),
+            'university_id' => $uon->id,
+            'campus_id' => University::find($uon->id)->campuses()->first()?->id,
+            'county_id' => $uon->county_id,
+            'course' => 'BSc Computer Science', 'year_of_study' => 3,
+            'gender' => 'prefer not to say', 'fun_fact' => 'Synthetic automated QA account.',
+            'is_verified' => true,
+            'email_verified_at' => now(),
+        ]);
+
         $users = [];
         foreach ($students as [$name, $uname, $email, $uid, $course, $yr, $fun]) {
             $users[] = User::firstOrCreate(['email' => $email], [

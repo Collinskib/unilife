@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+name: QA authentication smoke
+tags: [smoke, authentication]
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Email"
+    timeout: 15000
+- tapOn:
+    id: "login-email"
+- inputText: ${QA_USER_EMAIL}
+- tapOn:
+    id: "login-password"
+- inputText: ${QA_USER_PASSWORD}
+- hideKeyboard
+- tapOn: "Log in"
+- assertVisible:
+    text: "Events"
+    timeout: 20000

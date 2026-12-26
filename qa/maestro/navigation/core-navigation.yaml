@@ -1,0 +1,24 @@
+appId: ${APP_ID}
+name: QA core navigation
+tags: [smoke, navigation]
+---
+- runFlow: ../authentication/login.yaml
+- assertVisible:
+    text: "Events"
+    timeout: 15000
+- tapOn: "Study"
+- assertVisible:
+    text: "Study"
+    timeout: 10000
+- tapOn: "Messages"
+- assertVisible:
+    text: "Messages"
+    timeout: 10000
+- tapOn: "Profile"
+- assertVisible:
+    text: "UniLife QA"
+    timeout: 10000
+- tapOn: "Home"
+- assertVisible:
+    text: "Events"
+    timeout: 10000

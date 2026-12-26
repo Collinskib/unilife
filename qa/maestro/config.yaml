@@ -1,0 +1,4 @@
+flows:
+  - authentication/*.yaml
+  - navigation/*.yaml
+  - features/*.yaml

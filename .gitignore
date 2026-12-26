@@ -27,3 +27,8 @@ Homestead.yaml
 Thumbs.db
 
 /database/*.sqlite*
+
+# QA generated artifacts
+/qa/reports/
+/qa/runtime/
+__pycache__/
