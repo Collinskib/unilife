@@ -1,0 +1,52 @@
+name: QA bug report
+description: Structured template used by the autonomous QA system and humans reviewing QA findings.
+title: "[QA]: "
+labels: [qa-detected, needs-human-review]
+body:
+  - type: input
+    id: fingerprint
+    attributes:
+      label: Unique QA fingerprint
+      description: Stable fingerprint used for duplicate detection.
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options: [critical, high, medium, low]
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [web, mobile, backend]
+  - type: input
+    id: feature
+    attributes:
+      label: Affected feature
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      value: |
+        1.
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Screenshots, traces, logs, workflow links.
+  - type: input
+    id: confidence
+    attributes:
+      label: AI confidence
+      placeholder: "0.00"
+  - type: textarea
+    id: investigation
+    attributes:
+      label: Suggested investigation

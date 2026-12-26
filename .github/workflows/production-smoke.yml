@@ -1,0 +1,31 @@
+name: Production smoke
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run read-only production smoke checks
+        env:
+          PRODUCTION_BASE_URL: ${{ vars.QA_PRODUCTION_BASE_URL }}
+          QA_PROD_LOGIN_EMAIL: ${{ secrets.QA_PROD_LOGIN_EMAIL }}
+          QA_PROD_LOGIN_PASSWORD: ${{ secrets.QA_PROD_LOGIN_PASSWORD }}
+        run: |
+          args=""
+          if [ -n "$PRODUCTION_BASE_URL" ]; then args="--base-url $PRODUCTION_BASE_URL"; fi
+          python3 qa/scripts/production_smoke.py $args --output qa/reports/production-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-smoke-results
+          path: qa/reports/production-results.json
+          retention-days: 14

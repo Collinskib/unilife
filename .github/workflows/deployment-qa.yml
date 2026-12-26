@@ -1,0 +1,57 @@
+name: Deployment QA
+
+# The build workflow only publishes the deploy branch. The shared-host webhook
+# then deploys asynchronously, so this workflow waits until deploy-status.txt
+# proves that exact deploy-branch commit is live before running smoke tests.
+on:
+  workflow_run:
+    workflows: ["Build deploy branch"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-deployed-and-smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Wait for the deploy branch commit to appear in production
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          expected=$(gh api "repos/${{ github.repository }}/commits/deploy" --jq .sha)
+          short=${expected:0:7}
+          echo "Waiting for production deploy-status.txt to report $short"
+          ok=0
+          for i in $(seq 1 40); do
+            body=$(curl -fsS --max-time 10 https://unilife.co.ke/deploy-status.txt 2>/dev/null || true)
+            if printf '%s' "$body" | grep -q "$short"; then
+              echo "Production is serving expected deploy $short"
+              ok=1
+              break
+            fi
+            sleep 15
+          done
+          if [ "$ok" != 1 ]; then
+            echo "Production did not report deploy $short within the timeout" >&2
+            exit 1
+          fi
+          echo "DEPLOYED_SHA=$expected" >> "$GITHUB_ENV"
+      - name: Run post-deployment smoke checks
+        env:
+          QA_PROD_LOGIN_EMAIL: ${{ secrets.QA_PROD_LOGIN_EMAIL }}
+          QA_PROD_LOGIN_PASSWORD: ${{ secrets.QA_PROD_LOGIN_PASSWORD }}
+        run: python3 qa/scripts/production_smoke.py --output qa/reports/deployment-smoke-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deployment-smoke-results
+          path: qa/reports/deployment-smoke-results.json
+          if-no-files-found: warn
+          retention-days: 14

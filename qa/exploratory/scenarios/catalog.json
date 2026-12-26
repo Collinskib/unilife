@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "id": "invalid-login-error-boundary",
+      "title": "Invalid login is rejected without implementation leakage",
+      "severity": "high",
+      "mutates_data": false,
+      "implemented_by": "qa/playwright/journeys/exploratory.spec.ts"
+    },
+    {
+      "id": "controlled-404",
+      "title": "Unknown routes render controlled error pages",
+      "severity": "medium",
+      "mutates_data": false,
+      "implemented_by": "qa/playwright/journeys/exploratory.spec.ts"
+    },
+    {
+      "id": "xss-search-reflection",
+      "title": "Malicious-looking search text is not executable",
+      "severity": "critical",
+      "mutates_data": false,
+      "implemented_by": "qa/playwright/journeys/exploratory.spec.ts"
+    },
+    {
+      "id": "mobile-navigation-core",
+      "title": "Authenticated mobile navigation remains visible and usable",
+      "severity": "high",
+      "mutates_data": false,
+      "implemented_by": "qa/playwright/journeys/exploratory.spec.ts"
+    }
+  ]
+}

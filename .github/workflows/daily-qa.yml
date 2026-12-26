@@ -1,0 +1,326 @@
+name: Daily autonomous QA
+
+# 6:00 AM East Africa Time is 03:00 UTC. The reporting job intentionally runs
+# even when individual suites fail so a broken suite never suppresses the email.
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-autonomous-qa
+  cancel-in-progress: false
+
+env:
+  QA_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  QA_ENVIRONMENT: isolated
+
+jobs:
+  production-smoke:
+    name: Production read-only smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run allowlisted production checks
+        id: smoke
+        env:
+          PRODUCTION_BASE_URL: ${{ vars.QA_PRODUCTION_BASE_URL }}
+          QA_PROD_LOGIN_EMAIL: ${{ secrets.QA_PROD_LOGIN_EMAIL }}
+          QA_PROD_LOGIN_PASSWORD: ${{ secrets.QA_PROD_LOGIN_PASSWORD }}
+        run: |
+          args=""
+          if [ -n "$PRODUCTION_BASE_URL" ]; then args="--base-url $PRODUCTION_BASE_URL"; fi
+          python3 qa/scripts/production_smoke.py $args --output qa/reports/production-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-production-results
+          path: qa/reports/production-results.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  backend:
+    name: Laravel backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, bcmath, curl, zip, gd, intl, sqlite3, pdo_sqlite
+          coverage: none
+      - name: Install PHP dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Run PHPUnit with isolated sqlite database
+        id: tests
+        run: |
+          mkdir -p qa/reports
+          set +e
+          vendor/bin/phpunit --colors=never --log-junit qa/reports/backend-junit.xml
+          code=$?
+          python3 qa/scripts/junit_to_results.py qa/reports/backend-junit.xml --suite backend --environment ci-isolated --output qa/reports/backend-results.json || true
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-backend-results
+          path: |
+            qa/reports/backend-results.json
+            qa/reports/backend-junit.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+  website:
+    name: Playwright website journeys
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, bcmath, curl, zip, gd, intl, sqlite3, pdo_sqlite
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies and build frontend
+        run: composer install --prefer-dist --no-interaction --no-progress && npm ci && npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Create bounded exploration plan
+        run: python3 qa/scripts/ai_exploration_planner.py --output qa/reports/exploration-plan.json
+      - name: Run browser and exploratory journeys in isolated Laravel
+        id: journeys
+        env:
+          QA_ENVIRONMENT: isolated
+        run: |
+          mkdir -p qa/reports
+          set +e
+          npx playwright test --config=qa/playwright/playwright.config.ts --grep-invert @exploratory
+          website_code=$?
+          cp qa/reports/website-junit.xml qa/reports/website-junit-main.xml 2>/dev/null || true
+          npx playwright test --config=qa/playwright/playwright.config.ts --grep @exploratory
+          exploratory_code=$?
+          cp qa/reports/website-junit.xml qa/reports/exploratory-junit.xml 2>/dev/null || true
+          python3 qa/scripts/junit_to_results.py qa/reports/website-junit-main.xml --suite website --environment ci-isolated --output qa/reports/website-results.json --evidence-dir qa/reports/playwright-artifacts || true
+          python3 qa/scripts/junit_to_results.py qa/reports/exploratory-junit.xml --suite exploratory --environment ci-isolated --output qa/reports/exploratory-results.json --evidence-dir qa/reports/playwright-artifacts || true
+          if [ "$website_code" != 0 ] || [ "$exploratory_code" != 0 ]; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-website-results
+          path: |
+            qa/reports/website-results.json
+            qa/reports/website-junit-main.xml
+            qa/reports/exploratory-results.json
+            qa/reports/exploratory-junit.xml
+            qa/reports/exploration-plan.json
+            qa/reports/playwright-artifacts
+            qa/reports/playwright-html
+          if-no-files-found: warn
+          retention-days: 14
+
+  mobile:
+    name: Android Maestro journeys
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select mobile build source
+        id: mobile_source
+        env:
+          QA_EXPO_ANDROID_BUILD_URL: ${{ secrets.QA_EXPO_ANDROID_BUILD_URL }}
+        run: |
+          if [ -n "$QA_EXPO_ANDROID_BUILD_URL" ]; then
+            echo "mode=download" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=build" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/lib/jvm/temurin-*-jre* 2>/dev/null || true
+          sudo apt-get clean
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, bcmath, curl, zip, gd, intl, sqlite3, pdo_sqlite
+          coverage: none
+      - name: Checkout UniLife Expo application
+        if: steps.mobile_source.outputs.mode == 'build'
+        uses: actions/checkout@v4
+        with:
+          repository: Collinskib/unilife-app
+          ref: ${{ vars.QA_MOBILE_REF || 'master' }}
+          path: mobile-app
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: steps.mobile_source.outputs.mode == 'build'
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile-app/package-lock.json
+      - uses: actions/setup-java@v4
+        if: steps.mobile_source.outputs.mode == 'build'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Record mobile application revision
+        if: steps.mobile_source.outputs.mode == 'build'
+        working-directory: mobile-app
+        run: |
+          mkdir -p ../qa/reports
+          git rev-parse HEAD | tee ../qa/reports/mobile-app-commit.txt
+      - name: Install backend dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Start isolated Laravel backend
+        run: |
+          mkdir -p qa/reports qa/runtime
+          rm -f qa/runtime/database.sqlite
+          bash qa/scripts/serve-isolated.sh > qa/reports/mobile-backend.log 2>&1 &
+          echo $! > qa/runtime/mobile-backend.pid
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8877/api/meta >/dev/null 2>&1; then
+              echo "isolated backend ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "isolated backend did not become ready" >&2
+          cat qa/reports/mobile-backend.log >&2 || true
+          exit 1
+      - name: Accept Android SDK licenses
+        if: steps.mobile_source.outputs.mode == 'build'
+        run: yes | sdkmanager --licenses > /dev/null || true
+      - name: Set up Gradle build cache
+        if: steps.mobile_source.outputs.mode == 'build'
+        uses: gradle/actions/setup-gradle@v4
+      - name: Assemble disposable isolated-backend QA APK
+        if: steps.mobile_source.outputs.mode == 'build'
+        run: qa/scripts/build_mobile_qa_apk.sh mobile-app http://10.0.2.2:8877
+      - name: Install Maestro
+        run: curl -fsSL https://get.maestro.mobile.dev | bash
+      - name: Set up Android emulator and run Maestro
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          QA_EXPO_ANDROID_BUILD_URL: ${{ secrets.QA_EXPO_ANDROID_BUILD_URL }}
+          UNILIFE_APP_ID: ${{ vars.UNILIFE_APP_ID || 'ke.co.unilife' }}
+          # Fixed synthetic sqlite seed credentials. Production user credentials
+          # are deliberately unsupported here because Maestro debug artifacts
+          # are not guaranteed to redact typed input.
+          QA_USER_EMAIL: qa@uni.test
+          QA_USER_PASSWORD: UniLifeQa@2026
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            set +e
+            mkdir -p qa/reports
+            if [ -n "$QA_EXPO_ANDROID_BUILD_URL" ]; then
+              curl -fsSL "$QA_EXPO_ANDROID_BUILD_URL" -o /tmp/unilife-qa.apk
+            else
+              cp mobile-app/android/app/build/outputs/apk/release/app-release.apk /tmp/unilife-qa.apk
+            fi
+            apk_code=$?
+            if [ "$apk_code" = 0 ]; then
+              adb wait-for-device
+              adb install -r /tmp/unilife-qa.apk
+              install_code=$?
+            else
+              install_code=$apk_code
+            fi
+            if [ "$install_code" = 0 ]; then
+              export PATH="$HOME/.maestro/bin:$PATH"
+              maestro test --format junit --output qa/reports/mobile-junit.xml --test-output-dir qa/reports/maestro-artifacts \
+                --env "APP_ID=$UNILIFE_APP_ID" \
+                --env "QA_USER_EMAIL=$QA_USER_EMAIL" \
+                --env "QA_USER_PASSWORD=$QA_USER_PASSWORD" \
+                qa/maestro
+              test_code=$?
+            else
+              echo "QA APK could not be installed" >&2
+              test_code=$install_code
+            fi
+            python3 qa/scripts/junit_to_results.py qa/reports/mobile-junit.xml --suite mobile --environment ci-isolated --output qa/reports/mobile-results.json --missing-reason "Maestro did not emit JUnit output; inspect emulator and APK installation logs" || true
+            exit $test_code
+      - name: Ensure normalized mobile result exists
+        if: always()
+        run: |
+          if [ ! -f qa/reports/mobile-results.json ]; then
+            python3 qa/scripts/write_skipped_suite.py --suite mobile --inconclusive --reason "The Android build, emulator, or workflow step ended before Maestro produced a result; inspect qa-mobile-results artifacts and job logs." --output qa/reports/mobile-results.json
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-mobile-results
+          path: |
+            qa/reports/mobile-results.json
+            qa/reports/mobile-junit.xml
+            qa/reports/mobile-backend.log
+            qa/reports/mobile-app-commit.txt
+            qa/reports/maestro-artifacts
+          if-no-files-found: warn
+          retention-days: 14
+
+  report:
+    name: Analyze, file issues, and email report
+    needs: [production-smoke, backend, website, mobile]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download suite results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: qa-*
+          path: qa/reports
+          merge-multiple: true
+      - name: Aggregate results
+        run: python3 qa/scripts/aggregate_results.py --reports-dir qa/reports --output qa/reports/aggregate.json
+      - name: AI failure analysis
+        env:
+          QA_AI_BASE_URL: ${{ secrets.QA_AI_BASE_URL }}
+          QA_AI_API_KEY: ${{ secrets.QA_AI_API_KEY }}
+          QA_AI_MODEL: ${{ secrets.QA_AI_MODEL }}
+        run: python3 qa/scripts/ai_failure_analysis.py --aggregate qa/reports/aggregate.json --output qa/reports/ai-analysis.json
+      - name: Synchronize GitHub Issues
+        id: issues
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 qa/scripts/github_issues.py --aggregate qa/reports/aggregate.json --output qa/reports/issue-sync.json
+      - name: Send daily email
+        env:
+          QA_SMTP_HOST: ${{ secrets.QA_SMTP_HOST }}
+          QA_SMTP_PORT: ${{ secrets.QA_SMTP_PORT }}
+          QA_SMTP_USERNAME: ${{ secrets.QA_SMTP_USERNAME }}
+          QA_SMTP_PASSWORD: ${{ secrets.QA_SMTP_PASSWORD }}
+          QA_EMAIL_FROM: ${{ secrets.QA_EMAIL_FROM }}
+          QA_EMAIL_TO: ${{ secrets.QA_EMAIL_TO }}
+        run: python3 qa/scripts/send_daily_report.py --aggregate qa/reports/aggregate.json --issues qa/reports/issue-sync.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-daily-report
+          path: |
+            qa/reports/aggregate.json
+            qa/reports/ai-analysis.json
+            qa/reports/issue-sync.json
+            qa/reports/daily-report.md
+            qa/reports/daily-report.html
+            qa/reports/email-status.json
+          if-no-files-found: warn
+          retention-days: 30
