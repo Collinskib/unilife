@@ -261,35 +261,7 @@ jobs:
           sdcard-path-or-size: 100M
           emulator-boot-timeout: 600
           script: |
-            set +e
-            mkdir -p qa/reports
-            if [ -n "$QA_EXPO_ANDROID_BUILD_URL" ]; then
-              curl -fsSL "$QA_EXPO_ANDROID_BUILD_URL" -o /tmp/unilife-qa.apk
-            else
-              cp qa/runtime/unilife-qa.apk /tmp/unilife-qa.apk
-            fi
-            apk_code=$?
-            if [ "$apk_code" = 0 ]; then
-              adb wait-for-device
-              adb install -r /tmp/unilife-qa.apk
-              install_code=$?
-            else
-              install_code=$apk_code
-            fi
-            if [ "$install_code" = 0 ]; then
-              export PATH="$HOME/.maestro/bin:$PATH"
-              maestro test --format junit --output qa/reports/mobile-junit.xml --test-output-dir qa/reports/maestro-artifacts \
-                --env "APP_ID=$UNILIFE_APP_ID" \
-                --env "QA_USER_EMAIL=$QA_USER_EMAIL" \
-                --env "QA_USER_PASSWORD=$QA_USER_PASSWORD" \
-                qa/maestro
-              test_code=$?
-            else
-              echo "QA APK could not be installed" >&2
-              test_code=$install_code
-            fi
-            python3 qa/scripts/junit_to_results.py qa/reports/mobile-junit.xml --suite mobile --environment ci-isolated --output qa/reports/mobile-results.json --missing-reason "Maestro did not emit JUnit output; inspect emulator and APK installation logs" || true
-            exit $test_code
+            bash qa/scripts/run_mobile_maestro.sh
       - name: Ensure normalized mobile result exists
         if: always()
         run: |
