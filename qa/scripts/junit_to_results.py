@@ -59,6 +59,7 @@ def is_infrastructure_cause(details: str) -> bool:
         "missingappkeyexception",
         "no application encryption key has been specified",
         "could not find driver",
+        "vite manifest not found",
     ))
 
 
