@@ -46,11 +46,13 @@ def text_of(node: ET.Element | None) -> str:
 
 
 def root_cause(details: str) -> str:
-    for line in details.splitlines():
-        line = line.strip()
-        if line:
+    lines = [line.strip() for line in details.splitlines() if line.strip()]
+    for line in lines:
+        if "Exception:" in line or "Error:" in line:
             return line[:240]
-    return "test failed"
+    if lines and "::" in lines[0] and len(lines) > 1:
+        return lines[1][:240]
+    return (lines[0] if lines else "test failed")[:240]
 
 
 def is_infrastructure_cause(details: str) -> bool:
@@ -77,7 +79,8 @@ def collapse_systemic_failures(failures: list[dict], suite: str) -> list[dict]:
         first = dict(items[0])
         fp = fingerprint(suite, "systemic", cause)
         affected = [item.get("title", "unknown test").split(": ", 1)[-1] for item in items]
-        infrastructure = is_infrastructure_cause(cause)
+        detailed_cause = "\n".join(str(item.get("actual", "")) for item in items[:3])
+        infrastructure = is_infrastructure_cause(cause) or is_infrastructure_cause(detailed_cause)
         first.update({
             "id": fp,
             "title": f"{suite.title()} systemic failure affected {len(items)} tests: {cause[:110]}",
@@ -113,7 +116,7 @@ def convert(junit_path: Path, suite: str, environment: str, output: Path, eviden
             failed += 1
             details = "\n".join(filter(None, [text_of(node) or node.attrib.get("message", "") for node in failure_nodes]))[:4000]
             first_line = details.splitlines()[0] if details else "test failed"
-            fp = fingerprint(suite, name)
+            fp = fingerprint(suite, name, root_cause(details))
             evidence = []
             if evidence_dir:
                 evidence.append(evidence_dir)
