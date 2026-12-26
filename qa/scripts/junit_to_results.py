@@ -45,11 +45,62 @@ def text_of(node: ET.Element | None) -> str:
     return "".join(node.itertext()).strip()
 
 
+def root_cause(details: str) -> str:
+    for line in details.splitlines():
+        line = line.strip()
+        if line:
+            return line[:240]
+    return "test failed"
+
+
+def is_infrastructure_cause(details: str) -> bool:
+    text = details.lower()
+    return any(pattern in text for pattern in (
+        "missingappkeyexception",
+        "no application encryption key has been specified",
+        "could not find driver",
+    ))
+
+
+def collapse_systemic_failures(failures: list[dict], suite: str) -> list[dict]:
+    grouped: dict[str, list[dict]] = {}
+    for failure in failures:
+        grouped.setdefault(root_cause(str(failure.get("actual", ""))), []).append(failure)
+
+    collapsed = []
+    for cause, items in grouped.items():
+        if len(items) < 3:
+            collapsed.extend(items)
+            continue
+
+        first = dict(items[0])
+        fp = fingerprint(suite, "systemic", cause)
+        affected = [item.get("title", "unknown test").split(": ", 1)[-1] for item in items]
+        infrastructure = is_infrastructure_cause(cause)
+        first.update({
+            "id": fp,
+            "title": f"{suite.title()} systemic failure affected {len(items)} tests: {cause[:110]}",
+            "severity": "medium" if infrastructure else first.get("severity", "medium"),
+            "feature": "test-infrastructure" if infrastructure else first.get("feature", suite),
+            "reproduction_steps": [
+                f"Run the {suite} automated test suite in the same isolated environment.",
+                "Investigate the shared root cause before treating the affected tests as independent bugs.",
+            ],
+            "actual": cause + "\n\nAffected tests:\n" + "\n".join(f"- {name}" for name in affected[:30]),
+            "fingerprint": fp,
+            "confidence": 0.9,
+        })
+        if infrastructure:
+            first["infrastructure"] = True
+        collapsed.append(first)
+    return collapsed
+
+
 def convert(junit_path: Path, suite: str, environment: str, output: Path, evidence_dir: str | None = None) -> dict:
     tree = ET.parse(junit_path)
     root = tree.getroot()
     cases = list(root.iter("testcase"))
-    total = passed = skipped_count = 0
+    total = passed = skipped_count = failed = 0
     failures = []
 
     for case in cases:
@@ -58,6 +109,7 @@ def convert(junit_path: Path, suite: str, environment: str, output: Path, eviden
         failure_nodes = list(case.findall("failure")) + list(case.findall("error"))
         skipped = case.find("skipped")
         if failure_nodes:
+            failed += 1
             details = "\n".join(filter(None, [text_of(node) or node.attrib.get("message", "") for node in failure_nodes]))[:4000]
             first_line = details.splitlines()[0] if details else "test failed"
             fp = fingerprint(suite, name)
@@ -85,7 +137,7 @@ def convert(junit_path: Path, suite: str, environment: str, output: Path, eviden
         else:
             passed += 1
 
-    failed = len(failures)
+    failures = collapse_systemic_failures(failures, suite)
     status = "failed" if failed else "passed"
     if total == 0:
         status = "inconclusive"

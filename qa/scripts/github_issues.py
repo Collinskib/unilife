@@ -14,6 +14,8 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+MAX_NEW_ISSUES_PER_RUN = 10
+
 LABELS = {
     "qa-detected": ("0E8A16", "Detected by the autonomous QA system"),
     "severity:critical": ("B60205", "Critical severity"),
@@ -186,7 +188,7 @@ def main() -> int:
         if match:
             by_fingerprint[match.group(1)] = issue
 
-    created = updated = reopened = recurring = 0
+    created = updated = reopened = recurring = skipped_issue_creation = 0
     records = []
     failures = [f for f in aggregate.get("failures", []) if not f.get("infrastructure")]
     infrastructure_failures = [f for f in aggregate.get("failures", []) if f.get("infrastructure")]
@@ -213,6 +215,10 @@ def main() -> int:
             continue
 
         title = failure.get("title", "Automated QA failure")
+        if created >= MAX_NEW_ISSUES_PER_RUN:
+            skipped_issue_creation += 1
+            records.append({"action": "skipped-issue-limit", "fingerprint": fp, "title": title})
+            continue
         if len(title) > 180:
             title = title[:177] + "..."
         payload = {"title": title, "body": issue_body(failure, aggregate), "labels": labels}
@@ -234,11 +240,12 @@ def main() -> int:
         "updated": updated,
         "reopened": reopened,
         "recurring": recurring,
+        "skipped_issue_creation": skipped_issue_creation,
         "known_open_failures": len([i for i in existing if i.get("state") == "open"]),
         "records": records,
     }
     Path(args.output).write_text(json.dumps(output, indent=2) + "\n")
-    print(json.dumps({k: output[k] for k in ("created", "updated", "reopened", "recurring")}))
+    print(json.dumps({k: output[k] for k in ("created", "updated", "reopened", "recurring", "skipped_issue_creation")}))
     return 0
 
 

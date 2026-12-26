@@ -58,6 +58,8 @@ jobs:
         run: composer install --prefer-dist --no-interaction --no-progress
       - name: Run PHPUnit with isolated sqlite database
         id: tests
+        env:
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
         run: |
           mkdir -p qa/reports
           set +e
