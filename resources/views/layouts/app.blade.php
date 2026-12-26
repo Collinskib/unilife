@@ -238,7 +238,7 @@
                             : ($label === 'Events' ? route('events.index').'#upcoming' : route($route));
                     @endphp
                     <a href="{{ $href }}"
-                       class="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-semibold transition whitespace-nowrap
+                       class="flex shrink-0 items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-semibold transition whitespace-nowrap
                               {{ $active ? 'uni-chip-sweep bg-uni-gold text-uni-tealdeep font-bold shadow-[0_4px_14px_rgba(245,184,0,0.25)]' : 'bg-white/5 text-white/80 hover:bg-white/10 border border-white/10' }}">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
                         {{ $label }}
@@ -249,7 +249,7 @@
 
         {{-- Mobile menu --}}
         <div x-show="mmenu" x-transition.opacity.duration.150ms x-cloak @click.outside="mmenu=false"
-             class="absolute left-0 right-0 top-full bg-uni-tealdeep/98 backdrop-blur border-b border-white/10 shadow-2xl">
+             class="absolute left-0 right-0 top-full bg-uni-tealdeep backdrop-blur border-b border-white/10 shadow-2xl">
             <div class="max-w-5xl mx-auto px-4 py-3 grid grid-cols-2 gap-1.5">
                 @php
                     $mmenuItems = [
