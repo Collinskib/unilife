@@ -230,6 +230,10 @@ jobs:
           rm -rf mobile-app/android mobile-app/node_modules
       - name: Install Maestro
         run: curl -fsSL https://get.maestro.mobile.dev | bash
+      - name: Validate Maestro flows
+        run: |
+          export PATH="$HOME/.maestro/bin:$PATH"
+          maestro check-syntax qa/maestro/authentication/login.yaml qa/maestro/navigation/core-navigation.yaml qa/maestro/features/network-recovery.yaml
       - name: Enable KVM group permissions
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
