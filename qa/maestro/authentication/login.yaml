@@ -4,8 +4,9 @@ tags: [smoke, authentication]
 ---
 - launchApp:
     clearState: true
-- assertVisible:
-    text: "Email"
+- extendedWaitUntil:
+    visible:
+      text: "Email"
     timeout: 15000
 - tapOn:
     id: "login-email"
@@ -15,6 +16,7 @@ tags: [smoke, authentication]
 - inputText: ${QA_USER_PASSWORD}
 - hideKeyboard
 - tapOn: "Log in"
-- assertVisible:
-    text: "Events"
+- extendedWaitUntil:
+    visible:
+      text: "Events"
     timeout: 20000

@@ -3,16 +3,19 @@ name: QA network recovery probe
 tags: [resilience, network]
 ---
 - runFlow: ../authentication/login.yaml
-- assertVisible:
-    text: "Events"
+- extendedWaitUntil:
+    visible:
+      text: "Events"
     timeout: 15000
 - setAirplaneMode: enabled
 - tapOn: "Study"
-- assertVisible:
-    text: "Study"
+- extendedWaitUntil:
+    visible:
+      text: "Study"
     timeout: 10000
 - setAirplaneMode: disabled
 - tapOn: "Home"
-- assertVisible:
-    text: "Events"
+- extendedWaitUntil:
+    visible:
+      text: "Events"
     timeout: 20000
