@@ -14,6 +14,7 @@ if [ ! -f "$APP_DIR/package.json" ] || [ ! -f "$APP_DIR/src/lib/api.ts" ]; then
   exit 1
 fi
 
+APP_DIR="$(cd "$APP_DIR" && pwd)"
 cd "$APP_DIR"
 npm ci
 
