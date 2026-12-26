@@ -31,7 +31,7 @@
 - Browser tests use one worker to reduce shared-runner flakes.
 - Artifact retention is 14 days for suite evidence and 30 days for final reports.
 
-Typical GitHub-hosted runner cost on a private repository is dominated by browser/mobile runtime. The current web/backend design is roughly 20-35 runner-minutes per day before mobile. Because the default mobile path compiles a standalone Expo/Android release binary before emulation, mobile can add roughly 25-50 runner-minutes depending on cache hit rate. Exact cost depends on the repository plan and included minutes; public repositories generally receive GitHub-hosted Linux minutes at no charge. If cost becomes a problem, move APK compilation into the mobile repository on mobile-code changes and have daily QA download a deliberately prepared isolated-backend artifact.
+Typical GitHub-hosted runner cost on a private repository is dominated by browser/mobile runtime. In the first successful end-to-end validation run, non-mobile jobs took about 2.5 runner-minutes total and the cached mobile job took about 4.9 runner-minutes, for roughly 7.5 runner-minutes per daily run. When the mobile branch changes and the disposable APK cache misses, the Android compile adds about 10-14 minutes to the mobile job. Exact cost depends on the repository plan, per-minute rounding, and included minutes; public repositories generally receive GitHub-hosted Linux minutes at no charge. If cost becomes a problem, move APK compilation into the mobile repository on mobile-code changes and have daily QA download a deliberately prepared isolated-backend artifact.
 
 ## Flaky-test policy
 
