@@ -171,20 +171,31 @@ def main() -> int:
             failures.append(failure("production", name, f"Host {host} is outside the production allowlist", "critical", "security", []))
             continue
 
-        status, body, headers, elapsed, transport_error = fetch(url, check.get("accept"), args.timeout, allowed_hosts)
         expected = int(check.get("expect_status", 200))
+        attempts = max(1, int(check.get("attempts", 3)))
+        retry_delay = float(check.get("retry_delay_seconds", 2.0))
+        status = None
+        body = ""
+        headers = {}
+        elapsed = 0.0
         messages = []
-        if transport_error:
-            messages.append(transport_error)
-        elif status != expected:
-            messages.append(f"HTTP {status}, expected {expected}")
-        needle = check.get("expect_contains")
-        if needle and needle.lower() not in body.lower():
-            messages.append(f"response did not contain expected text {needle!r}")
-        if check.get("max_ms") and elapsed * 1000 > float(check["max_ms"]):
-            messages.append(f"latency {elapsed * 1000:.0f}ms exceeded {check['max_ms']}ms")
+        for attempt in range(1, attempts + 1):
+            status, body, headers, elapsed, transport_error = fetch(url, check.get("accept"), args.timeout, allowed_hosts)
+            messages = []
+            if transport_error:
+                messages.append(transport_error)
+            elif status != expected:
+                messages.append(f"HTTP {status}, expected {expected}")
+            needle = check.get("expect_contains")
+            if needle and needle.lower() not in body.lower():
+                messages.append(f"response did not contain expected text {needle!r}")
+            if check.get("max_ms") and elapsed * 1000 > float(check["max_ms"]):
+                messages.append(f"latency {elapsed * 1000:.0f}ms exceeded {check['max_ms']}ms")
+            if not messages or attempt == attempts:
+                break
+            time.sleep(retry_delay)
 
-        record = {"name": name, "url": url, "status": status, "elapsed_ms": round(elapsed * 1000), "ok": not messages}
+        record = {"name": name, "url": url, "status": status, "elapsed_ms": round(elapsed * 1000), "attempts": attempt, "ok": not messages}
         checks.append(record)
         if messages:
             message = "; ".join(messages)

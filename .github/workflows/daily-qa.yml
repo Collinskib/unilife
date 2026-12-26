@@ -275,7 +275,7 @@ jobs:
   report:
     name: Analyze, file issues, and email report
     needs: [production-smoke, backend, website, mobile]
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
