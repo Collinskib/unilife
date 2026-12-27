@@ -94,10 +94,10 @@
         </nav>
 
         {{-- Collapse toggle --}}
-        <button type="button" title="{{ $navUser ? 'Collapse sidebar' : 'Expand sidebar' }}"
+        <button type="button" :title="sideCollapsed ? 'Expand sidebar' : 'Collapse sidebar'" :aria-label="sideCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
                 @click="sideCollapsed = !sideCollapsed; localStorage.setItem('uni-side-collapsed', sideCollapsed ? '1' : '0')"
-                class="uni-side-collapse mt-2 flex items-center rounded-[13px] text-[#f2fbf7] hover:bg-white/10 transition"
-                :class="sideCollapsed ? 'justify-center px-0' : 'gap-3 px-5'">
+                class="uni-side-collapse relative z-10 mt-2 flex items-center rounded-[13px] transition"
+                :class="sideCollapsed ? 'justify-center px-0 border border-uni-gold/70 bg-uni-gold text-[#142c24] shadow-lg hover:bg-uni-golddark' : 'gap-3 px-5 text-[#f2fbf7] hover:bg-white/10'">
             <svg class="w-6 h-6 shrink-0 transition-transform duration-200" :class="sideCollapsed && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5 8.25 12l10.5-7.5"/></svg>
             <span x-show="!sideCollapsed" x-cloak>Collapse</span>
         </button>

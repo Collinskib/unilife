@@ -285,7 +285,7 @@ html{-webkit-tap-highlight-color:transparent}
     --side-icon:clamp(17px,2.7vh,24px);
     --side-font:clamp(12.5px,1.75vh,16px);
     --side-logo-h:clamp(42px,6.4vh,64px);
-    --side-collapse-h:clamp(28px,4.4vh,40px);
+    --side-collapse-h:clamp(32px,4.4vh,40px);
     padding-top:clamp(10px,2vh,20px);
     padding-bottom:clamp(10px,2vh,20px);
   }
