@@ -14,70 +14,79 @@
 </head>
 <body class="font-sans antialiased bg-uni-tealdeep text-white min-h-screen">
 @php $navUser = auth()->user(); @endphp
+@php
+    $side = [
+        ['Home', 'events.index', 'events.index', 'M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75'],
+        ['Events', 'events.index', 'events.*', 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5'],
+        ['People', 'people.index', 'people.*', 'M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z'],
+        ['Sell (Marketplace)', 'listings.index', 'listings.*', 'M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 0 0 3.75-.615A2.993 2.993 0 0 0 9.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 0 0 2.25 1.016c.896 0 1.7-.393 2.25-1.016a3.001 3.001 0 0 0 3.75.614m-16.5 0a3.004 3.004 0 0 1-.621-4.72L4.318 3.44A1.5 1.5 0 0 1 5.378 3h13.243a1.5 1.5 0 0 1 1.06.44l1.19 1.189a3 3 0 0 1-.621 4.72m-13.5 8.65h3.75a.75.75 0 0 0 .75-.75V13.5a.75.75 0 0 0-.75-.75H6.75a.75.75 0 0 0-.75.75v3.75c0 .414.336.75.75.75Z'],
+        ['Housing', 'listings.index', 'listings.index', 'M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75'],
+        ['Study', 'study.index', 'study.*', 'M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25'],
+        ['My Plans', 'plans.index', 'plans.*', 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5'],
+        ['Messages', 'messages.index', 'messages.*', 'M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z'],
+        ['Clubs & Societies', 'events.index', 'events.index', 'M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z'],
+        ['Venues', 'venues.index', 'venues.*', 'M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z'],
+    ];
+    $bottom = [
+        ['My University', $navUser?->university ? route('communities.show', $navUser->university) : route('onboarding'), 'communities.*|onboarding', 'M4.26 10.154a4.5 4.5 0 0 1-.22-2.346c.425-2.755 2.348-4.76 5.09-5.072a6 6 0 0 1 5.37.63c1.046.684 1.62 1.776 1.62 2.94m-11.86 4.848A6 6 0 0 1 12 8.25c1.664 0 3.19.64 4.33 1.69m-2.16 11.77-1.64-1.64a.75.75 0 0 1 0-1.06l1.64-1.64a.75.75 0 0 1 1.06 0l1.64 1.64a.75.75 0 0 1 0 1.06l-1.64 1.64a.75.75 0 0 1-1.06 0Z'],
+        ['Settings', route('profile.edit'), 'profile.*|account.*', 'm16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10'],
+        ['Help & Support', route('help'), 'help', 'M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z'],
+    ];
+
+    $navigationItemState = function (string $label, string $route, string $pattern): array {
+        $href = $label === 'Clubs & Societies'
+            ? route('events.index', ['category' => 'Clubs & Societies'])
+            : ($label === 'Events' ? route('events.index').'#upcoming'
+            : ($label === 'Housing' ? route('listings.index', ['type' => 'housing']) : route($route)));
+
+        $active = match (true) {
+            $label === 'Home' => request()->routeIs('events.index') && ! request('category') && ! request('q') && ! request('month') && ! request('picks') && request('scope', 'campus') !== 'all',
+            $label === 'Events' => request()->routeIs('events.*') && ! request()->routeIs('events.index') || (request()->routeIs('events.index') && request('scope') === 'all'),
+            $label === 'Sell (Marketplace)' => request()->routeIs('listings.*') && request('type') !== 'housing',
+            $label === 'Housing' => request()->routeIs('listings.*') && request('type') === 'housing',
+            $label === 'Clubs & Societies' => request()->routeIs('events.index') && request('category') === 'Clubs & Societies',
+            default => request()->routeIs($pattern),
+        };
+
+        return [$href, $active];
+    };
+@endphp
 <div class="min-h-screen md:flex uni-glow-breathe" style="background: radial-gradient(1200px 600px at 50% -10%, #11504C 0%, #0B3D3A 45%, #08302E 100%); background-size:100% 100%;"
-     x-data="{ sideCollapsed: localStorage.getItem('uni-side-collapsed') === '1' }">
+     x-data="{ sideCollapsed: localStorage.getItem('uni-side-collapsed') === '1', mmenu: false }"
+     x-effect="document.body.classList.toggle('overflow-hidden', mmenu)"
+     @keydown.escape.window="mmenu=false"
+     @resize.window="if (window.innerWidth >= 768) { mmenu = false }">
 
     {{-- Desktop left column --}}
     @auth
-    <aside class="hidden md:flex md:flex-col md:fixed md:inset-y-0 z-40 border-r border-white/10 bg-[#00302B]/70 backdrop-blur px-3 pt-5 pb-6 overflow-hidden transition-[width] duration-200"
+    <aside class="uni-desktop-sidebar hidden md:flex md:flex-col md:fixed md:inset-y-0 z-40 border-r border-white/10 bg-[#00302B]/70 backdrop-blur px-3 overflow-hidden transition-[width] duration-200"
            :class="sideCollapsed ? 'md:w-[84px] lg:w-[84px]' : 'md:w-[250px] lg:w-[250px]'">
-        <a href="{{ route('events.index') }}" class="flex items-center gap-3 h-[72px] px-7 pb-5" :class="sideCollapsed && 'justify-center px-0'">
-            <span class="text-uni-gold text-[42px] leading-none">🎓</span>
-            <span class="text-[30px] font-extrabold tracking-tight" x-show="!sideCollapsed" x-cloak>UniLife</span>
+        <a href="{{ route('events.index') }}" class="uni-side-logo flex shrink-0 items-center gap-3 px-7" :class="sideCollapsed && 'justify-center px-0'">
+            <span class="uni-side-logo-icon text-uni-gold leading-none">🎓</span>
+            <span class="uni-side-logo-text font-extrabold tracking-tight" x-show="!sideCollapsed" x-cloak>UniLife</span>
         </a>
 
         {{-- Vertical nav --}}
-        <nav class="flex-1 flex flex-col gap-[3px] overflow-y-auto mt-2">
-            @php
-                $side = [
-                    ['Home', 'events.index', 'events.index', 'M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75'],
-                    ['Events', 'events.index', 'events.*', 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5'],
-                    ['People', 'people.index', 'people.*', 'M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z'],
-                    ['Sell (Marketplace)', 'listings.index', 'listings.*', 'M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 0 0 3.75-.615A2.993 2.993 0 0 0 9.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 0 0 2.25 1.016c.896 0 1.7-.393 2.25-1.016a3.001 3.001 0 0 0 3.75.614m-16.5 0a3.004 3.004 0 0 1-.621-4.72L4.318 3.44A1.5 1.5 0 0 1 5.378 3h13.243a1.5 1.5 0 0 1 1.06.44l1.19 1.189a3 3 0 0 1-.621 4.72m-13.5 8.65h3.75a.75.75 0 0 0 .75-.75V13.5a.75.75 0 0 0-.75-.75H6.75a.75.75 0 0 0-.75.75v3.75c0 .414.336.75.75.75Z'],
-                    ['Housing', 'listings.index', 'listings.index', 'M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75'],
-                    ['Study', 'study.index', 'study.*', 'M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25'],
-                    ['My Plans', 'plans.index', 'plans.*', 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5'],
-                    ['Messages', 'messages.index', 'messages.*', 'M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z'],
-                    ['Clubs & Societies', 'events.index', 'events.index', 'M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z'],
-                    ['Venues', 'venues.index', 'venues.*', 'M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z'],
-                ];
-                $bottom = [
-                    ['My University', $navUser?->university ? route('communities.show', $navUser->university) : route('onboarding'), 'communities.*|onboarding', 'M4.26 10.154a4.5 4.5 0 0 1-.22-2.346c.425-2.755 2.348-4.76 5.09-5.072a6 6 0 0 1 5.37.63c1.046.684 1.62 1.776 1.62 2.94m-11.86 4.848A6 6 0 0 1 12 8.25c1.664 0 3.19.64 4.33 1.69m-2.16 11.77-1.64-1.64a.75.75 0 0 1 0-1.06l1.64-1.64a.75.75 0 0 1 1.06 0l1.64 1.64a.75.75 0 0 1 0 1.06l-1.64 1.64a.75.75 0 0 1-1.06 0Z'],
-                    ['Settings', route('profile.edit'), 'profile.*|account.*', 'm16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10'],
-                    ['Help & Support', route('help'), 'help', 'M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z'],
-                ];
-            @endphp
+        <nav class="uni-side-nav uni-no-scrollbar flex-1 flex flex-col overflow-y-auto">
             @foreach($side as [$label, $route, $pattern, $icon])
-                @php
-                    $href = $label === 'Clubs & Societies'
-                        ? route('events.index', ['category' => 'Clubs & Societies'])
-                        : ($label === 'Events' ? route('events.index').'#upcoming'
-                        : ($label === 'Housing' ? route('listings.index', ['type' => 'housing']) : route($route)));
-                    $active = $label === 'Home'
-                        ? request()->routeIs('events.index') && ! request('category') && ! request('q') && ! request('month') && ! request('picks') && request('scope', 'campus') !== 'all'
-                        : ($label === 'Events' ? request()->routeIs('events.*') && ! request()->routeIs('events.index') || (request()->routeIs('events.index') && request('scope') === 'all')
-                        : ($label === 'Sell (Marketplace)' ? request()->routeIs('listings.*') && request('type') !== 'housing'
-                        : ($label === 'Housing' ? request()->routeIs('listings.*') && request('type') === 'housing'
-                        : request()->routeIs($pattern))));
-                @endphp
+                @php [$href, $active] = $navigationItemState($label, $route, $pattern); @endphp
                 <a href="{{ $href }}"
                    title="{{ $label }}"
-                   class="flex items-center h-[50px] rounded-[14px] text-[17px] whitespace-nowrap transition duration-200 hover:translate-x-0.5"
-                   :class="sideCollapsed ? 'justify-center px-0' : 'gap-5 px-5'"
-                   :class-list="{ 'bg-uni-gold text-[#142c24] font-bold shadow-[0_4px_14px_rgba(245,184,0,0.25)]': {{ $active ? 'true' : 'false' }}, 'text-[#f2fbf7] hover:bg-white/10': {{ $active ? 'false' : 'true' }} }">
+                   class="uni-side-link flex items-center whitespace-nowrap transition duration-200 hover:translate-x-0.5 {{ $active ? 'bg-uni-gold text-[#142c24] font-bold shadow-[0_4px_14px_rgba(245,184,0,0.25)]' : 'text-[#f2fbf7] hover:bg-white/10' }}"
+                   :class="sideCollapsed ? 'justify-center px-0' : 'gap-4 px-4'">
                     <svg class="w-7 h-7 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
                     <span x-show="!sideCollapsed" x-cloak>{{ $label }}</span>
                 </a>
             @endforeach
 
-            <div class="border-t border-[#468276]/60 my-4 mx-2"></div>
+            <div class="uni-side-divider border-t border-[#468276]/60 mx-2"></div>
 
             @foreach($bottom as [$label, $href, $pattern, $icon])
+                @php $active = request()->routeIs($pattern); @endphp
                 <a href="{{ $href }}"
                    title="{{ $label }}"
-                   class="flex items-center h-[50px] rounded-[14px] text-[17px] whitespace-nowrap transition duration-200 hover:translate-x-0.5"
-                   :class="sideCollapsed ? 'justify-center px-0' : 'gap-5 px-5'"
-                   :class-list="{ 'bg-uni-gold text-[#142c24] font-bold shadow-[0_4px_14px_rgba(245,184,0,0.25)]': {{ request()->routeIs($pattern) ? 'true' : 'false' }}, 'text-[#f2fbf7] hover:bg-white/10': {{ request()->routeIs($pattern) ? 'false' : 'true' }} }">
+                   class="uni-side-link flex items-center whitespace-nowrap transition duration-200 hover:translate-x-0.5 {{ $active ? 'bg-uni-gold text-[#142c24] font-bold shadow-[0_4px_14px_rgba(245,184,0,0.25)]' : 'text-[#f2fbf7] hover:bg-white/10' }}"
+                   :class="sideCollapsed ? 'justify-center px-0' : 'gap-4 px-4'">
                     <svg class="w-7 h-7 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
                     <span x-show="!sideCollapsed" x-cloak>{{ $label }}</span>
                 </a>
@@ -87,7 +96,7 @@
         {{-- Collapse toggle --}}
         <button type="button" title="{{ $navUser ? 'Collapse sidebar' : 'Expand sidebar' }}"
                 @click="sideCollapsed = !sideCollapsed; localStorage.setItem('uni-side-collapsed', sideCollapsed ? '1' : '0')"
-                class="mt-2 flex items-center h-[46px] rounded-[13px] text-[15px] text-[#f2fbf7] hover:bg-white/10 transition"
+                class="uni-side-collapse mt-2 flex items-center rounded-[13px] text-[#f2fbf7] hover:bg-white/10 transition"
                 :class="sideCollapsed ? 'justify-center px-0' : 'gap-3 px-5'">
             <svg class="w-6 h-6 shrink-0 transition-transform duration-200" :class="sideCollapsed && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5 8.25 12l10.5-7.5"/></svg>
             <span x-show="!sideCollapsed" x-cloak>Collapse</span>
@@ -151,7 +160,7 @@
     </header>
 
     {{-- Top bar (mobile) --}}
-    <header class="md:hidden sticky top-0 z-40 bg-uni-teal/90 backdrop-blur border-b border-white/10" x-data="{mmenu:false}">
+    <header class="md:hidden sticky top-0 z-40 bg-uni-teal/90 backdrop-blur border-b border-white/10">
         <div class="max-w-5xl mx-auto px-4 pt-3 pb-2">
             <div class="flex items-center gap-3">
                 <button type="button" @click="mmenu=!mmenu" aria-label="Menu"
@@ -247,35 +256,53 @@
             </nav>
         </div>
 
-        {{-- Mobile menu --}}
-        <div x-show="mmenu" x-transition.opacity.duration.150ms x-cloak @click.outside="mmenu=false"
-             class="absolute left-0 right-0 top-full bg-uni-tealdeep backdrop-blur border-b border-white/10 shadow-2xl">
-            <div class="max-w-5xl mx-auto px-4 py-3 grid grid-cols-2 gap-1.5">
-                @php
-                    $mmenuItems = [
-                        ['Home', route('events.index')],
-                        ['Events', route('events.index').'#upcoming'],
-                        ['People', route('people.index')],
-                        ['Sell', route('listings.index')],
-                        ['Housing', route('listings.index', ['type' => 'housing'])],
-                        ['Study', route('study.index')],
-                        ['My Plans', route('plans.index')],
-                        ['Messages', route('messages.index')],
-                        ['Venues', route('venues.index')],
-                        ['Clubs & Societies', route('events.index', ['category' => 'Clubs & Societies'])],
-                        ['Notifications', route('notifications.index')],
-                        ['My University', $navUser?->university ? route('communities.show', $navUser->university) : route('onboarding')],
-                        ['Settings', route('profile.edit')],
-                        ['Help & Support', route('help')],
-                    ];
-                @endphp
-                @foreach($mmenuItems as [$label, $href])
-                    <a href="{{ $href }}" @click="mmenu=false"
-                       class="px-3.5 py-2.5 rounded-xl text-sm font-bold text-white/85 hover:bg-white/10 hover:text-white transition">{{ $label }}</a>
-                @endforeach
-            </div>
-        </div>
     </header>
+
+    <div x-show="mmenu" x-transition:enter="transition-opacity duration-150 ease-out motion-reduce:transition-none"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition-opacity duration-150 ease-out motion-reduce:transition-none"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         x-cloak
+         class="uni-mobile-drawer fixed inset-0 z-[80] md:hidden" role="dialog" aria-modal="true" aria-label="Main navigation">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-[2px]" @click="mmenu=false"></div>
+        <aside class="absolute inset-y-0 left-0 flex w-[min(320px,86vw)] flex-col border-r border-white/10 bg-[#00302B]/95 px-3 pt-[calc(.75rem+env(safe-area-inset-top))] pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-2xl backdrop-blur uni-drawer-panel"
+               :class="mmenu ? 'translate-x-0' : '-translate-x-full'">
+            <div class="flex h-14 shrink-0 items-center gap-3 border-b border-white/10 pb-3">
+                <a href="{{ route('events.index') }}" class="flex items-center gap-2" @click="mmenu=false">
+                    <span class="text-uni-gold text-3xl leading-none">🎓</span>
+                    <span class="text-2xl font-extrabold tracking-tight">UniLife</span>
+                </a>
+                <button type="button" @click="mmenu=false" aria-label="Close menu"
+                        class="ml-auto flex h-10 w-10 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white active:scale-95">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <nav class="uni-no-scrollbar mt-3 flex flex-1 flex-col gap-1 overflow-y-auto overscroll-contain">
+                @foreach($side as [$label, $route, $pattern, $icon])
+                    @php [$href, $active] = $navigationItemState($label, $route, $pattern); @endphp
+                    <a href="{{ $href }}" @click="mmenu=false"
+                       class="flex h-10 shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition active:scale-[.985] {{ $active ? 'bg-uni-gold text-[#142c24] font-bold shadow-[0_4px_14px_rgba(245,184,0,0.25)]' : 'text-[#f2fbf7] hover:bg-white/10' }}">
+                        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
+                        <span class="truncate">{{ $label }}</span>
+                    </a>
+                @endforeach
+
+                <div class="mx-2 my-2 border-t border-[#468276]/60"></div>
+
+                @foreach($bottom as [$label, $href, $pattern, $icon])
+                    @php $active = request()->routeIs($pattern); @endphp
+                    <a href="{{ $href }}" @click="mmenu=false"
+                       class="flex h-10 shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition active:scale-[.985] {{ $active ? 'bg-uni-gold text-[#142c24] font-bold shadow-[0_4px_14px_rgba(245,184,0,0.25)]' : 'text-[#f2fbf7] hover:bg-white/10' }}">
+                        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
+                        <span class="truncate">{{ $label }}</span>
+                    </a>
+                @endforeach
+            </nav>
+        </aside>
+    </div>
 
     {{-- Flash --}}
     @if(session('status') || session('error'))
