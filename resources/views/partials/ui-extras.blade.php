@@ -235,7 +235,7 @@
 @keyframes uni-countin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
 /* 21 — sidebar campus art light sweep */
-.uni-art-sweep{position:relative;overflow:hidden}
+.uni-art-sweep{overflow:hidden}
 .uni-art-sweep::after{content:'';position:absolute;inset:-20%;
   background:linear-gradient(115deg,transparent 42%,rgba(245,184,0,.14) 50%,transparent 58%);
   animation:uni-artlight 8s ease-in-out infinite;opacity:.5}
@@ -286,12 +286,12 @@
   /* Skeleton shimmer on the events grid for first paint */
   var grid=document.getElementById('uni-events-grid');
   if(grid&&!grid.dataset.noSkel&&!sessionStorage.getItem('uni-skel-done')){
-    var frag=document.createDocumentFragment();
+    var skelWrap=document.createElement('div');
     for(var i=0;i<4;i++){
-      var d=document.createElement('div');d.className='uni-skel';d.style.height='210px';frag.appendChild(d);
+      var d=document.createElement('div');d.className='uni-skel';d.style.height='210px';skelWrap.appendChild(d);
     }
-    grid.style.opacity='0';grid.parentNode.insertBefore(frag,grid);
-    setTimeout(function(){frag.parentNode&&frag.parentNode.removeChild(frag);grid.style.transition='opacity .4s';grid.style.opacity='1'},650);
+    grid.style.opacity='0';grid.parentNode.insertBefore(skelWrap,grid);
+    setTimeout(function(){skelWrap.remove();grid.style.transition='opacity .4s';grid.style.opacity='1'},650);
     sessionStorage.setItem('uni-skel-done','1');
   }
 
