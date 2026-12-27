@@ -53,7 +53,7 @@
 @endphp
 <div class="min-h-screen md:flex uni-glow-breathe" style="background: radial-gradient(1200px 600px at 50% -10%, #11504C 0%, #0B3D3A 45%, #08302E 100%); background-size:100% 100%;"
      x-data="{ sideCollapsed: localStorage.getItem('uni-side-collapsed') === '1', mmenu: false }"
-     x-effect="document.body.classList.toggle('overflow-hidden', mmenu)"
+     x-effect="document.body.classList.toggle('overflow-hidden', mmenu); document.documentElement.style.setProperty('--uni-side-w', document.querySelector('.uni-desktop-sidebar') ? (sideCollapsed ? '84px' : '250px') : '0px')"
      @keydown.escape.window="mmenu=false"
      @resize.window="if (window.innerWidth >= 768) { mmenu = false }">
 

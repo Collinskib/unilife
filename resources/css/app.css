@@ -312,6 +312,14 @@ html{-webkit-tap-highlight-color:transparent}
   .uni-side-collapse svg{width:clamp(18px,2.3vh,22px);height:clamp(18px,2.3vh,22px)}
 }
 
+
+@media(min-width:768px){
+  :root{--uni-cookie-left:var(--uni-side-w,0px)}
+}
+@media(max-width:767px){
+  :root{--uni-cookie-bottom:calc(64px + env(safe-area-inset-bottom))}
+}
+
 .uni-drawer-panel{transition:transform .22s cubic-bezier(.32,.72,0,1);will-change:transform}
 .uni-mobile-drawer a,.uni-mobile-drawer button,#appbnav a{
   touch-action:manipulation;
