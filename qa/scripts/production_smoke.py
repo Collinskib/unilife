@@ -29,6 +29,39 @@ def fingerprint(suite: str, name: str, message: str) -> str:
     return hashlib.sha1(f"{suite}|{name}".encode()).hexdigest()[:16]
 
 
+def body_text_excerpt(body: str, limit: int = 300) -> str:
+    """Return a compact text-only excerpt that avoids embedded scripts/styles and form tokens."""
+    without_scripts = re.sub(r"<script\b[^>]*>.*?</script>", " ", body, flags=re.I | re.S)
+    without_styles = re.sub(r"<style\b[^>]*>.*?</style>", " ", without_scripts, flags=re.I | re.S)
+    text = re.sub(r"<[^>]+>", " ", without_styles)
+    return re.sub(r"\s+", " ", text).strip()[:limit]
+
+
+def response_diagnostics(body: str, headers: dict[str, str]) -> dict:
+    lower_headers = {str(k).lower(): str(v) for k, v in headers.items()}
+    title_match = re.search(r"<title[^>]*>(.*?)</title>", body, flags=re.I | re.S)
+    selected_headers = {
+        key: lower_headers[key]
+        for key in (
+            "content-type",
+            "cache-control",
+            "server",
+            "x-cache",
+            "x-litespeed-cache",
+            "cf-cache-status",
+            "cf-ray",
+        )
+        if key in lower_headers
+    }
+    return {
+        "body_sha256": hashlib.sha256(body.encode("utf-8", "replace")).hexdigest(),
+        "body_length": len(body.encode("utf-8", "replace")),
+        "title": re.sub(r"\s+", " ", title_match.group(1)).strip()[:160] if title_match else "",
+        "text_excerpt": body_text_excerpt(body),
+        "headers": selected_headers,
+    }
+
+
 def failure(suite: str, name: str, message: str, severity: str, feature: str, evidence: list[str]) -> dict:
     return {
         "id": fingerprint(suite, name, message),
@@ -179,8 +212,16 @@ def main() -> int:
         headers = {}
         elapsed = 0.0
         messages = []
+        attempt_records = []
         for attempt in range(1, attempts + 1):
             status, body, headers, elapsed, transport_error = fetch(url, check.get("accept"), args.timeout, allowed_hosts)
+            attempt_records.append({
+                "attempt": attempt,
+                "status": status,
+                "elapsed_ms": round(elapsed * 1000),
+                "transport_error": transport_error,
+                **response_diagnostics(body, headers),
+            })
             messages = []
             if transport_error:
                 messages.append(transport_error)
@@ -195,7 +236,16 @@ def main() -> int:
                 break
             time.sleep(retry_delay)
 
-        record = {"name": name, "url": url, "status": status, "elapsed_ms": round(elapsed * 1000), "attempts": attempt, "ok": not messages}
+        record = {
+            "name": name,
+            "url": url,
+            "status": status,
+            "elapsed_ms": round(elapsed * 1000),
+            "attempts": attempt,
+            "ok": not messages,
+            "response": response_diagnostics(body, headers),
+            "attempt_history": attempt_records,
+        }
         checks.append(record)
         if messages:
             message = "; ".join(messages)
