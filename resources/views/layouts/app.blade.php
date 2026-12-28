@@ -267,7 +267,7 @@
          x-cloak
          class="uni-mobile-drawer fixed inset-0 z-[80] md:hidden" role="dialog" aria-modal="true" aria-label="Main navigation">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-[2px]" @click="mmenu=false"></div>
-        <aside class="absolute inset-y-0 left-0 flex w-[min(320px,86vw)] flex-col border-r border-white/10 bg-[#00302B]/95 px-3 pt-[calc(.75rem+env(safe-area-inset-top))] pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-2xl backdrop-blur uni-drawer-panel"
+        <aside class="absolute inset-y-0 left-0 flex w-[min(320px,86vw)] flex-col border-r border-white/10 bg-[#00302B] px-3 pt-[calc(.75rem+env(safe-area-inset-top))] pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-2xl uni-drawer-panel"
                :class="mmenu ? 'translate-x-0' : '-translate-x-full'">
             <div class="flex h-14 shrink-0 items-center gap-3 border-b border-white/10 pb-3">
                 <a href="{{ route('events.index') }}" class="flex items-center gap-2" @click="mmenu=false">
