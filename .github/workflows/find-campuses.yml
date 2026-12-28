@@ -4,8 +4,9 @@ name: Find University Campuses
 # datacenter IPs instantly). Uses Wikipedia + the university's own website.
 #
 # Usage: Actions → Find University Campuses → Run workflow → enter the
-# university name. Results land in the job summary and as a downloadable
-# JSON artifact, including a ready-to-paste PHP snippet for KenyaDataSeeder.
+# university name. The scraper inserts any newly discovered campuses into
+# KenyaDataSeeder.php and opens a pull request for review — nothing is
+# merged automatically. The full report is in the job summary + artifact.
 
 on:
   workflow_dispatch:
@@ -16,7 +17,8 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
 
 jobs:
   scrape:
@@ -24,25 +26,69 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Scrape campuses
-        id: scrape
+      - name: Scrape campuses and update seeder
         run: |
           python3 scripts/find-campuses.py "${{ inputs.university }}" \
-            --compare-seeder --emit-php --json campuses.json | tee scrape.log
-          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+            --compare-seeder --emit-php --update-seeder \
+            --json campuses.json | tee scrape.log
         env:
           PYTHONUNBUFFERED: "1"
 
-      - name: Job summary report
-        if: always()
+      - name: Open PR with seeder changes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UNI_NAME: ${{ inputs.university }}
         run: |
           {
-            echo "## Campus scrape: ${{ inputs.university }}"
+            echo "## Campus scrape: ${UNI_NAME}"
             echo ""
             echo '```'
             cat scrape.log
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+          if git diff --quiet database/seeders/KenyaDataSeeder.php; then
+            echo "No new campuses found — no PR needed."
+            exit 0
+          fi
+
+          slug=$(echo "${UNI_NAME}" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-\+\|-\+$//g' | cut -c1-40)
+          branch="campuses/${slug}-${GITHUB_RUN_NUMBER}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add database/seeders/KenyaDataSeeder.php
+
+          git commit -F - <<COMMIT_MSG
+          feat: add discovered campuses for ${UNI_NAME}
+
+          Found by the campus discovery scraper (run #${GITHUB_RUN_NUMBER}).
+          Sources: Wikipedia + the university's official website.
+          Review before merging — verify each campus actually exists.
+          COMMIT_MSG
+
+          git push -u origin "$branch"
+
+          results=$(sed -n '/=== RESULTS ===/,/=== PHP/p' scrape.log | head -30)
+          cat > pr-body.md <<PR_BODY
+          ## Campus discovery: ${UNI_NAME}
+
+          The [campus scraper](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}) found campuses missing from the seeder.
+
+          ### Scraper output
+          \`\`\`
+          ${results}
+          \`\`\`
+
+          ### Before merging
+          - [ ] Eyeball the added campus names — scraper output is heuristic
+          - [ ] Confirm each campus exists (check the university's website)
+          - [ ] After merge, reseed production campuses
+          PR_BODY
+
+          pr_url=$(gh pr create --title "Campuses: ${UNI_NAME}" --body-file pr-body.md --base master --head "$branch")
+          echo "### PR opened: ${pr_url}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload JSON report
         if: always()
