@@ -1,0 +1,55 @@
+name: Find University Campuses
+
+# Discovers a university's campuses without touching Google (which rate-limits
+# datacenter IPs instantly). Uses Wikipedia + the university's own website.
+#
+# Usage: Actions → Find University Campuses → Run workflow → enter the
+# university name. Results land in the job summary and as a downloadable
+# JSON artifact, including a ready-to-paste PHP snippet for KenyaDataSeeder.
+
+on:
+  workflow_dispatch:
+    inputs:
+      university:
+        description: 'University name (e.g. "Mount Kenya University")'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scrape campuses
+        id: scrape
+        run: |
+          python3 scripts/find-campuses.py "${{ inputs.university }}" \
+            --compare-seeder --emit-php --json campuses.json | tee scrape.log
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+        env:
+          PYTHONUNBUFFERED: "1"
+
+      - name: Job summary report
+        if: always()
+        run: |
+          {
+            echo "## Campus scrape: ${{ inputs.university }}"
+            echo ""
+            echo '```'
+            cat scrape.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload JSON report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: campus-report
+          path: |
+            campuses.json
+            scrape.log
+          retention-days: 60
