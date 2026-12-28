@@ -241,8 +241,12 @@
   animation:uni-artlight 8s ease-in-out infinite;opacity:.5}
 @keyframes uni-artlight{0%,55%{transform:translateX(-60%)}85%,100%{transform:translateX(60%)}}
 
-/* 22 — hero radial glow breathing (applied to page wrapper) */
-.uni-glow-breathe{animation:uni-breathe 12s ease-in-out infinite alternate}
+/* 22 — hero radial glow breathing (applied to page wrapper)
+   background-size animation forces a full-page repaint every frame —
+   desktop only, it makes mobile scroll janky */
+@media(min-width:768px){
+  .uni-glow-breathe{animation:uni-breathe 12s ease-in-out infinite alternate}
+}
 @keyframes uni-breathe{from{background-size:100% 100%}to{background-size:104% 104%}}
 
 /* 23 — mobile-only guard for particles is handled in JS (matchMedia) */
@@ -389,9 +393,24 @@
   /* Pull-to-refresh (mobile) */
   var ptr=document.createElement('div');ptr.id='uni-ptr';ptr.textContent='↓';document.body.appendChild(ptr);
   var startY=0,pulling=false;
-  window.addEventListener('touchstart',function(e){if(window.scrollY<=0){startY=e.touches[0].clientY;pulling=true}},{passive:true});
+  function ptrBlocked(e){
+    if(document.body.classList.contains('overflow-hidden'))return true; // drawer/modal open — page can't scroll anyway
+    var t=e.target;
+    if(t&&t.closest){
+      if(t.closest('.uni-mobile-drawer,.uni-pop,[role=dialog]'))return true;
+      var scroller=t.closest('.overflow-y-auto,.overflow-auto,.overflow-y-scroll');
+      if(scroller&&scroller!==document.scrollingElement)return true; // inner scroll region owns the gesture
+    }
+    return false;
+  }
+  window.addEventListener('touchstart',function(e){
+    if(window.scrollY<=0&&!ptrBlocked(e)){startY=e.touches[0].clientY;pulling=true}
+    else pulling=false;
+  },{passive:true});
   window.addEventListener('touchmove',function(e){
-    if(!pulling)return;var dy=e.touches[0].clientY-startY;
+    if(!pulling)return;
+    if(ptrBlocked(e)){pulling=false;ptr.classList.remove('show','spin');return}
+    var dy=e.touches[0].clientY-startY;
     if(dy>50&&window.scrollY<=0){ptr.classList.add('show');ptr.style.top=Math.min(dy-20,60)+'px';if(dy>90)ptr.classList.add('spin')}
     else ptr.classList.remove('show','spin');
   },{passive:true});
