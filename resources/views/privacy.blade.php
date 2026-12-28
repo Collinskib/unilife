@@ -32,5 +32,5 @@
     <p>Passwords are hashed, sessions are encrypted, and access to production data is restricted. We keep data while your account is active and delete or anonymise it when you close your account, except where the law requires retention.</p>
 
     <h2>Contact</h2>
-    <p>Questions about this policy: <a href="mailto:collinskibowen@gmail.com">collinskibowen@gmail.com</a></p>
+    <p>Questions about this policy: <a href="mailto:unilife8008@gmail.com">unilife8008@gmail.com</a></p>
 </x-legal>

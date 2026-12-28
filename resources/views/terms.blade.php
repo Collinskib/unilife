@@ -26,5 +26,5 @@
     <p>We may update these terms; continued use means you accept the updated terms.</p>
 
     <h2>Contact</h2>
-    <p>Questions: <a href="mailto:collinskibowen@gmail.com">collinskibowen@gmail.com</a></p>
+    <p>Questions: <a href="mailto:unilife8008@gmail.com">unilife8008@gmail.com</a></p>
 </x-legal>
