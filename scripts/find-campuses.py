@@ -337,6 +337,20 @@ def probe_domains(university: str) -> list[str]:
     return live
 
 
+def drop_suffix_fragments(campuses: list[dict]) -> list[dict]:
+    """'Law Campus' is a fragment of 'Parklands Law Campus' — drop the shorter
+    when its key is a proper suffix of a longer campus's key."""
+    keys = [norm(c["name"]) for c in campuses]
+    keep = []
+    for i, c in enumerate(campuses):
+        fragment = any(
+            j != i and len(keys[j]) > len(keys[i]) and keys[j].endswith(keys[i])
+            for j in range(len(campuses)))
+        if not fragment:
+            keep.append(c)
+    return keep
+
+
 # ------------------------------------------------------------------ seeder
 def seeder_campuses(path: str, university: str) -> list[str]:
     try:
@@ -358,6 +372,37 @@ def norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
+def update_seeder(path: str, university: str, missing: list[dict]) -> list[str]:
+    """Insert missing campus names into the university's seeder entry, in place.
+    Entries are single-line: ['Name', 'Short', 'County', ['c1', 'c2']],"""
+    if not missing:
+        return []
+    try:
+        src = open(path, encoding="utf-8").read()
+    except OSError:
+        return []
+    uni_low = university.lower()
+    pattern = re.compile(
+        r"(\[\s*'((?:[^'\\]|\\.)+)'\s*,\s*'((?:[^'\\]|\\.)*)'\s*,\s*'((?:[^'\\]|\\.)+)'\s*,\s*\[)(.*?)(\]\s*\])",
+        re.S)
+    for m in pattern.finditer(src):
+        name = m.group(2).replace("\\'", "'")
+        if not (uni_low in name.lower() or name.lower() in uni_low):
+            continue
+        additions = []
+        for c in missing:
+            escaped = c["name"].replace("\\", "\\\\").replace("'", "\\'")
+            additions.append(f"'{escaped}'")
+        current = m.group(5).strip()
+        sep = ", " if current else ""
+        new_entry = m.group(1) + current + sep + ", ".join(additions) + m.group(6)
+        src = src[:m.start()] + new_entry + src[m.end():]
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(src)
+        return [c["name"] for c in missing]
+    return []
+
+
 # --------------------------------------------------------------------- main
 def main() -> int:
     ap = argparse.ArgumentParser(description="Discover a university's campuses.")
@@ -365,6 +410,8 @@ def main() -> int:
     ap.add_argument("--compare-seeder", action="store_true")
     ap.add_argument("--seeder", default="database/seeders/KenyaDataSeeder.php")
     ap.add_argument("--emit-php", action="store_true")
+    ap.add_argument("--update-seeder", action="store_true",
+                    help="insert missing campuses into the seeder file in place")
     ap.add_argument("--json", dest="json_path")
     args = ap.parse_args()
 
@@ -408,6 +455,7 @@ def main() -> int:
                        (len(norm(e)) > 6 and norm(e) in ck) for e in existing)
 
     missing = [c for c in campuses if is_new(c)] if existing else campuses
+    missing = drop_suffix_fragments(missing)
 
     report = {
         "university": args.university,
@@ -433,6 +481,14 @@ def main() -> int:
     if args.emit_php and missing:
         print("\n=== PHP for seeder ===")
         print(", ".join(f"'{c['name'].replace(chr(39), chr(92) + chr(39))}'" for c in missing))
+
+    if args.update_seeder:
+        inserted = update_seeder(args.seeder, args.university, missing)
+        print(f"\n=== Seeder update ===")
+        if inserted:
+            print(f"Inserted into {args.seeder}: " + ", ".join(inserted))
+        else:
+            print("Nothing inserted (university entry not found, or no new campuses).")
 
     if args.json_path:
         with open(args.json_path, "w", encoding="utf-8") as f:
