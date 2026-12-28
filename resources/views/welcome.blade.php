@@ -428,7 +428,7 @@
                 <h4>Legal &amp; Contact</h4>
                 <a href="{{ route('privacy') }}">Privacy Policy</a>
                 <a href="{{ route('terms') }}">Terms &amp; Conditions</a>
-                <a href="mailto:collinskibowen@gmail.com">collinskibowen@gmail.com</a>
+                <a href="mailto:unilife8008@gmail.com">unilife8008@gmail.com</a>
             </div>
         </div>
         <div class="base">

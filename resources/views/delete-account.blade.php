@@ -30,5 +30,5 @@
             Email me a deletion link
         </button>
     </form>
-    <p class="text-xs text-uni-ink/50 mt-2">Prefer email? Write to <a href="mailto:collinskibowen@gmail.com">collinskibowen@gmail.com</a> from your account email and we'll delete it for you.</p>
+    <p class="text-xs text-uni-ink/50 mt-2">Prefer email? Write to <a href="mailto:unilife8008@gmail.com">unilife8008@gmail.com</a> from your account email and we'll delete it for you.</p>
 </x-legal>
