@@ -77,7 +77,7 @@ class KenyaDataSeeder extends Seeder
             ['National Defence University-Kenya', 'NDU-K', 'Nakuru', ['Main Campus (Lanet)']],
             ['National Intelligence and Research University', 'NIRU', 'Nairobi', ['Main Campus']],
             // Private universities
-            ['Mount Kenya University', 'MKU', 'Kiambu', ['Thika Main Campus', 'Nairobi Campus', 'Mombasa Campus', 'Nakuru Campus', 'Eldoret Campus', 'Kisumu Campus', 'Meru Campus', 'Kakamega Campus', 'Malindi Campus']],
+            ['Mount Kenya University', 'MKU', 'Kiambu', ['Thika Main Campus', 'Nairobi Campus', 'Mombasa Campus', 'Nakuru Campus', 'Eldoret Campus', 'Kisumu Campus', 'Meru Campus', 'Kakamega Campus', 'Malindi Campus', 'Parklands Campus', 'Parklands Law Campus']],
             ['Strathmore University', 'Strathmore', 'Nairobi', ['Main Campus (Madaraka)']],
             ['United States International University-Africa', 'USIU-Africa', 'Nairobi', ['Main Campus (Kasarani)']],
             ['Catholic University of Eastern Africa', 'CUEA', 'Nairobi', ['Main Campus (Lang\'ata)', 'Gaba Campus (Eldoret)']],
