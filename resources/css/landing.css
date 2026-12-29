@@ -337,8 +337,8 @@ html { scroll-behavior: smooth; }
     content: ''; position: absolute; inset: 0;
     background: linear-gradient(100deg, rgba(8,48,46,.94) 0%, rgba(11,61,58,.78) 55%, rgba(11,61,58,.3) 100%);
 }
-.lp-story .inner { position: relative; padding: 5rem 0; }
-@media (min-width: 768px) { .lp-story .inner { padding: 7rem 0; } }
+.lp-story .inner { position: relative; padding-block: 5rem; }
+@media (min-width: 768px) { .lp-story .inner { padding-block: 7rem; } }
 .lp-story h2 { color: #fff; max-width: 34rem; }
 .lp-story p { margin-top: 1.2rem; color: rgba(255,255,255,.85); font-size: 1.08rem; line-height: 1.75; max-width: 32rem; }
 .lp-story .lp-kicker { color: #F5B800; }
