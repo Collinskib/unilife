@@ -41,7 +41,7 @@ jobs:
           name: qa-production-results
           path: qa/reports/production-results.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
 
   backend:
     name: Laravel backend tests
@@ -75,7 +75,7 @@ jobs:
             qa/reports/backend-results.json
             qa/reports/backend-junit.xml
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
 
   website:
     name: Playwright website journeys
@@ -127,7 +127,7 @@ jobs:
             qa/reports/playwright-artifacts
             qa/reports/playwright-html
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
 
   mobile:
     name: Android Maestro journeys
@@ -279,7 +279,7 @@ jobs:
             qa/reports/mobile-app-commit.txt
             qa/reports/maestro-artifacts
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
 
   report:
     name: Analyze, file issues, and email report
@@ -334,4 +334,4 @@ jobs:
             qa/reports/daily-report.html
             qa/reports/email-status.json
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 3
