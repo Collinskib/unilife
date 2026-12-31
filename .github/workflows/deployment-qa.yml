@@ -54,4 +54,4 @@ jobs:
           name: deployment-smoke-results
           path: qa/reports/deployment-smoke-results.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
