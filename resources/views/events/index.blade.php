@@ -189,11 +189,11 @@
             @endif
 
             {{-- Events grid --}}
-            <div class="grid gap-3 sm:grid-cols-2" id="uni-events-grid" data-no-skel="{{ $dashboard ? '' : '1' }}">
+            <div class="grid gap-3 lg:grid-cols-2" id="uni-events-grid" data-no-skel="{{ $dashboard ? '' : '1' }}">
                 @forelse($events as $event)
                     @php $st = $statuses[$event->id] ?? null; @endphp
                     <article class="uni-reveal group bg-uni-cream text-uni-ink rounded-[18px] overflow-hidden ring-1 ring-black/5 shadow-[0_8px_22px_rgba(0,43,37,0.35),inset_0_1px_0_rgba(255,255,255,0.4)] flex flex-row hover:shadow-[0_16px_34px_rgba(0,43,37,0.55)] hover:-translate-y-1 transition-all duration-300 ease-out min-h-[210px]" style="--i:{{ $loop->index % 12 }}">
-                        <a href="{{ route('events.show', $event) }}" class="relative w-[42%] min-w-[130px] bg-gradient-to-br from-uni-teal via-uni-teallight to-uni-tealdeep overflow-hidden shrink-0">
+                        <a href="{{ route('events.show', $event) }}" class="relative w-[36%] min-w-[112px] bg-gradient-to-br from-uni-teal via-uni-teallight to-uni-tealdeep overflow-hidden shrink-0">
                             @if($event->cover_image || $event->cover_video)
                                 @include('partials.card-media-slideshow', ['images' => $event->galleryImageUrls(), 'video' => $event->coverVideoUrl()])
                             @else
@@ -208,29 +208,29 @@
                                     <div class="text-uni-gold">👥 {{ $event->attendees_count }} going · {{ $event->starts_at->format('D g:i A') }}</div>
                                 </div>
                             </div>
-                            @php $catHue = hexdec(substr(md5($event->category), 0, 6)) % 360; @endphp
-                            <span class="absolute left-2.5 top-2.5 z-10 bg-uni-gold text-uni-tealdeep text-[10px] font-extrabold px-2.5 py-1 rounded-full shadow-sm tracking-wide uppercase" style="box-shadow:0 0 0 1.5px hsl({{ $catHue }},75%,55%,.6),0 2px 8px rgba(0,0,0,.12)">{{ $event->category }}</span>
-                            @if($event->is_editors_pick)
-                                <span class="absolute left-2.5 top-9 z-10 bg-uni-tealdeep text-uni-gold text-[10px] font-bold px-2 py-0.5 rounded-full border border-uni-gold/40">★ Pick</span>
-                            @endif
                             @if($event->attendees_count >= 10)
-                                <span class="absolute right-2 top-{{ $event->is_paid ? '9' : '2' }} z-10 bg-gradient-to-r from-orange-500 to-red-500 text-white text-[9px] font-extrabold px-2 py-1 rounded-full shadow">🔥 Trending</span>
+                                <span class="absolute right-2 {{ $event->is_paid ? 'top-9' : 'top-2' }} z-10 bg-gradient-to-r from-orange-500 to-red-500 text-white text-[9px] font-extrabold px-2 py-1 rounded-full shadow whitespace-nowrap">🔥 Trending</span>
                             @endif
                             @if($event->is_paid)
-                                <span class="absolute right-2 top-2 z-10 bg-uni-tealdeep/85 text-uni-gold text-[11px] font-bold px-2 py-1 rounded-full">KSh {{ number_format($event->price) }}</span>
+                                <span class="absolute right-2 top-2 z-10 bg-uni-tealdeep/85 text-uni-gold text-[11px] font-bold px-2 py-1 rounded-full whitespace-nowrap">KSh {{ number_format($event->price) }}</span>
                             @endif
-                            <span class="absolute right-2 bottom-2 z-10 bg-uni-tealdeep/80 backdrop-blur text-white text-[11px] font-extrabold px-2.5 py-1 rounded-full">👥 {{ $event->attendees_count }} going</span>
                             <form method="POST" action="{{ route('events.save', $event) }}" class="absolute left-2 bottom-2 z-10">
                                 @csrf
-                                <button class="p-1.5 transition drop-shadow" title="{{ $st === 'saved' ? 'Saved — tap to remove' : 'Save for later' }}">
+                                <button class="min-w-11 min-h-11 flex items-center justify-center transition drop-shadow active:scale-95" title="{{ $st === 'saved' ? 'Saved — tap to remove' : 'Save for later' }}" aria-label="{{ $st === 'saved' ? 'Saved — tap to remove' : 'Save for later' }}">
                                     <svg class="w-6 h-6" fill="{{ $st === 'saved' ? '#F5B800' : 'none' }}" stroke="#fff" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
                                 </button>
                             </form>
                         </a>
-                        <div class="flex-1 min-w-0 p-5 flex flex-col gap-1.5">
-                            <a href="{{ route('events.show', $event) }}" class="font-extrabold text-xl leading-snug line-clamp-2 hover:text-uni-teal">{{ $event->title }}</a>
+                        <div class="flex-1 min-w-0 p-4 sm:p-5 flex flex-col gap-1.5">
+                            @php $catHue = hexdec(substr(md5($event->category), 0, 6)) % 360; @endphp
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="inline-block max-w-full bg-uni-gold text-uni-tealdeep text-[10px] font-extrabold px-2.5 py-1 rounded-full shadow-sm tracking-wide uppercase" style="box-shadow:0 0 0 1.5px hsl({{ $catHue }},75%,55%,.6),0 2px 8px rgba(0,0,0,.12)">{{ $event->category }}</span>
+                                @if($event->is_editors_pick)<span class="bg-uni-tealdeep text-uni-gold text-[10px] font-bold px-2 py-0.5 rounded-full border border-uni-gold/40">★ Pick</span>@endif
+                            </div>
+                            <a href="{{ route('events.show', $event) }}" class="font-extrabold text-lg sm:text-xl leading-snug line-clamp-2 hover:text-uni-teal">{{ $event->title }}</a>
                             <div class="flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-semibold text-uni-ink/65">
                                 <span class="truncate">🗓 {{ $event->starts_at->format('D, j M · g:i A') }}</span>
+                                <span class="whitespace-nowrap">👥 {{ $event->attendees_count }} going</span>
                                 @if($event->starts_at->isFuture())
                                     @php $dd = (int) ceil(now()->diffInDays($event->starts_at)); @endphp
                                     <span class="uni-count">⏱ {{ $dd === 0 ? 'Today' : ($dd === 1 ? 'Tomorrow' : 'in '.$dd.'d') }}</span>
@@ -238,24 +238,24 @@
                                 <span class="truncate">📍 {{ $event->venue }}</span>
                                 @if($event->university)<span class="truncate">🏛️ {{ $event->university->displayName() }}</span>@endif
                             </div>
-                            <div class="mt-auto pt-3 flex items-center gap-2">
-                                <form method="POST" action="{{ route('events.rsvp', $event) }}" class="flex-1">
+                            <div class="mt-auto pt-3 flex flex-wrap items-center gap-2">
+                                <form method="POST" action="{{ route('events.rsvp', $event) }}" class="w-full">
                                     @csrf
                                     <input type="hidden" name="type" value="going">
-                                    <button class="w-full h-10 rounded-full text-sm font-extrabold transition active:scale-[0.97] duration-200 {{ $st === 'going' ? 'bg-uni-teal text-uni-gold border border-uni-gold/50' : 'bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark shadow' }}">
+                                    <button class="w-full min-h-11 px-3 rounded-full text-sm font-extrabold inline-flex items-center justify-center whitespace-nowrap transition active:scale-[0.97] duration-200 {{ $st === 'going' ? 'bg-uni-teal text-uni-gold border border-uni-gold/50' : 'bg-uni-gold text-uni-tealdeep hover:bg-uni-golddark shadow' }}">
                                         {{ $st === 'going' ? '✓ Going' : 'Join ›' }}
                                     </button>
                                 </form>
-                                <form method="POST" action="{{ route('events.rsvp', $event) }}">
+                                <form method="POST" action="{{ route('events.rsvp', $event) }}" class="shrink-0">
                                     @csrf
                                     <input type="hidden" name="type" value="interested">
-                                    <button class="h-10 px-4 rounded-full text-xs font-bold border transition active:scale-[0.97] duration-200 {{ $st === 'interested' ? 'bg-uni-teal text-uni-gold border-uni-gold/40' : 'border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold' }}">
+                                    <button class="min-h-11 px-3 sm:px-4 rounded-full text-xs font-bold border whitespace-nowrap transition active:scale-[0.97] duration-200 {{ $st === 'interested' ? 'bg-uni-teal text-uni-gold border-uni-gold/40' : 'border-uni-ink/20 text-uni-ink/70 hover:border-uni-gold' }}">
                                         Interested
                                     </button>
                                 </form>
-                                <form method="POST" action="{{ route('events.play', $event) }}">
+                                <form method="POST" action="{{ route('events.play', $event) }}" class="shrink-0">
                                     @csrf
-                                    <button class="h-10 w-10 rounded-full flex items-center justify-center transition active:scale-[0.93] duration-200 {{ $playIds->contains($event->id) ? 'bg-uni-teal text-uni-gold' : 'border border-uni-ink/15 text-uni-ink/40 hover:text-uni-teal hover:border-uni-teal' }}" title="{{ $playIds->contains($event->id) ? 'In my weekend' : 'Add to weekend' }}">
+                                    <button class="h-11 w-11 rounded-full flex items-center justify-center transition active:scale-[0.93] duration-200 {{ $playIds->contains($event->id) ? 'bg-uni-teal text-uni-gold' : 'border border-uni-ink/15 text-uni-ink/40 hover:text-uni-teal hover:border-uni-teal' }}" title="{{ $playIds->contains($event->id) ? 'In my weekend' : 'Add to weekend' }}" aria-label="{{ $playIds->contains($event->id) ? 'In my weekend' : 'Add to weekend' }}">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5M8.25 9.75h.008v.008H8.25V9.75Zm0 2.25h.008v.008H8.25V12Zm0 2.25h.008v.008H8.25v-.008Zm2.25-4.5h.008v.008H10.5V9.75Zm0 2.25h.008v.008H10.5V12Zm0 2.25h.008v.008H10.5v-.008Zm2.25-4.5h.008v.008h-.008V9.75Zm0 2.25h.008v.008h-.008V12Zm0 2.25h.008v.008h-.008v-.008Z"/></svg>
                                     </button>
                                 </form>

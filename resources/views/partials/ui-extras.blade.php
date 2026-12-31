@@ -366,14 +366,22 @@
   document.addEventListener('submit',function(e){
     var f=e.target;if(!f||!f.action||!/\/(rsvp|save|play|follow)/.test(f.action))return;
     e.preventDefault();
+    if(f.dataset.pending==='1')return;
+    var btn=f.querySelector('button[type=submit],button:not([type])');
+    f.dataset.pending='1';
+    if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true')}
+    function resetPending(){
+      delete f.dataset.pending;
+      if(btn){btn.disabled=false;btn.removeAttribute('aria-busy')}
+    }
     var entries=Array.from(new FormData(f).entries());
     postToggle(f.action,entries).then(function(res){
-      if(!res.ok||res.d.ok===false){window.uniToast((res.d&&res.d.error)||'Something went wrong');return}
+      if(!res.ok||res.d.ok===false){resetPending();window.uniToast((res.d&&res.d.error)||'Something went wrong');return}
       sessionStorage.setItem('uni-pending-toast',JSON.stringify({
         msg:toastMsgFor(f,res.d),url:f.action,entries:entries,ts:Date.now()
       }));
       setTimeout(function(){location.reload()},520); // let the button micro-anim play
-    }).catch(function(){f.submit()});
+    }).catch(function(){resetPending();f.submit()});
   },true);
 
   /* Restore pending toast after reload, with Undo */
